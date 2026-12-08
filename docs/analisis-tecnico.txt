@@ -1,0 +1,1117 @@
+
+
+Análisis técnico — Plataforma de diseño 
+gráfico con IA
+Dec 2, 2026 ·  Shrd
+Resumen ejecutivo
+La arquitectura propuesta sirve para arrancar con USD 0, pero el alcance no: el documento
+describe un producto del tamaño de Canva. El MVP tiene que ser un editor de una página
+que funcione muy bien en el celular, con cuentas, guardado y exportación.
+Recomendaciones principales (ninguna está aprobada; son para revisar):
+1. Modelo de documento propio (JSON versionado). Fabric.js queda como motor de
+dibujo, no como formato de guardado. Es la base para deshacer, el asistente de IA, la
+exportación y la colaboración futura.
+2. Todo cambio en el lienzo pasa por un sistema de comandos, también los del asistente.
+Así cualquier acción de la IA se deshace con el mismo mecanismo.
+3. Cloudflare Workers con recursos estáticos en lugar de Pages. Cloudflare lo
+recomienda para proyectos nuevos y permite servir la app y la API en un solo
+despliegue.
+4. La IA es el único costo que puede descontrolarse. Créditos, límites por usuario y un
+tope global de gasto desde el primer día.
+5. Licencias: evitar @imgly/background-removal (AGPL) y RMBG-2.0 (no comercial);
+usar BiRefNet (MIT). Cumplir las reglas de Unsplash y Pexels.
+6. Pagos: Stripe no acepta comercios argentinos de forma directa; evaluar Mercado
+Pago, Paddle o Polar.
+7. Desarrollo desde Android: GitHub Codespaces en el navegador, agentes de IA
+trabajando sobre el repositorio y despliegue automático desde GitHub.
+Costo estimado: USD 0 durante el desarrollo; entre USD 0 y 25 por mes de infraestructura
+con los primeros 1.000 usuarios, más el gasto de IA, que pasa a ser el costo principal.
+1. Errores, riesgos y limitaciones
+El riesgo mayor es el alcance: los requisitos suman más de 150 funciones para una persona
+que trabaja desde un celular. Le siguen el gasto de IA sin tope y las licencias de terceros.
+1 / 24
+
+ÁreaRiesgo o errorImpactoMitigación
+AlcanceRequisitos del tamaño
+de un producto con
+años de desarrollo y
+equipos grandes
+Alto: el
+proyecto no
+llega a usuarios
+reales
+MVP mínimo (sección 6) y
+etapas con criterios de salida
+(sección 7)
+CostosGeneración de
+imágenes con IA sin
+límite en el plan gratuito
+Alto: cada
+imagen cuesta
+dinero real
+Créditos por usuario, tope
+global de gasto y modelos
+baratos en el plan gratuito
+CostosGuardado automático
+que escribe en la nube
+cada pocos segundos
+Medio:
+consume
+operaciones de
+escritura pagas
+de R2
+Guardar primero en el
+dispositivo (IndexedDB) y
+sincronizar con espera y
+agrupado
+CostosEl proyecto gratuito de
+Supabase se pausa tras
+7 días sin actividad
+Medio: la app
+deja de
+responder en
+etapas
+tranquilas
+Aceptarlo en desarrollo; pasar a
+Pro (USD 25/mes) al abrir a
+usuarios, con tu aprobación
+LegalImitar la marca, la
+interfaz o las plantillas
+de Canva
+Alto: reclamos
+por marca o
+diseño
+Identidad visual propia, no usar
+"Canva" en el producto ni en
+publicidad, plantillas originales
+Legal@imgly/background-
+removal tiene licencia
+AGPL
+Alto: obligaría a
+publicar el
+código de la
+plataforma
+Usar BiRefNet (MIT) o una API
+externa
+LegalModelos con licencia no
+comercial (por ejemplo
+RMBG-2.0)
+AltoLista de licencias verificadas en
+THIRD_PARTY_LICENSES.md
+antes de integrar cada modelo
+LegalUnsplash exige usar sus
+URL originales, dar
+crédito y no replicar su
+experiencia principal
+Medio:
+suspensión de
+la API
+Mostrar autor y enlace, no
+copiar fotos a R2, buscador
+integrado al editor y no como
+catálogo propio
+2 / 24
+
+ÁreaRiesgo o errorImpactoMitigación
+LegalPexels limita a 200
+pedidos por hora y
+20.000 por mes, y pide
+crédito visible
+Medio: el
+buscador deja
+de responder
+con tráfico
+Caché de búsquedas en el
+servidor; los aumentos de
+límite figuran como pausados
+LegalFuentes personalizadas
+subidas por usuarios
+MedioUso privado para quien la sube;
+términos de uso que trasladen
+la responsabilidad de la licencia
+TécnicoRendimiento y memoria
+del lienzo en celulares
+de gama media
+Alto: cierres del
+navegador
+Reducir imágenes al
+importarlas, editar sobre
+copias livianas y exportar en
+alta resolución con límites
+TécnicoFidelidad de
+exportación: neón, 3D o
+desenfoques no existen
+como tales en SVG ni
+PDF
+MedioDefinir qué conserva cada
+formato; los efectos sin
+equivalente se rasterizan
+TécnicoFuentes en SVG y PDF:
+hay que incrustarlas o el
+archivo se ve distinto
+en otro equipo
+MedioIncrustar la fuente (o el
+subconjunto usado) al exportar
+TécnicoFabric.js es imperativo y
+React es declarativo;
+mezclarlos sin regla
+genera errores difíciles
+MedioUn solo dueño del estado (el
+modelo de documento) y Fabric
+como vista
+SeguridadSVG subidos con
+scripts, archivos falsos,
+abuso de la API de IA,
+inyección de
+instrucciones mediante
+textos del lienzo
+AltoSanitizar SVG, validar el tipo
+real del archivo, límites por
+usuario e IP, y el asistente solo
+emite comandos de una lista
+cerrada y validada
+Flujo de
+trabajo
+Tres IA modificando el
+mismo repositorio sin
+coordinación
+Medio:
+conflictos y
+regresiones
+Una tarea por rama, revisión
+por pull request, CI obligatoria
+y AGENTS.md con reglas
+comunes
+3 / 24
+
+Inconsistencias en los requisitos para resolver:
+"Quitar fondo", "Mejorar resolución" y "Eliminar objetos" aparecen en Edición
+fotográfica y en el Estudio de IA. Propuesta: una sola implementación en el módulo de
+IA, con accesos desde ambos menús.
+"Historial de versiones" sin límite choca con la meta de USD 0. Propuesta: cantidad de
+versiones según el plan.
+"La exportación debe respetar efectos" no es posible en todos los formatos (ver
+tabla). Hay que aceptar que SVG y PDF incluyan partes rasterizadas.
+"Generación de diseños completos y editables" solo es posible si existe un formato de
+documento propio que la IA pueda producir.
+El marketplace con comisiones implica pagar a terceros, verificar su identidad y
+resolver impuestos. Corresponde a una etapa muy posterior.
+2. Evaluación de la arquitectura
+La base elegida es buena y conviene mantenerla: React, TypeScript, Vite, Fabric.js,
+Supabase y R2 son gratuitos para empezar, conocidos por las tres IA y fáciles de migrar.
+Los cambios propuestos están en cómo se conectan las piezas, no en las piezas.
+ÁreaRiesgo o errorImpactoMitigación
+PlataformaTrabajar solo desde el
+celular limita
+compilaciones pesadas
+y pruebas de escritorio
+MedioEntorno en la nube (sección 8)
+y pruebas de escritorio en la
+vista previa de cada rama
+4 / 24
+
+El celular habla con Supabase para la sesión y los datos protegidos por RLS, y con el
+Worker para todo lo que necesita una clave secreta: firmar subidas a R2, llamar a la IA y
+buscar fotos de stock.
+arquitectura propuesta · PWA, Worker y servicios
+ComponentePropuesta
+original
+EvaluaciónMejora propuesta
+FrontendReact +
+TypeScript +
+Vite
+AdecuadoMantener. Agregar
+Zustand para el estado
+de la interfaz (liviano,
+MIT) y Tailwind para
+estilos
+Motor gráficoFabric.jsAdecuado: versión 7.4,
+licencia MIT, texto
+sobre trazos, filtros y
+recorte
+Usarlo como capa de
+dibujo detrás de un
+modelo de documento
+propio, no como formato
+de guardado
+5 / 24
+
+ComponentePropuesta
+original
+EvaluaciónMejora propuesta
+Modelo de
+documento
+No definidoFalta críticaJSON propio y
+versionado: páginas,
+elementos con id
+estable, estilos y
+recursos. Lo leen el
+editor, la IA y la
+exportación
+Cambios y
+deshacer
+"Deshacer y
+rehacer"
+Sin diseñoBus de comandos: cada
+acción (usuario o IA) es
+un comando validado
+con Zod, reversible y
+registrado en el historial
+Backend y base de
+datos
+Supabase +
+PostgreSQL
+AdecuadoMantener. RLS en todas
+las tablas; funciones
+SQL para descontar
+créditos de forma
+atómica
+AutenticaciónSupabase AuthAdecuadoMantener. Correo y
+Google al inicio
+AlmacenamientoCloudflare R2Adecuado: 10 GB
+gratis por mes y sin
+costo de salida
+Subidas con URL
+firmadas que emite el
+servidor tras validar la
+sesión; nunca escritura
+pública
+AlojamientoCloudflare
+Pages
+Funciona, pero
+Cloudflare recomienda
+Workers con recursos
+estáticos para
+proyectos nuevos
+Un Worker que sirve la
+app y la API (/api) en el
+mismo despliegue; los
+archivos estáticos no
+consumen pedidos
+API propiaNo definidaFaltaEn el mismo Worker:
+firma de subidas a R2,
+proxy de IA, control de
+créditos, límites de uso.
+Las claves viven solo ahí
+6 / 24
+
+Por qué el modelo de documento propio vale el trabajo extra: el asistente de IA necesita
+leer y escribir el diseño en un formato estable y validable; el JSON interno de Fabric
+cambia entre versiones y mezcla datos de dibujo con datos del diseño. El costo es una
+capa de traducción entre el modelo y Fabric, que hay que escribir una vez.
+Decisión abierta: la API puede vivir en el Worker de Cloudflare (recomendado: acceso
+directo a R2 y un solo despliegue) o en Supabase Edge Functions (500.000 invocaciones
+gratis por mes, más cerca de la base de datos). Ver sección 9.
+ComponentePropuesta
+original
+EvaluaciónMejora propuesta
+IAVarios
+proveedores
+Correcto el enfoqueInterfaz común por
+capacidad (generar,
+quitar fondo, ampliar)
+con adaptadores por
+proveedor y registro de
+costo por pedido
+Guardado"Guardado
+automático"
+Sin diseñoPrimero en el dispositivo
+(IndexedDB), luego
+sincronización
+agrupada; el documento
+va a R2 y los metadatos a
+PostgreSQL
+PWAInstalableAdecuadovite-plugin-pwa:
+instalación, caché de la
+app y edición sin
+conexión
+RepositorioGitHubAdecuadoCI con GitHub Actions:
+tipos, lint, pruebas y
+build en cada pull
+request
+Migración a VPSPosibleRealista si el código no
+depende de APIs
+exclusivas
+Aislar lo específico de
+Cloudflare en
+adaptadores; Supabase
+también puede alojarse
+por cuenta propia
+7 / 24
+
+3. Alternativas gratuitas y de código abierto
+Casi todo el MVP se puede construir con bibliotecas de licencia MIT o similar; lo pago
+aparece en la IA de imágenes y en los pagos. Antes de integrar cada pieza hay que
+confirmar su licencia y anotarla en THIRD_PARTY_LICENSES.md.
+ÁreaRecomendadoLicencia o
+costo
+Alternativas descartadas o
+para después
+Motor gráficoFabric.jsMITKonva (MIT, similar);
+Polotno SDK ahorra meses
+de trabajo pero cuesta
+desde USD 199/mes
+Quitar fondo (en
+el dispositivo)
+BiRefNet con
+Transformers.js y
+WebGPU/WASM
+MIT, sin costo
+por uso
+@imgly/background-
+removal (AGPL); RMBG-
+2.0 (no comercial)
+Quitar fondo
+(celulares
+lentos)
+API de BiRefNet en un
+proveedor por uso
+Pago por
+imagen
+Ofrecerla como función
+con créditos
+Mejorar
+resolución
+Real-ESRGAN por APIPago por usoEjecutarlo en el navegador
+es demasiado pesado para
+celulares
+Eliminar objetosLaMa por APIPago por usoPara después del MVP
+Generar
+imágenes
+FLUX.1 schnell en fal
+para el plan gratuito
+USD 0,003 por
+megapíxel
+FLUX.2 pro (USD 0,03) o
+Nano Banana 2 (USD 0,08)
+para PRO y edición por
+instrucciones
+Asistente
+creativo
+Un modelo de lenguaje
+pequeño y barato,
+intercambiable
+Pago por usoEl proveedor se elige por
+costo; la interfaz no
+depende de él
+Fotos de stockPexels y UnsplashGratis con
+crédito visible
+Openverse (licencias
+variadas: filtrar las
+comerciales)
+IconosLucide, Tabler Icons,
+Phosphor
+ISC / MITEvitar paquetes de iconos
+sin licencia clara
+8 / 24
+
+Sobre pagos: Paddle trabaja con empresas de software de cualquier país salvo una lista de
+excluidos, y Polar paga a vendedores en Argentina aunque Stripe no opere ahí. Ambos
+actúan como comerciante registrado y se ocupan de los impuestos al consumidor en el
+exterior. La elección depende de tu situación fiscal y conviene consultarla con un
+contador; no soy asesor legal ni contable.
+ÁreaRecomendadoLicencia o
+costo
+Alternativas descartadas o
+para después
+TipografíasGoogle Fonts servidas
+con Fontsource (una
+fuente por pedido)
+OFL / Apache,
+uso comercial
+permitido
+Fuentes de pago, para
+después
+PDFjsPDF + svg2pdf.jsMITpdf-lib (MIT) para unir
+páginas
+ZIPfflateMITJSZip (más pesado)
+Códigos QRqr-code-stylingMITqrcode (MIT, más simple)
+Sanitizar SVGDOMPurifyApache-2.0 /
+MPL-2.0
+—
+Validar
+comandos y
+datos
+ZodMIT—
+Colaboración
+(futuro)
+YjsMITRequiere el modelo de
+documento propio
+PagosMercado Pago
+(Argentina) y un
+comerciante registrado
+(Paddle o Polar) para el
+exterior
+Comisión por
+venta
+Stripe en Latinoamérica
+solo opera para empresas
+de Brasil y México
+PruebasVitest y Playwright en
+GitHub Actions
+MIT / Apache-
+2.0
+—
+Depuración en el
+celular
+Eruda (consola dentro
+de la página, solo en
+desarrollo)
+MIT—
+9 / 24
+
+4. Estimación de costos operativos
+La infraestructura cuesta USD 0 en desarrollo y menos de USD 50 por mes con 10.000
+usuarios activos; la IA es lo que define el gasto real. Montos en USD por mes, con precios
+publicados a la fecha de este documento.
+Supuestos: 20 MB guardados por usuario; documentos en R2 y no en la base de datos;
+sincronización cada 30 segundos de edición (no en cada cambio); 3 imágenes con IA gratis
+por usuario y por mes, de 1 megapíxel, con FLUX.1 schnell.
+Fuera de la tabla: el dominio propio (opcional, costo anual bajo) y las comisiones de pago,
+que son un porcentaje de cada venta y no un costo fijo. El consumo de IA de los usuarios
+PRO se cubre con su suscripción o con créditos comprados.
+Principales riesgos de gasto y su control:
+ServicioDesarrollo1.000 usuarios
+activos
+10.000 usuarios
+activos
+Supabase (base de
+datos y Auth)
+0 (plan gratuito: 500
+MB, 50.000 usuarios
+activos)
+0, o 25 en Pro para
+tener copias diarias y
+evitar la pausa
+25 (Pro: 8 GB de
+disco, 100.000
+usuarios activos)
+Cloudflare R200,15 (20 GB; los
+primeros 10 GB son
+gratis)
+3 (200 GB) + unos 9
+por escrituras
+Cloudflare Workers0 (100.000 pedidos
+por día)
+05 (plan pago, si se
+superan los pedidos
+diarios)
+GitHub y
+Codespaces
+0 (120 horas-núcleo
+por mes)
+00
+Generación de
+imágenes del plan
+gratuito
+09 (3.000 imágenes)90 (30.000
+imágenes)
+Asistente creativoPruebas mínimasA medir en la etapa 4A medir en la etapa
+4
+Total aproximado
+sin asistente
+09 a 35unos 130
+10 / 24
+
+IA sin tope: límite diario por usuario, tope mensual global en el proveedor y corte
+automático al llegar al 80 %.
+Escrituras en R2: el guardado automático cada pocos segundos multiplicaría las
+operaciones pagas; por eso se guarda primero en el dispositivo.
+Imágenes enormes: reducirlas al subirlas y limitar el tamaño por plan.
+Abuso de cuentas gratuitas: verificación de correo y límites por IP antes de habilitar
+la IA.
+Ninguno de estos servicios se contrata en plan pago sin tu aprobación explícita.
+Regla de costo cero
+Regla obligatoria del proyecto: no se paga nada antes de cobrar. Con esta regla, la fila de
+imágenes del plan gratuito pasa a 0 y el total con 1.000 usuarios activos es USD 0.
+El plan gratuito no incluye generación de imágenes con IA. La IA es solo para PRO o
+para créditos comprados.
+Se usan solo planes gratuitos hasta que los ingresos mensuales cubran el siguiente
+plan pago, y pasar a pago requiere aprobación del dueño.
+Los proveedores de IA se usan con crédito prepago de monto chico; nunca con
+facturación abierta.
+Se cobra desde el lanzamiento con Mercado Pago para Argentina.
+Enfoque inicial en un nicho: flyers, menús e invitaciones para emprendedores de
+Argentina, con el asistente en castellano como diferencial.
+5. Estructura de carpetas
+Un solo repositorio con espacios de trabajo de pnpm: la app, los paquetes del núcleo sin
+React, el Worker y las migraciones de Supabase. El núcleo (documento, comandos,
+exportación) no depende de React, así se prueba solo y el Worker puede reutilizarlo para
+validar los comandos de la IA.
+/
+├── apps/
+│   └── web/                     # PWA: React + Vite
+│       ├── public/              # manifest, íconos
+│       └── src/
+│           ├── app/             # rutas, layout, proveedores
+│           ├── features/
+11 / 24
+
+│           │   ├── auth/
+│           │   ├── projects/    # mis proyectos, carpetas, favoritos
+│           │   ├── editor/      # paneles, barras, capas
+│           │   ├── text/        # tipografías y efectos
+│           │   ├── assets/      # biblioteca de recursos
+│           │   ├── photo/       # edición fotográfica
+│           │   ├── ai-studio/
+│           │   ├── assistant/   # asistente creativo
+│           │   └── export/
+│           ├── lib/             # cliente Supabase, cliente de la API
+│           └── styles/
+├── packages/
+│   ├── document/                # tipos, esquemas Zod, migraciones de 
+versión
+│   ├── editor-core/             # bus de comandos, historial, adaptador 
+Fabric
+│   ├── commands/                # catálogo de comandos (editor y asistente)
+│   └── export/                  # PNG, JPG, WebP, SVG, PDF, ZIP
+├── worker/                      # Cloudflare Worker: sirve la app y /api
+│   └── src/
+│       ├── routes/              # uploads, ai, credits, stock, webhooks
+│       ├── ai/providers/        # un adaptador por proveedor
+│       └── lib/                 # sesión Supabase, límites, R2
+├── supabase/
+│   ├── migrations/              # SQL versionado: tablas, RLS, funciones
+│   └── tests/                   # pruebas de políticas RLS
+├── docs/
+│   └── decisions/               # una decisión por archivo (ADR)
+├── .github/workflows/           # CI y despliegue
+├── README.md  AGENTS.md  PROJECT.md  ROADMAP.md  ARCHITECTURE.md
+├── CHANGELOG.md  TASKS.md  SECURITY.md  THIRD_PARTY_LICENSES.md
+├── .env.example
+└── package.json  pnpm-workspace.yaml  tsconfig.base.json
+Agregados a la lista original de documentos: 
+docs/decisions/
+ para registrar cada
+decisión importante con su motivo, y 
+THIRD_PARTY_LICENSES.md
+ para la licencia de cada
+dependencia, modelo, fuente y banco de imágenes.
+Qué contiene cada documento compartido:
+12 / 24
+
+6. MVP frente a funcionalidades futuras
+El MVP es un editor de una página, rápido en el celular, con cuentas, guardado en la nube y
+exportación en PNG, JPG, WebP y PDF. El asistente creativo entra en la primera ampliación
+porque es el diferencial, pero su base (el bus de comandos) se construye desde el MVP.
+ArchivoContenidoQuién lo actualiza
+AGENTS.mdReglas obligatorias de la sección 14,
+comandos para instalar y probar,
+convenciones de código y de commits
+Vos; las IA proponen
+cambios
+PROJECT.mdVisión, público, planes gratuito y PROVos
+ARCHITECTURE.mdDiagrama, modelo de documento, bus
+de comandos, flujo de datos
+La IA que cambie la
+arquitectura
+ROADMAP.mdEtapas y criterios de salidaVos, al cerrar cada etapa
+TASKS.mdTareas abiertas con estado y
+responsable
+Cada IA al tomar o cerrar
+una tarea
+CHANGELOG.mdCambios por versiónCada pull request
+SECURITY.mdManejo de claves, RLS, validaciones,
+cómo reportar fallas
+Al tocar seguridad
+.env.exampleVariables necesarias sin valores realesAl agregar una variable
+13 / 24
+
+MóduloMVPPrimera ampliaciónMás adelante
+EditorMover, redimensionar,
+rotar, voltear;
+selección múltiple;
+agrupar; bloquear;
+duplicar; copiar y
+pegar; deshacer y
+rehacer;
+transparencia; zoom y
+desplazamiento con
+gestos; guías y ajuste
+básico; tamaños
+predefinidos y
+personalizados;
+guardado automático
+Varias páginas;
+historial de versiones
+(cantidad según plan)
+—
+Posición y
+capas
+Traer al frente, enviar
+al fondo, adelantar,
+retroceder; ocultar;
+alinear; X, Y, ancho,
+alto, rotación
+Reordenar capas
+arrastrando; distribuir
+uniformemente
+—
+TextosUnas 40 Google Fonts
+elegidas, carga bajo
+demanda; negrita,
+cursiva, subrayado;
+interlineado;
+espaciado; alineación;
+sombra; contorno
+Buscador, categorías,
+favoritos y vista
+previa; texto curvo;
+degradados
+Fuentes
+personalizadas;
+metálico, neón, 3D,
+texturas; animación
+RecursosFormas geométricas;
+iconos de bibliotecas
+abiertas; subir
+imágenes propias
+Pexels y Unsplash;
+fondos y degradados;
+QR; 20 plantillas
+originales
+Generadores de
+patrones y marcos;
+mockups; recursos
+PRO; collages
+FotosRecortar; brillo,
+contraste, saturación;
+edición no destructiva
+Recorte con formas;
+quitar fondo en el
+dispositivo; borrador y
+restaurar; filtros;
+desenfoque;
+temperatura
+Mejorar resolución,
+eliminar objetos y
+reemplazar fondo (por
+IA)
+14 / 24
+
+Criterio para mover algo al MVP: que sin eso un usuario no pueda terminar y descargar un
+diseño simple desde el celular.
+MóduloMVPPrimera ampliaciónMás adelante
+Estudio de IA—Generar imágenes
+desde texto; quitar
+fondo por API;
+créditos y límites
+Referencias, edición
+por instrucciones,
+expansión,
+restauración, textos en
+imágenes, diseños
+completos, traducción;
+video y voz
+Asistente
+creativo
+Bus de comandos (sin
+chat)
+Chat que ejecuta
+comandos validados y
+reversibles
+Creación de diseños
+completos desde una
+instrucción
+UsuariosRegistro, inicio de
+sesión, recuperar
+contraseña, mis
+proyectos
+Perfil; carpetas;
+favoritos; compartir
+por enlace de solo
+lectura
+Kit de marca;
+colaboración en tiempo
+real
+ExportaciónPNG, PNG
+transparente, JPG,
+WebP, PDF de una
+página
+SVG; PDF de varias
+páginas; ZIP
+GIF y MP4
+Monetización—Plan gratuito y PRO;
+pagos; panel mínimo
+de consumo
+Créditos sueltos,
+almacenamiento extra,
+marketplace,
+comisiones
+SeguridadRLS; validación de
+archivos; sanitización
+de SVG; claves solo en
+el servidor; límites de
+subida
+Límites por usuario e
+IP para la IA; alertas de
+gasto
+Auditorías externas
+Expansión——Video, presentaciones,
+documentos, páginas
+web
+15 / 24
+
+7. Plan de implementación por etapas
+Son siete etapas y cada una cierra con un criterio verificable antes de empezar la
+siguiente; el MVP termina con la etapa 2 y el asistente de IA llega en la 4.
+Las etapas 0 a 2 forman el MVP y no se abre la siguiente sin cumplir el criterio de la
+anterior. Dentro de cada etapa se trabaja con tareas chicas: una rama y un pull request por
+tarea.
+plan por etapas · 7 etapas con criterio de salida
+16 / 24
+
+Duración estimada trabajando 2 a 3 horas por día desde el celular, con las IA escribiendo la
+mayor parte del código (es una estimación, no un compromiso):
+Orden sugerido dentro de la etapa 1, porque cada paso usa el anterior:
+1. Esquema del documento con Zod y sus pruebas.
+2. Bus de comandos con deshacer y rehacer.
+3. Adaptador que dibuja el documento con Fabric.js.
+4. Interfaz táctil: barra inferior, paneles deslizables, gestos de zoom.
+5. Guardado local en IndexedDB.
+6. Exportación a PNG, JPG y WebP.
+8. Desarrollo y despliegue desde un celular Android
+Todo el ciclo puede hacerse desde el celular: el código vive en GitHub, se ejecuta en
+entornos en la nube y cada cambio aprobado se publica solo. El celular queda para dar
+instrucciones, revisar y probar, que es justo donde la experiencia móvil importa.
+EtapaDuración estimadaAcumulado
+0 · Fundaciones1 semana1 semana
+1 · Núcleo del editor4 a 6 semanas1 a 1,5 meses
+2 · Cuentas y nube (fin del MVP)3 a 4 semanas2 a 3 meses
+3 · Recursos y fotos4 a 6 semanas3 a 4,5 meses
+4 · IA y asistente4 a 6 semanas4 a 6 meses
+5 · Beta pública y PRO2 a 3 semanas4,5 a 7 meses
+HerramientaPara quéCostoLimitación
+GitHub (app y
+web)
+Repositorio, tareas,
+pull requests y
+revisión
+Gratis—
+17 / 24
+
+Flujo de trabajo por tarea:
+1. La tarea se escribe en TASKS.md (o como issue) con su criterio de aceptación.
+2. Se crea una rama por tarea, por ejemplo 
+feat/capas-ordenar
+.
+HerramientaPara quéCostoLimitación
+GitHub
+Codespaces en
+Chrome
+Editor con terminal,
+Node y pnpm; vista
+previa de la app en el
+celular mediante
+puerto reenviado
+120 horas-núcleo por
+mes: unas 60 horas
+en la máquina de 2
+núcleos
+Pantalla chica: usar
+modo escritorio y, si
+podés, un teclado
+Bluetooth. Configurar
+el apagado por
+inactividad
+Claude Code
+(web y app)
+Agente que trabaja
+sobre el repositorio,
+ejecuta comandos y
+abre pull requests
+Según tu planRevisar siempre lo
+que propone antes de
+aprobar
+OpenCodeAgente de código
+dentro de
+Codespaces, igual
+que en Linux
+Gratis (pagás el
+modelo que uses)
+En Termux la
+instalación directa
+falla; hay instaladores
+de la comunidad, pero
+en Codespaces
+funciona sin parches
+TermuxGit, Node y Vite en el
+propio celular, útil sin
+conexión
+GratisAlgunas herramientas
+no publican versiones
+para Android
+GitHub ActionsCI y despliegue a
+Cloudflare con
+Wrangler;
+migraciones de
+Supabase
+Gratis en
+repositorios
+públicos; en privados
+hay un consumo
+incluido por mes
+—
+Paneles web de
+Cloudflare y
+Supabase
+Variables secretas,
+registros, uso y
+alertas de gasto
+Gratis—
+ErudaConsola de errores
+dentro de la página,
+solo en entornos de
+prueba
+Gratis (MIT)No incluirla en
+producción
+18 / 24
+
+3. Una IA implementa el cambio, actualiza CHANGELOG.md y TASKS.md, y abre un pull
+request.
+4. La CI corre tipos, lint, pruebas y build; si falla, el pull request no se puede unir.
+5. La rama se despliega en una URL de vista previa y la probás en tu celular.
+6. Otra de las IA revisa el pull request (revisión cruzada).
+7. Vos aprobás y unís; GitHub Actions publica en producción y aplica las migraciones de
+base de datos.
+Reglas para trabajar desde el celular:
+Las claves nunca se pegan en un chat con una IA ni en el repositorio: se cargan en los
+paneles de Cloudflare, Supabase y GitHub.
+Pruebas de escritorio y de Safari: Playwright corre en la CI con Chromium y WebKit y
+guarda capturas de pantalla, porque desde Android no se puede probar Safari de
+iPhone.
+Un cambio por pull request y pull requests chicos: se revisan mejor en una pantalla
+chica.
+9. Decisiones pendientes para revisar
+Estas diez decisiones hay que cerrarlas entre ChatGPT, Claude, OpenCode y vos antes de
+la etapa 1; las primeras cuatro cambian el código desde el primer día.
+#DecisiónOpcionesRecomendación de Claude
+1Formato de
+guardado
+Modelo de documento
+propio, o JSON de Fabric
+Modelo propio (sección 2)
+2Dónde vive la APIWorker de Cloudflare, o
+Supabase Edge Functions
+Worker: acceso directo a R2 y
+un solo despliegue
+3AlojamientoWorkers con recursos
+estáticos, o Pages
+Workers
+4Estructura del
+repositorio
+Espacios de trabajo de pnpm,
+o una sola app
+Espacios de trabajo (sección
+5)
+19 / 24
+
+Próximo paso sugerido: cuando las decisiones estén cerradas, la etapa 0 crea el
+repositorio con los documentos compartidos, la CI y un despliegue vacío funcionando;
+recién después se escribe código del editor.
+10. Video y música (funciones tipo CapCut)
+El video entra en dos pasos: una etapa 5.5 de "diseños animados con música", que reutiliza
+el editor de diseño, y después un editor de video completo en la etapa 6. Casi todo puede
+procesarse en el celular del usuario, sin costo de servidor: la versión web de CapCut usa
+WebAssembly y WebCodecs, las mismas tecnologías que usaríamos.
+#DecisiónOpcionesRecomendación de Claude
+5¿Código abierto?Privado, o públicoPrivado; si fuera público,
+Actions es gratis y AGPL
+dejaría de ser un problema,
+pero cualquiera podría copiar
+el producto
+6Proveedor de
+pagos
+Mercado Pago, Paddle, Polar,
+o una combinación
+Mercado Pago para Argentina
+y un comerciante registrado
+para el exterior, tras consultar
+con un contador
+7Proveedores de IA
+iniciales
+Por capacidad: imágenes,
+quitar fondo, asistente
+Un proveedor por capacidad al
+inicio, detrás de la interfaz
+común
+8Cupo de IA del
+plan gratuito
+Ninguno, o unas pocas
+imágenes por mes
+3 imágenes por mes con el
+modelo más barato, tras
+verificar el correo
+9Mercado y
+moneda
+Argentina, Latinoamérica,
+global
+Español primero; precios en
+USD y ARS
+10Nombre y dominio—Elegir un nombre propio y
+verificar que la marca esté
+libre antes de comprar el
+dominio
+20 / 24
+
+No se copia la marca, la interfaz, las plantillas ni los efectos de CapCut: se toman como
+referencia de qué funciones esperan los usuarios. La lista sale de la descripción oficial de
+la app, de las herramientas de IA que CapCut publica y de sus funciones más usadas en
+2025.
+Función tipo CapCutCómo la haríamosCosto por usoEtapa
+Textos, stickers y
+superposiciones
+El editor de diseño
+existente, ahora con
+tiempo de aparición
+05.5
+Animaciones de entrada y
+salida
+Animaciones predefinidas
+(aparecer, deslizar, zoom)
+sobre los elementos del
+diseño
+05.5
+Música de fondo, volumen y
+fundidos
+Audio propio del usuario y
+biblioteca chica con
+licencia verificada; Web
+Audio
+05.5
+Plantillas para reels e
+historias
+Plantillas originales en
+formato 9:16
+05.5
+Exportar MP4 para TikTok,
+Reels y Shorts, con zonas
+seguras
+WebCodecs en el
+dispositivo; guías de zonas
+seguras en el lienzo
+05.5
+Cortar, dividir, velocidad,
+invertir
+WebCodecs en el
+dispositivo
+06 · básico
+Línea de tiempo multipistaPistas de video, audio,
+texto y superposiciones
+06 · básico
+Transiciones entre clipsEfectos propios en WebGL06 · básico
+Extraer el audio de un videoWebCodecs06 · básico
+Fotogramas clave en
+cualquier propiedad
+Interpolación de posición,
+escala, rotación y opacidad
+06 ·
+avanzado
+Curva de velocidadVelocidad variable dentro
+de un clip
+06 ·
+avanzado
+21 / 24
+
+Música: no se pueden usar canciones comerciales conocidas. Fuentes posibles:
+Audio subido por el usuario, bajo su responsabilidad según los términos de uso. Costo
+0.
+Biblioteca propia chica de temas con licencia que permita uso comercial, verificada
+tema por tema y con crédito al autor. Costo 0.
+Jamendo: catálogo Creative Commons, pero su API gratuita es solo para apps no
+comerciales; para uso comercial hay un acuerdo de licencia aparte.
+Función tipo CapCutCómo la haríamosCosto por usoEtapa
+Pantalla verde (chroma key)Sombreador WebGL06 ·
+avanzado
+Filtros y corrección de
+color
+Sombreadores WebGL;
+reutiliza los filtros de fotos
+06 ·
+avanzado
+Sincronizar cortes con el
+ritmo
+Detección de golpes de la
+música con Web Audio
+06 ·
+avanzado
+Subtítulos automáticosWhisper en el navegador
+con Transformers.js (MIT),
+sin subir el audio
+0 (lento en
+celulares de gama
+baja)
+6 ·
+avanzado
+Texto a vozAPI de voz con créditosPago, solo PRO6 · IA
+Aislar la voz y limpiar ruidoAPI con créditosPago, solo PRO6 · IA
+Quitar el fondo de un video
+sin pantalla verde
+Segmentación cuadro por
+cuadro; demasiado pesado
+para el celular, por API
+Pago, solo PRO6 · IA
+Cambiar formato
+automáticamente (auto
+reframe)
+Detección del sujeto y
+recorte por API
+Pago, solo PRO6 · IA
+Cámara lenta suave,
+estabilización, seguimiento
+de movimiento
+Procesamiento pesado en
+servidor
+Pago, solo PRO6 · IA
+Video a partir de un guion o
+generado con IA
+Proveedores de video por
+API
+Caro: solo con
+créditos
+comprados
+6 · IA
+22 / 24
+
+Música generada con IA: apta para uso comercial, pero con costo mensual (por
+ejemplo, Mubert cobra USD 199 por mes en su plan para apps). Solo cuando los
+ingresos lo cubran.
+Límites técnicos: en celulares se apunta a videos de hasta 60 segundos; los videos se
+procesan y quedan en el dispositivo, y en la nube solo se guarda el proyecto, salvo en
+planes pagos.
+Fuentes
+Supabase: precios y límites de Edge Functions
+Cloudflare R2: precios
+Cloudflare Workers: límites y recomendación de usar Workers en proyectos nuevos
+Fabric.js: última versión
+@imgly/background-removal: licencia AGPL
+BiRefNet en ONNX para Transformers.js (MIT)
+Unsplash: reglas de la API
+Pexels: documentación de la API y pausa en aumentos de límite
+fal.ai: precios de generación de imágenes
+Polotno SDK: precios
+GitHub Codespaces: uso incluido y planes de GitHub
+OpenCode en Termux: problema de instalación
+EtapaContenidoDuración
+estimada
+5.5 · Diseños animados con
+música
+Animaciones, música y exportación a MP41 a 2 meses
+6 · Video básicoLínea de tiempo, cortes, velocidad,
+transiciones
+2 a 3 meses
+6 · Video avanzadoFotogramas clave, chroma key, color,
+ritmo, subtítulos
+2 a 3 meses
+6 · Video con IAVoz, limpieza de audio, quitar fondo,
+reencuadre
+Según ingresos
+23 / 24
+
+Paddle: países admitidos, Polar: países con pagos a vendedores y Mercado Pago
+frente a Stripe
+CapCut: caso de estudio de su versión web, descripción de la app, herramientas de IA
+y funciones más usadas en 2025
+Whisper Web (MIT)
+Jamendo API y Mubert: licencias
+24 / 24

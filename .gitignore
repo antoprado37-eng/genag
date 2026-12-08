@@ -1,0 +1,21 @@
+# dependencias
+node_modules
+
+# build
+dist
+dist-ssr
+
+# entorno
+.env
+.env.*
+!.env.example
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# varios
+*.log
+.vite
+coverage
