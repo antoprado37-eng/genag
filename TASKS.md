@@ -12,24 +12,37 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Documentación base (README, PROJECT, ARCHITECTURE, ROADMAP, AGENTS, SECURITY).
 - [x] ADRs 1 a 4.
 
-## Pendiente — Etapa 1
+## Hecho — Etapa 1
 
-- [ ] Definir el esquema del documento (`Document`, `Page`, `Node`, `Style`) con Zod.
-- [ ] Escribir las migraciones de versión del documento (v0 → v1).
-- [ ] Bus de comandos: `apply(command)`, `undo()`, `redo()`, historial acotado.
-- [ ] Catálogo de comandos: `addNode`, `removeNode`, `moveNode`, `resizeNode`,
-      `rotateNode`, `reorderNode`, `setText`, `setStyle`.
-- [ ] Adaptador Fabric.js: dibujar el documento y reflejar cambios.
-- [ ] Selección, arrastre, redimensión y rotación con puntero y con tacto.
-- [ ] Panel de texto: tipografías, tamaño, color, alineación, interlineado.
-- [ ] Guardado local en IndexedDB con autoguardado y recuperación al recargar.
-- [ ] Exportación a PNG (con fondo y transparente), JPG y WebP.
+- [x] Definir el esquema del documento (`Document`, `Page`, `Node`) con Zod.
+      Un solo comando `updateNode` cubre mover, redimensionar, rotar, texto y estilo.
+- [x] Migraciones de versión: hoy solo v1; `migrate()` deja el punto de entrada listo.
+- [x] Bus de comandos: `applyCommand`, `invertCommand`, `undo()`, `redo()`, historial acotado a 100.
+- [x] Catálogo: `addNode`, `removeNode`, `updateNode`, `moveNode` y `setBackground`.
+- [x] Adaptador Fabric.js: dibuja el documento (texto, rectángulo, elipse, imagen) y
+      traduce arrastre, escala, rotación y edición de texto a comandos.
+- [x] Selección, arrastre, redimensión y rotación con puntero y tacto (Fabric usa eventos
+      de puntero; falta probar en un celular real).
+- [x] Panel de texto: tipografías del sistema, tamaño, color, negrita, cursiva,
+      alineación e interlineado.
+- [x] Capas: orden, visibilidad, duplicar, bloquear y eliminar.
+- [x] Guardado local en IndexedDB con autoguardado y recuperación al recargar.
+- [x] Exportación a PNG, JPG y WebP, al doble de resolución y con tope de 12 MP.
+- [x] Pruebas del documento, comandos e historial (21 pruebas).
+
+### Pendiente de la Etapa 1
+
+- [ ] Probar en un celular real (arrastre, pellizco de zoom, edición de texto y descarga).
+- [ ] Exportar PNG con fondo transparente (hoy siempre usa el color de página).
+- [ ] Selección múltiple: hoy se edita un elemento por vez.
+- [ ] Zoom y paneo del lienzo: hoy el lienzo siempre entra completo en pantalla.
+- [ ] Renombrar el proyecto dentro del editor y administrar varios diseños.
 
 ## Pendiente — producto
 
 - [ ] Elegir nombre definitivo y verificar que la marca esté libre.
-- [ ] Crear el repositorio en GitHub y subir la Etapa 0.
-- [ ] Configurar CI mínima (build) en GitHub Actions.
+- [ ] Crear el repositorio en GitHub y subir la Etapa 0 y 1.
+- [ ] Configurar CI mínima (build + pruebas) en GitHub Actions.
 - [ ] Definir las 3 primeras plantillas del rubro.
 
 ## Notas

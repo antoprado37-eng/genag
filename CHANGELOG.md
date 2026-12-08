@@ -1,5 +1,36 @@
 # CHANGELOG.md
 
+## [0.2.0] — 2026-12-08
+
+### Agregado
+
+- Modelo de documento propio y versionado con Zod (`schema.ts`), con validación de colores,
+  tamaños y límites de nodos, y punto de entrada para migraciones.
+- Fábrica de documentos, páginas, textos, formas e imágenes.
+- Bus de comandos con inverso automático, historial acotado a 100 pasos y deshacer/rehacer
+  (incluye atajos Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y).
+- Núcleo del editor con Fabric.js: texto editable, rectángulos, elipses e imágenes;
+  arrastre, redimensión, rotación, opacidad y orden de capas.
+- Panel de propiedades: posición, tamaño, rotación, opacidad, color, esquinas, tipografías
+  del sistema, negrita, cursiva, alineación e interlineado.
+- Capas: reordenar, ocultar, duplicar, bloquear y eliminar.
+- Carga de imágenes con validación de tipo, límite de 20 MB y reducción a 2048 px.
+- Autoguardado en IndexedDB y recuperación del diseño al recargar.
+- Exportación a PNG, JPG y WebP con nombre limpio, doble resolución y tope de 12 MP.
+- El editor se carga en diferido: la portada pesa 74 KB gzip y Fabric carga solo al abrir.
+- 21 pruebas de documento, comandos e historial con Vitest.
+
+### Corregido
+
+- El guardado al desmontar escribía el documento provisorio y lo restauraba al recargar.
+- Las flechas del teclado movían los elementos a 0,0 en vez de desplazarlos.
+- El input de archivo ahora es accesible (`sr-only` en lugar de `hidden`).
+
+### Notas
+
+- Se edita un elemento por vez; la selección múltiple queda pendiente.
+- El panel de propiedades se abre como hoja inferior en pantallas menores a 1024 px.
+
 ## [0.1.0] — 2026-12-08
 
 ### Agregado

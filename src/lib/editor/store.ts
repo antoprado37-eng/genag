@@ -1,0 +1,173 @@
+import { create } from 'zustand'
+import { cloneNode } from '../document/factory'
+import type { DesignDocument, NodePatch, SceneNode } from '../document/schema'
+import { applyCommand, invertCommand, type Command } from './commands'
+import { History } from './history'
+
+export type SaveState = 'inactivo' | 'guardando' | 'guardado' | 'error'
+
+type EditorState = {
+  doc: DesignDocument
+  selection: string[]
+  canUndo: boolean
+  canRedo: boolean
+  saveState: SaveState
+  init: (doc: DesignDocument) => void
+  run: (command: Command) => void
+  undo: () => void
+  redo: () => void
+  select: (ids: string[]) => void
+  patchSelection: (patch: NodePatch) => void
+  addNode: (node: SceneNode) => void
+  deleteSelection: () => void
+  duplicateSelection: () => void
+  moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
+  setBackground: (color: string) => void
+  setSaveState: (state: SaveState) => void
+}
+
+const history = new History()
+
+function currentPage(doc: DesignDocument) {
+  return doc.pages[0]
+}
+
+/** Estado global del editor. El documento vive acá; Fabric solo lo dibuja. */
+export const useEditorStore = create<EditorState>((set, get) => ({
+  doc: { version: 1, id: 'vacio', name: 'Sin proyecto', pages: [{ id: 'p0', width: 1080, height: 1080, background: '#ffffff', nodes: [] }] },
+  selection: [],
+  canUndo: false,
+  canRedo: false,
+  saveState: 'inactivo',
+
+  init: (doc) => {
+    history.clear()
+    set({
+      doc,
+      selection: [],
+      canUndo: false,
+      canRedo: false,
+      saveState: 'inactivo',
+    })
+  },
+
+  run: (command) => {
+    const { doc } = get()
+    const inverse = invertCommand(doc, command)
+    if (!inverse) return
+    history.push({ do: command, undo: inverse })
+    set({
+      doc: applyCommand(doc, command),
+      canUndo: history.canUndo,
+      canRedo: history.canRedo,
+    })
+  },
+
+  undo: () => {
+    const command = history.undo()
+    if (!command) return
+    set({
+      doc: applyCommand(get().doc, command),
+      canUndo: history.canUndo,
+      canRedo: history.canRedo,
+    })
+  },
+
+  redo: () => {
+    const command = history.redo()
+    if (!command) return
+    set({
+      doc: applyCommand(get().doc, command),
+      canUndo: history.canUndo,
+      canRedo: history.canRedo,
+    })
+  },
+
+  select: (ids) => {
+    const { selection } = get()
+    if (selection.length === ids.length && selection.every((id, i) => id === ids[i])) return
+    set({ selection: ids })
+  },
+
+  patchSelection: (patch) => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page) return
+    for (const nodeId of selection) {
+      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
+    }
+  },
+
+  addNode: (node) => {
+    const page = currentPage(get().doc)
+    if (!page) return
+    get().run({ type: 'addNode', pageId: page.id, node })
+    set({ selection: [node.id] })
+  },
+
+  deleteSelection: () => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length === 0) return
+    for (const nodeId of selection) {
+      get().run({ type: 'removeNode', pageId: page.id, nodeId })
+    }
+    set({ selection: [] })
+  },
+
+  duplicateSelection: () => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length === 0) return
+
+    const created: string[] = []
+    for (const nodeId of selection) {
+      const node = page.nodes.find((candidate) => candidate.id === nodeId)
+      if (!node) continue
+      const copy = cloneNode(node)
+      get().run({ type: 'addNode', pageId: page.id, node: copy })
+      created.push(copy.id)
+    }
+    if (created.length > 0) set({ selection: created })
+  },
+
+  moveSelection: (direction) => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length === 0) return
+
+    const nodeId = selection[0]
+    if (!nodeId) return
+    const index = page.nodes.findIndex((node) => node.id === nodeId)
+    if (index < 0) return
+
+    const last = page.nodes.length - 1
+    const target =
+      direction === 'front'
+        ? last
+        : direction === 'back'
+          ? 0
+          : direction === 'forward'
+            ? Math.min(index + 1, last)
+            : Math.max(index - 1, 0)
+
+    get().run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
+  },
+
+  setSaveState: (saveState) => set({ saveState }),
+
+  setBackground: (color) => {
+    const page = currentPage(get().doc)
+    if (!page) return
+    get().run({ type: 'setBackground', pageId: page.id, background: color })
+  },
+}))
+
+export function useSelectedNode(): SceneNode | null {
+  return useEditorStore((state) => {
+    if (state.selection.length !== 1) return null
+    const page = state.doc.pages[0]
+    if (!page) return null
+    return page.nodes.find((node) => node.id === state.selection[0]) ?? null
+  })
+}

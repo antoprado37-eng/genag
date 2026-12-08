@@ -1,0 +1,179 @@
+import type {
+  DesignDocument,
+  EllipseNode,
+  ImageNode,
+  Page,
+  RectNode,
+  SceneNode,
+  TextNode,
+} from './schema'
+
+export const FONTS = [
+  { label: 'Sistema', value: 'system-ui, sans-serif' },
+  { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
+  { label: 'Trebuchet', value: '"Trebuchet MS", sans-serif' },
+  { label: 'Impact', value: 'Impact, "Arial Black", sans-serif' },
+  { label: 'Georgia', value: 'Georgia, serif' },
+  { label: 'Times', value: '"Times New Roman", Times, serif' },
+  { label: 'Courier', value: '"Courier New", monospace' },
+] as const
+
+export const PALETTE = [
+  '#111827',
+  '#ffffff',
+  '#7c5cff',
+  '#22d3ee',
+  '#f43f5e',
+  '#f59e0b',
+  '#10b981',
+  '#3b82f6',
+  '#ec4899',
+  '#64748b',
+] as const
+
+export function createId(prefix = 'n'): string {
+  return `${prefix}_${crypto.randomUUID().slice(0, 8)}`
+}
+
+export function createPage(preset: { width: number; height: number }): Page {
+  return {
+    id: createId('p'),
+    width: preset.width,
+    height: preset.height,
+    background: '#ffffff',
+    nodes: [],
+  }
+}
+
+export function createDocument(
+  name: string,
+  preset: { width: number; height: number },
+): DesignDocument {
+  return {
+    version: 1,
+    id: createId('d'),
+    name,
+    pages: [createPage(preset)],
+  }
+}
+
+export function createTextNode(page: Page, text = 'Tu texto acá'): TextNode {
+  const fontSize = Math.max(16, Math.round(page.width * 0.055))
+  const width = Math.round(page.width * 0.7)
+
+  return {
+    id: createId('t'),
+    type: 'text',
+    x: Math.round((page.width - width) / 2),
+    y: Math.round(page.height * 0.4),
+    width,
+    height: Math.round(fontSize * 1.4 * 2),
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    text,
+    fontSize,
+    fontFamily: FONTS[0].value,
+    fontStyle: 'normal',
+    fontWeight: 700,
+    textAlign: 'center',
+    lineHeight: 1.2,
+    fill: '#111827',
+  }
+}
+
+export function createRectNode(page: Page): RectNode {
+  const size = Math.round(Math.min(page.width, page.height) * 0.3)
+
+  return {
+    id: createId('r'),
+    type: 'rect',
+    x: Math.round((page.width - size) / 2),
+    y: Math.round((page.height - size) / 2),
+    width: size,
+    height: size,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    fill: '#7c5cff',
+    stroke: '#111827',
+    strokeWidth: 0,
+    radius: Math.round(size * 0.08),
+  }
+}
+
+export function createEllipseNode(page: Page): EllipseNode {
+  const size = Math.round(Math.min(page.width, page.height) * 0.3)
+
+  return {
+    id: createId('e'),
+    type: 'ellipse',
+    x: Math.round((page.width - size) / 2),
+    y: Math.round((page.height - size) / 2),
+    width: size,
+    height: size,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    fill: '#22d3ee',
+    stroke: '#111827',
+    strokeWidth: 0,
+    radius: 0,
+  }
+}
+
+/** Escala la imagen para que entre en el 70 % de la página, centrada. */
+export function createImageNode(
+  page: Page,
+  src: string,
+  naturalWidth: number,
+  naturalHeight: number,
+): ImageNode {
+  const maxW = page.width * 0.7
+  const maxH = page.height * 0.7
+  const scale = Math.min(maxW / naturalWidth, maxH / naturalHeight)
+  const width = Math.round(naturalWidth * scale)
+  const height = Math.round(naturalHeight * scale)
+
+  return {
+    id: createId('i'),
+    type: 'image',
+    x: Math.round((page.width - width) / 2),
+    y: Math.round((page.height - height) / 2),
+    width,
+    height,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    src,
+    naturalWidth,
+    naturalHeight,
+  }
+}
+
+/** Copia un nodo desplazado, con id nuevo. */
+export function cloneNode(node: SceneNode, offset = 24): SceneNode {
+  return {
+    ...node,
+    id: createId(node.type.slice(0, 1)),
+    x: node.x + offset,
+    y: node.y + offset,
+  }
+}
+
+export function nodeLabel(node: SceneNode): string {
+  switch (node.type) {
+    case 'text':
+      return node.text.trim().slice(0, 28) || 'Texto'
+    case 'rect':
+      return 'Rectángulo'
+    case 'ellipse':
+      return 'Elipse'
+    case 'image':
+      return 'Imagen'
+  }
+}

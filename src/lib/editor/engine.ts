@@ -1,0 +1,404 @@
+import { Canvas, Ellipse, FabricImage, Rect, Textbox, type FabricObject } from 'fabric'
+import type { DesignDocument, ImageNode, NodePatch, Page, SceneNode } from '../document/schema'
+import type { Command } from './commands'
+
+type EngineHandlers = {
+  onChange: (command: Command) => void
+  onSelection: (ids: string[]) => void
+}
+
+const round = (value: number): number => Math.round(value * 100) / 100
+
+/**
+ * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
+ * Fabric y los gestos del usuario de vuelta a comandos. Fabric nunca se guarda.
+ *
+ * Las coordenadas del documento están en píxeles de página. El lienzo se dibuja
+ * a una escala menor para entrar en pantalla; `scale` convierte entre ambos.
+ */
+export class CanvasEngine {
+  private readonly canvas: Canvas
+  private readonly handlers: EngineHandlers
+  private readonly objects = new Map<string, FabricObject>()
+  private readonly ids = new WeakMap<FabricObject, string>()
+  private readonly loadingImages = new Set<string>()
+
+  private page: Page | null = null
+  private scale = 1
+  private applying = false
+  private disposed = false
+
+  constructor(element: HTMLCanvasElement, handlers: EngineHandlers) {
+    this.handlers = handlers
+    this.canvas = new Canvas(element, {
+      preserveObjectStacking: true,
+      backgroundColor: '#ffffff',
+      selection: true,
+    })
+    this.canvas.selectionColor = 'rgba(124, 92, 255, 0.10)'
+    this.canvas.selectionBorderColor = '#7c5cff'
+    this.canvas.selectionLineWidth = 1
+
+    this.canvas.on('object:modified', ({ target }) => this.handleModified(target))
+    this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
+    this.canvas.on('selection:created', () => this.emitSelection())
+    this.canvas.on('selection:updated', () => this.emitSelection())
+    this.canvas.on('selection:cleared', () => {
+      if (!this.applying) this.handlers.onSelection([])
+    })
+  }
+
+  get currentScale(): number {
+    return this.scale
+  }
+
+  get pageSize(): { width: number; height: number } {
+    return { width: this.page?.width ?? 0, height: this.page?.height ?? 0 }
+  }
+
+  isEditingText(): boolean {
+    const active = this.canvas.getActiveObject()
+    return active instanceof Textbox && Boolean(active.isEditing) && !this.disposed
+  }
+
+  render(doc: DesignDocument, displayWidth: number, displayHeight: number): void {
+    if (this.disposed) return
+    const page = doc.pages[0]
+    if (!page || displayWidth <= 0 || displayHeight <= 0) return
+
+    this.page = page
+    this.scale = displayWidth / page.width
+
+    if (this.canvas.getWidth() !== displayWidth || this.canvas.getHeight() !== displayHeight) {
+      this.canvas.setDimensions({ width: displayWidth, height: displayHeight })
+    }
+    this.canvas.backgroundColor = page.background
+
+    this.applying = true
+    try {
+      const alive = new Set(page.nodes.map((node) => node.id))
+
+      for (const [id, object] of [...this.objects]) {
+        if (!alive.has(id)) {
+          this.objects.delete(id)
+          this.canvas.remove(object)
+        }
+      }
+
+      for (const node of page.nodes) this.upsert(node)
+
+      page.nodes.forEach((node, index) => {
+        const object = this.objects.get(node.id)
+        if (!object) return
+        if (this.canvas.getObjects().indexOf(object) !== index) {
+          this.canvas.moveObjectTo(object, index)
+        }
+      })
+    } finally {
+      this.applying = false
+    }
+
+    this.canvas.requestRenderAll()
+  }
+
+  setSelection(ids: string[]): void {
+    if (this.disposed) return
+    const active = this.canvas
+      .getActiveObjects()
+      .map((object) => this.ids.get(object))
+      .filter((id): id is string => Boolean(id))
+
+    const same =
+      active.length === ids.length && active.every((id) => ids.includes(id)) && ids.length <= 1
+    if (same) return
+
+    this.applying = true
+    try {
+      this.canvas.discardActiveObject()
+      const only = ids.length === 1 ? ids[0] : undefined
+      if (only) {
+        const object = this.objects.get(only)
+        if (object && object.selectable !== false) this.canvas.setActiveObject(object)
+      }
+    } finally {
+      this.applying = false
+    }
+    this.canvas.requestRenderAll()
+  }
+
+  exportDataUrl(
+    format: 'png' | 'jpeg' | 'webp',
+    outputScale: number,
+    quality = 0.92,
+  ): string {
+    const multiplier = outputScale / this.scale
+    return this.canvas.toDataURL({ format, multiplier, quality })
+  }
+
+  discardSelection(): void {
+    this.canvas.discardActiveObject()
+    this.canvas.requestRenderAll()
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.objects.clear()
+    this.canvas.dispose()
+  }
+
+  // --- internos -----------------------------------------------------------
+
+  private upsert(node: SceneNode): void {
+    if (node.type === 'image') {
+      this.ensureImage(node)
+      const object = this.objects.get(node.id)
+      if (object) this.applyImage(object, node)
+      return
+    }
+
+    let object = this.objects.get(node.id)
+    if (object && !this.matches(object, node)) {
+      this.objects.delete(node.id)
+      this.canvas.remove(object)
+      object = undefined
+    }
+
+    if (!object) {
+      object = this.createShape(node)
+      this.ids.set(object, node.id)
+      this.objects.set(node.id, object)
+      this.canvas.add(object)
+    }
+
+    this.applyShape(object, node)
+  }
+
+  private matches(object: FabricObject, node: SceneNode): boolean {
+    switch (node.type) {
+      case 'text':
+        return object instanceof Textbox
+      case 'rect':
+        return object instanceof Rect
+      case 'ellipse':
+        return object instanceof Ellipse
+      default:
+        return object instanceof FabricImage
+    }
+  }
+
+  private createShape(node: SceneNode): FabricObject {
+    const s = this.scale
+    switch (node.type) {
+      case 'text':
+        return new Textbox(node.text, {
+          width: Math.max(8, node.width * s),
+          fontSize: node.fontSize * s,
+          fontFamily: node.fontFamily,
+          fontWeight: node.fontWeight,
+          fontStyle: node.fontStyle,
+          textAlign: node.textAlign,
+          lineHeight: node.lineHeight,
+          fill: node.fill,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'rect':
+        return new Rect({
+          width: node.width * s,
+          height: node.height * s,
+          rx: node.radius * s,
+          ry: node.radius * s,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'ellipse':
+        return new Ellipse({
+          rx: (node.width * s) / 2,
+          ry: (node.height * s) / 2,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      default:
+        throw new Error(`Tipo de nodo sin forma: ${node.type}`)
+    }
+  }
+
+  private applyBase(object: FabricObject, node: SceneNode): void {
+    object.set({
+      left: node.x * this.scale,
+      top: node.y * this.scale,
+      angle: node.rotation,
+      opacity: node.opacity,
+      visible: node.visible,
+      selectable: !node.locked,
+      evented: true,
+    })
+  }
+
+  private applyShape(object: FabricObject, node: SceneNode): void {
+    const s = this.scale
+    this.applyBase(object, node)
+
+    if (node.type === 'text' && object instanceof Textbox) {
+      object.set({ scaleX: 1, scaleY: 1 })
+      object.set({
+        width: Math.max(8, node.width * s),
+        text: node.text,
+        fontSize: node.fontSize * s,
+        fontFamily: node.fontFamily,
+        fontWeight: node.fontWeight,
+        fontStyle: node.fontStyle,
+        textAlign: node.textAlign,
+        lineHeight: node.lineHeight,
+        fill: node.fill,
+      })
+      return
+    }
+
+    if (node.type === 'rect' && object instanceof Rect) {
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        width: node.width * s,
+        height: node.height * s,
+        rx: node.radius * s,
+        ry: node.radius * s,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: node.strokeWidth * s,
+      })
+      return
+    }
+
+    if (node.type === 'ellipse' && object instanceof Ellipse) {
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        rx: (node.width * s) / 2,
+        ry: (node.height * s) / 2,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: node.strokeWidth * s,
+      })
+    }
+  }
+
+  private applyImage(object: FabricObject, node: ImageNode): void {
+    const s = this.scale
+    this.applyBase(object, node)
+    const naturalWidth = object.width || node.naturalWidth || 1
+    const naturalHeight = object.height || node.naturalHeight || 1
+
+    object.set({
+      scaleX: (node.width * s) / naturalWidth,
+      scaleY: (node.height * s) / naturalHeight,
+    })
+  }
+
+  private ensureImage(node: ImageNode): void {
+    if (this.objects.has(node.id) || this.loadingImages.has(node.id)) return
+    this.loadingImages.add(node.id)
+
+    FabricImage.fromURL(node.src, { crossOrigin: 'anonymous' })
+      .then((image) => {
+        this.loadingImages.delete(node.id)
+        if (this.disposed) return
+        const current = this.page?.nodes.find((n) => n.id === node.id)
+        if (!current || current.type !== 'image') return
+
+        this.applying = true
+        try {
+          this.ids.set(image, node.id)
+          this.objects.set(node.id, image)
+          this.applyImage(image, current)
+          this.canvas.add(image)
+          const page = this.page
+          const index = page ? page.nodes.findIndex((n) => n.id === node.id) : -1
+          if (index >= 0) this.canvas.moveObjectTo(image, index)
+        } finally {
+          this.applying = false
+        }
+        this.canvas.requestRenderAll()
+      })
+      .catch(() => {
+        this.loadingImages.delete(node.id)
+      })
+  }
+
+  private handleModified(target: FabricObject | undefined): void {
+    if (this.applying || this.disposed || !target || !this.page) return
+    const id = this.ids.get(target)
+    if (!id) return
+
+    const node = this.page.nodes.find((candidate) => candidate.id === id)
+    if (!node) return
+
+    const candidate = this.patchFromObject(node, target)
+    const patch = diffNode(node, candidate)
+    if (Object.keys(patch).length === 0) return
+
+    this.handlers.onChange({
+      type: 'updateNode',
+      pageId: this.page.id,
+      nodeId: id,
+      patch,
+    })
+  }
+
+  private patchFromObject(node: SceneNode, object: FabricObject): NodePatch {
+    const s = this.scale
+    const patch: NodePatch = {
+      x: round(object.left / s),
+      y: round(object.top / s),
+      width: round((object.width * object.scaleX) / s),
+      rotation: round(object.angle),
+      opacity: round(object.opacity),
+    }
+
+    if (node.type === 'text') {
+      patch.height = round((object.height * object.scaleY) / s)
+      if (object instanceof Textbox) {
+        patch.text = object.text
+        patch.fontSize = round(object.fontSize / s)
+      }
+    } else {
+      patch.height = round((object.height * object.scaleY) / s)
+    }
+
+    return patch
+  }
+
+  private emitSelection(): void {
+    if (this.applying || this.disposed) return
+    const ids = this.canvas
+      .getActiveObjects()
+      .map((object) => this.ids.get(object))
+      .filter((id): id is string => Boolean(id))
+
+    // En esta etapa se edita un elemento por vez. La selección múltiple
+    // (shift o lazo) queda para cuando el panel sepa editar varios.
+    const last = ids[ids.length - 1]
+    this.handlers.onSelection(last ? [last] : [])
+  }
+}
+
+/** Devuelve solo las claves del patch que realmente cambian respecto del nodo. */
+function diffNode(node: SceneNode, patch: NodePatch): NodePatch {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue
+    const previous = (node as unknown as Record<string, unknown>)[key]
+    if (typeof value === 'number' && typeof previous === 'number') {
+      if (Math.abs(value - previous) > 0.01) result[key] = value
+      continue
+    }
+    if (value !== previous) result[key] = value
+  }
+  return result as NodePatch
+}

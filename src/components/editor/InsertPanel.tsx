@@ -1,0 +1,274 @@
+import { useRef, useState } from 'react'
+import {
+  Circle,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Square,
+  Trash2,
+} from 'lucide-react'
+import { prepareImage } from '../../lib/assets/image'
+import { createEllipseNode, createImageNode, createRectNode, createTextNode, nodeLabel } from '../../lib/document/factory'
+import type { SceneNode } from '../../lib/document/schema'
+import { useEditorStore } from '../../lib/editor/store'
+import { SectionTitle } from './ui'
+import type { Tool } from './ToolRail'
+
+type Props = {
+  tool: Tool
+}
+
+const TEXT_KINDS = [
+  { id: 'titulo', label: 'Título', sample: 'Título', size: 0.09, weight: 700 as const },
+  { id: 'subtitulo', label: 'Subtítulo', sample: 'Subtítulo', size: 0.055, weight: 700 as const },
+  { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
+]
+
+export default function InsertPanel({ tool }: Props) {
+  return (
+    <div className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:w-full max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r">
+      {tool === 'texto' && <TextOptions />}
+      {tool === 'elementos' && <ShapeOptions />}
+      {tool === 'subir' && <UploadOptions />}
+      {tool === 'capas' && <LayersOptions />}
+    </div>
+  )
+}
+
+function TextOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+
+  function addText(kind: (typeof TEXT_KINDS)[number]) {
+    const page = doc.pages[0]
+    if (!page) return
+
+    const node = createTextNode(page, kind.sample)
+    const offset = (page.nodes.length % 4) * Math.round(page.height * 0.05)
+    node.fontSize = Math.round(page.width * kind.size)
+    node.fontWeight = kind.weight
+    node.width = Math.round(page.width * 0.8)
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.min(Math.round(page.height * 0.2) + offset, page.height - node.fontSize * 3)
+    node.height = Math.round(node.fontSize * 1.4)
+    addNode(node)
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>Agregar texto</SectionTitle>
+      <div className="flex flex-col gap-2">
+        {TEXT_KINDS.map((kind) => (
+          <button
+            key={kind.id}
+            type="button"
+            onClick={() => addText(kind)}
+            className="rounded-xl border border-line bg-surface-2/60 px-3 py-3 text-left text-white transition hover:border-accent/60 hover:bg-surface-2"
+          >
+            <span
+              style={{
+                fontSize: kind.id === 'titulo' ? 20 : kind.id === 'subtitulo' ? 15 : 12,
+                fontWeight: kind.weight,
+              }}
+            >
+              {kind.label}
+            </span>
+            <span className="mt-0.5 block text-[10px] text-slate-500">
+              {kind.id === 'titulo' ? 'Grande y en negrita' : kind.id === 'subtitulo' ? 'Mediano' : 'Párrafo'}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function ShapeOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+
+  function add(kind: 'rect' | 'ellipse') {
+    const page = doc.pages[0]
+    if (!page) return
+    addNode(kind === 'rect' ? createRectNode(page) : createEllipseNode(page))
+  }
+
+  return (
+    <section className="min-w-[200px]">
+      <SectionTitle>Formas</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => add('rect')}
+          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-4 text-slate-300 transition hover:border-accent/60 hover:text-white"
+        >
+          <Square size={24} />
+          <span className="text-[11px]">Rectángulo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => add('ellipse')}
+          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-4 text-slate-300 transition hover:border-accent/60 hover:text-white"
+        >
+          <Circle size={24} />
+          <span className="text-[11px]">Elipse</span>
+        </button>
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+        Después del insertar, cambiá color y tamaño en el panel de propiedades.
+      </p>
+    </section>
+  )
+}
+
+function UploadOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return
+    const page = doc.pages[0]
+    if (!page) return
+
+    setBusy(true)
+    setError(null)
+    try {
+      const image = await prepareImage(file)
+      addNode(createImageNode(page, image.src, image.width, image.height))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo subir la imagen')
+    } finally {
+      setBusy(false)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>Subir imagen</SectionTitle>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-slate-400 transition hover:border-accent/60 hover:text-slate-200 disabled:opacity-50"
+      >
+        <ImagePlus size={26} />
+        <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
+        <span className="text-[10px] text-slate-600">JPG, PNG o WebP · hasta 20 MB</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        aria-label="Elegir archivo de imagen"
+        className="sr-only"
+        onChange={(event) => void handleFile(event.target.files?.[0])}
+      />
+      {error && <p className="mt-2 text-[11px] text-rose-400">{error}</p>}
+      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+        Las imágenes se achican al importarlas para que el celular no se quede sin memoria.
+      </p>
+    </section>
+  )
+}
+
+function LayersOptions() {
+  const page = useEditorStore((state) => state.doc.pages[0])
+  const selection = useEditorStore((state) => state.selection)
+  const select = useEditorStore((state) => state.select)
+  const run = useEditorStore((state) => state.run)
+
+  if (!page) return null
+  const nodes = [...page.nodes].reverse()
+
+  function toggleVisible(node: SceneNode) {
+    if (!page) return
+    run({
+      type: 'updateNode',
+      pageId: page.id,
+      nodeId: node.id,
+      patch: { visible: !node.visible },
+    })
+  }
+
+  function move(nodeId: string, direction: 'forward' | 'backward') {
+    if (!page) return
+    const index = page.nodes.findIndex((node) => node.id === nodeId)
+    if (index < 0) return
+    const target = direction === 'forward' ? Math.min(index + 1, page.nodes.length - 1) : Math.max(index - 1, 0)
+    run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
+  }
+
+  function remove(nodeId: string) {
+    if (!page) return
+    run({ type: 'removeNode', pageId: page.id, nodeId })
+    if (selection.includes(nodeId)) select(selection.filter((id) => id !== nodeId))
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>Capas</SectionTitle>
+      {nodes.length === 0 && (
+        <p className="text-xs text-slate-500">Todavía no hay nada en el lienzo.</p>
+      )}
+      <ul className="flex flex-col gap-1">
+        {nodes.map((node) => {
+          const selected = selection.includes(node.id)
+          return (
+            <li
+              key={node.id}
+              className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 ${
+                selected ? 'border-accent/60 bg-accent/10' : 'border-line bg-surface-2/40'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => select([node.id])}
+                className="min-w-0 flex-1 truncate text-left text-xs text-slate-300"
+              >
+                {nodeLabel(node)}
+              </button>
+              <button
+                type="button"
+                title={node.visible ? 'Ocultar' : 'Mostrar'}
+                onClick={() => toggleVisible(node)}
+                className="rounded p-1 text-slate-500 hover:text-slate-200"
+              >
+                {node.visible ? <Eye size={13} /> : <EyeOff size={13} />}
+              </button>
+              <button
+                type="button"
+                title="Subir capa"
+                onClick={() => move(node.id, 'forward')}
+                className="rounded p-1 text-slate-500 hover:text-slate-200"
+              >
+                <ChevronUp size={13} />
+              </button>
+              <button
+                type="button"
+                title="Bajar capa"
+                onClick={() => move(node.id, 'backward')}
+                className="rounded p-1 text-slate-500 hover:text-slate-200"
+              >
+                <ChevronDown size={13} />
+              </button>
+              <button
+                type="button"
+                title="Eliminar"
+                onClick={() => remove(node.id)}
+                className="rounded p-1 text-slate-500 hover:text-rose-400"
+              >
+                <Trash2 size={13} />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

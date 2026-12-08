@@ -1,0 +1,157 @@
+import type { RefObject } from 'react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  Download,
+  Loader2,
+  Redo2,
+  RotateCcw,
+  SlidersHorizontal,
+  Undo2,
+} from 'lucide-react'
+import type { CanvasEngine } from '../../lib/editor/engine'
+import { useEditorStore } from '../../lib/editor/store'
+import { downloadDesign, type ExportFormat } from '../../lib/export/download'
+
+type Props = {
+  engineRef: RefObject<CanvasEngine | null>
+  onExit: () => void
+  onReset: () => void
+  onOpenPanel: () => void
+}
+
+const FORMATS: Array<{ id: ExportFormat; label: string; hint: string }> = [
+  { id: 'png', label: 'PNG', hint: 'Mejor calidad, fondo opcional' },
+  { id: 'jpeg', label: 'JPG', hint: 'Más liviano para WhatsApp' },
+  { id: 'webp', label: 'WebP', hint: 'Liviano y con buena calidad' },
+]
+
+const SAVE_LABEL: Record<string, string> = {
+  inactivo: '',
+  guardando: 'Guardando…',
+  guardado: 'Guardado',
+  error: 'No se pudo guardar',
+}
+
+export default function TopBar({ engineRef, onExit, onReset, onOpenPanel }: Props) {
+  const doc = useEditorStore((state) => state.doc)
+  const canUndo = useEditorStore((state) => state.canUndo)
+  const canRedo = useEditorStore((state) => state.canRedo)
+  const undo = useEditorStore((state) => state.undo)
+  const redo = useEditorStore((state) => state.redo)
+  const saveState = useEditorStore((state) => state.saveState)
+
+  const page = doc.pages[0]
+
+  function handleExport(format: ExportFormat) {
+    const engine = engineRef.current
+    if (!engine) return
+    try {
+      downloadDesign(engine, { format, outputScale: 2, fileName: doc.name })
+    } catch {
+      window.alert(
+        'No se pudo exportar. Si usaste imágenes de otro sitio, puede ser un problema de permisos.',
+      )
+    }
+  }
+
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-3">
+      <button
+        type="button"
+        onClick={onExit}
+        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-surface-2 hover:text-slate-200"
+      >
+        <ArrowLeft size={16} /> <span className="hidden sm:inline">Inicio</span>
+      </button>
+
+      <div className="mx-1 hidden h-6 w-px bg-line sm:block" />
+
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium text-slate-200">{doc.name}</div>
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+          <span>
+            {page ? `${page.width} × ${page.height}` : ''}
+          </span>
+          <span aria-hidden>·</span>
+          <span className={saveState === 'error' ? 'text-rose-400' : undefined}>
+            {saveState === 'guardando' ? (
+              <span className="flex items-center gap-1">
+                <Loader2 size={10} className="animate-spin" /> Guardando…
+              </span>
+            ) : (
+              SAVE_LABEL[saveState]
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="ml-auto flex items-center gap-1">
+        <button
+          type="button"
+          title="Deshacer (Ctrl+Z)"
+          disabled={!canUndo}
+          onClick={undo}
+          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Undo2 size={16} />
+        </button>
+        <button
+          type="button"
+          title="Rehacer (Ctrl+Shift+Z)"
+          disabled={!canRedo}
+          onClick={redo}
+          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Redo2 size={16} />
+        </button>
+
+        <button
+          type="button"
+          title="Propiedades de la página"
+          onClick={onOpenPanel}
+          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 lg:hidden"
+        >
+          <SlidersHorizontal size={16} />
+        </button>
+
+        <button
+          type="button"
+          title="Empezar de cero"
+          onClick={onReset}
+          className="ml-1 hidden rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 sm:block"
+        >
+          <RotateCcw size={16} />
+        </button>
+
+        <details className="relative ml-1">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent/90 [&::-webkit-details-marker]:hidden">
+            <Download size={15} />
+            <span className="hidden sm:inline">Descargar</span>
+            <ChevronDown size={13} />
+          </summary>
+          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-line bg-surface-2 p-1 shadow-2xl">
+            {FORMATS.map((format) => (
+              <button
+                key={format.id}
+                type="button"
+                onClick={(event) => {
+                  handleExport(format.id)
+                  const details = event.currentTarget.closest('details')
+                  if (details instanceof HTMLDetailsElement) details.open = false
+                }}
+                className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
+              >
+                <span className="text-sm text-slate-200">{format.label}</span>
+                <span className="text-[10px] text-slate-500">{format.hint}</span>
+              </button>
+            ))}
+            <p className="px-3 py-1.5 text-[10px] text-slate-600">
+              Se exporta al doble de resolución, con un tope de 12 MP.
+            </p>
+          </div>
+        </details>
+      </div>
+    </header>
+  )
+}

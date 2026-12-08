@@ -23,19 +23,23 @@ Repositorio, documentación compartida, app que compila y corre.
 **Criterio de salida:** `npm run build` pasa sin errores y la app se abre en el navegador.
 **Estado:** cumplido.
 
-## Etapa 1 — Núcleo del editor (4 a 6 semanas)
+## Etapa 1 — Núcleo del editor (en curso)
 
 En este orden, porque cada paso usa el anterior:
 
-1. Esquema del documento con Zod + pruebas.
-2. Bus de comandos con deshacer y rehacer.
-3. Adaptador de dibujo con Fabric.js.
-4. Interfaz táctil: barra inferior, paneles deslizables, gestos de zoom.
-5. Guardado local en IndexedDB (autoguardado).
-6. Exportación a PNG, JPG y WebP.
+1. Esquema del documento con Zod + pruebas. ✅
+2. Bus de comandos con deshacer y rehacer. ✅
+3. Adaptador de dibujo con Fabric.js. ✅
+4. Interfaz táctil: barra inferior, paneles deslizables, gestos de zoom. 🟡
+   (paneles adaptados a celular; falta zoom con pellizco y prueba en aparato real)
+5. Guardado local en IndexedDB (autoguardado). ✅
+6. Exportación a PNG, JPG y WebP. ✅
 
 **Criterio de salida:** crear una publicación de Instagram, poner texto, una forma y una
 imagen, recargar la página sin perder nada y descargar un PNG desde el celular.
+
+**Estado:** cumplido en navegador de escritorio (probado con texto, formas, imagen,
+recarga y descarga PNG). Falta la prueba en celular real y el zoom táctil antes de cerrar.
 
 ## Etapa 2 — Cuentas y nube (3 a 4 semanas)
 

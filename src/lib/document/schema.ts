@@ -1,0 +1,186 @@
+import { z } from 'zod'
+
+/**
+ * Modelo de documento propio (ver docs/decisions/0001-modelo-de-documento.md).
+ * Es la única fuente de verdad del diseño. Fabric solo dibuja esto.
+ *
+ * Coordenadas: píxeles de la página, origen en la esquina superior izquierda,
+ * rotación en grados alrededor del centro.
+ */
+
+const idSchema = z.string().min(1).max(64)
+
+const colorSchema = z
+  .string()
+  .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'Color hexadecimal inválido')
+
+const baseShape = {
+  id: idSchema,
+  x: z.number(),
+  y: z.number(),
+  width: z.number().positive().max(20_000),
+  height: z.number().positive().max(20_000),
+  rotation: z.number().min(-3600).max(3600),
+  opacity: z.number().min(0).max(1),
+  locked: z.boolean(),
+  visible: z.boolean(),
+}
+
+const textStyle = {
+  text: z.string().max(5000),
+  fontSize: z.number().min(4).max(500),
+  fontFamily: z.string().min(1).max(120),
+  fontStyle: z.enum(['normal', 'italic']),
+  fontWeight: z.union([z.literal(400), z.literal(700)]),
+  textAlign: z.enum(['left', 'center', 'right']),
+  lineHeight: z.number().min(0.5).max(4),
+  fill: colorSchema,
+}
+
+const shapeStyle = {
+  fill: colorSchema,
+  stroke: colorSchema,
+  strokeWidth: z.number().min(0).max(100),
+  radius: z.number().min(0).max(2000),
+}
+
+export const textNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('text'),
+  ...textStyle,
+})
+
+export const rectNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('rect'),
+  ...shapeStyle,
+})
+
+export const ellipseNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('ellipse'),
+  ...shapeStyle,
+})
+
+export const imageNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('image'),
+  /** URL remota o data URL. En la Etapa 2 pasa a ser una referencia a R2. */
+  src: z.string().min(1).max(8_000_000),
+  /** Relación de aspecto original, para no deformar al restaurar. */
+  naturalWidth: z.number().positive().max(20_000),
+  naturalHeight: z.number().positive().max(20_000),
+})
+
+export const nodeSchema = z.discriminatedUnion('type', [
+  textNodeSchema,
+  rectNodeSchema,
+  ellipseNodeSchema,
+  imageNodeSchema,
+])
+
+export const pageSchema = z.object({
+  id: idSchema,
+  width: z.number().positive().max(20_000),
+  height: z.number().positive().max(20_000),
+  background: colorSchema,
+  nodes: z.array(nodeSchema).max(500),
+})
+
+export const documentSchema = z.object({
+  version: z.literal(1),
+  id: idSchema,
+  name: z.string().min(1).max(120),
+  pages: z.array(pageSchema).min(1).max(20),
+})
+
+export type TextNode = z.infer<typeof textNodeSchema>
+export type RectNode = z.infer<typeof rectNodeSchema>
+export type EllipseNode = z.infer<typeof ellipseNodeSchema>
+export type ImageNode = z.infer<typeof imageNodeSchema>
+export type SceneNode = z.infer<typeof nodeSchema>
+export type Page = z.infer<typeof pageSchema>
+export type DesignDocument = z.infer<typeof documentSchema>
+
+export type NodeKind = SceneNode['type']
+
+/** Campos editables de cualquier nodo. El patch se valida al aplicarlo. */
+export type NodePatch = {
+  x?: number
+  y?: number
+  width?: number
+  height?: number
+  rotation?: number
+  opacity?: number
+  locked?: boolean
+  visible?: boolean
+  text?: string
+  fontSize?: number
+  fontFamily?: string
+  fontStyle?: 'normal' | 'italic'
+  fontWeight?: 400 | 700
+  textAlign?: 'left' | 'center' | 'right'
+  lineHeight?: number
+  fill?: string
+  stroke?: string
+  strokeWidth?: number
+  radius?: number
+  src?: string
+}
+
+/** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
+const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
+  text: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
+    'lineHeight', 'fill',
+  ],
+  rect: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'fill', 'stroke', 'strokeWidth', 'radius',
+  ],
+  ellipse: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'fill', 'stroke', 'strokeWidth',
+  ],
+  image: ['x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible'],
+}
+
+export function allowedPatchKeys(kind: NodeKind): ReadonlyArray<keyof NodePatch> {
+  return PATCH_KEYS[kind]
+}
+
+export function sanitizePatch(node: SceneNode, patch: NodePatch): NodePatch {
+  const result: Record<string, unknown> = {}
+  for (const key of allowedPatchKeys(node.type)) {
+    const value = patch[key]
+    if (value !== undefined) result[key] = value
+  }
+  return result as NodePatch
+}
+
+/** Valida un documento venido de disco o de red. Lanza si es inválido. */
+export function parseDocument(raw: unknown): DesignDocument {
+  return documentSchema.parse(migrate(raw))
+}
+
+export function safeParseDocument(raw: unknown):
+  | { ok: true; document: DesignDocument }
+  | { ok: false; error: string } {
+  try {
+    return { ok: true, document: parseDocument(raw) }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'Documento inválido' }
+  }
+}
+
+/**
+ * Migraciones de versión. Hoy solo existe la v1; cuando cambie el formato,
+ * acá se transforma el documento viejo al nuevo antes de validarlo.
+ */
+function migrate(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw
+  const version = (raw as { version?: unknown }).version
+  if (version === 1) return raw
+  return raw
+}

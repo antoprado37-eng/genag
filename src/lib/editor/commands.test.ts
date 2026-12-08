@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest'
+import { createDocument, createRectNode, createTextNode } from '../document/factory'
+import type { DesignDocument } from '../document/schema'
+import { applyCommand, invertCommand } from './commands'
+import { History } from './history'
+
+function setup(): { doc: DesignDocument; pageId: string } {
+  const doc = createDocument('Prueba', { width: 1080, height: 1080 })
+  const page = doc.pages[0]
+  if (!page) throw new Error('El documento no tiene página')
+  return { doc, pageId: page.id }
+}
+
+function applyAndRecord(doc: DesignDocument, history: History, command: Parameters<typeof applyCommand>[1]) {
+  const undo = invertCommand(doc, command)
+  if (!undo) throw new Error('El comando no tiene inverso')
+  history.push({ do: command, undo })
+  return applyCommand(doc, command)
+}
+
+describe('applyCommand', () => {
+  it('agrega un nodo al final', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const node = createTextNode(page)
+    const next = applyCommand(doc, { type: 'addNode', pageId, node })
+
+    expect(next.pages[0]!.nodes).toHaveLength(1)
+    expect(next.pages[0]!.nodes[0]!.id).toBe(node.id)
+    expect(doc.pages[0]!.nodes).toHaveLength(0)
+  })
+
+  it('no duplica un nodo con el mismo id', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+
+    const once = applyCommand(doc, { type: 'addNode', pageId, node })
+    const twice = applyCommand(once, { type: 'addNode', pageId, node })
+
+    expect(twice.pages[0]!.nodes).toHaveLength(1)
+  })
+
+  it('actualiza solo los campos del patch', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+    const withNode = applyCommand(doc, { type: 'addNode', pageId, node })
+
+    const moved = applyCommand(withNode, {
+      type: 'updateNode',
+      pageId,
+      nodeId: node.id,
+      patch: { x: 10, y: 20 },
+    })
+
+    const updated = moved.pages[0]!.nodes[0]!
+    expect(updated.x).toBe(10)
+    expect(updated.y).toBe(20)
+    expect(updated.width).toBe(node.width)
+  })
+
+  it('descarta campos que no corresponden al tipo de nodo', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+    const withNode = applyCommand(doc, { type: 'addNode', pageId, node })
+
+    const updated = applyCommand(withNode, {
+      type: 'updateNode',
+      pageId,
+      nodeId: node.id,
+      patch: { radius: 99 },
+    })
+
+    expect(updated.pages[0]!.nodes[0]).not.toHaveProperty('radius')
+  })
+
+  it('mueve un nodo de posición', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const a = createRectNode(page)
+    const b = createRectNode(page)
+    const withNodes = applyCommand(
+      applyCommand(doc, { type: 'addNode', pageId, node: a }),
+      { type: 'addNode', pageId, node: b },
+    )
+
+    const moved = applyCommand(withNodes, {
+      type: 'moveNode',
+      pageId,
+      nodeId: b.id,
+      toIndex: 0,
+    })
+
+    expect(moved.pages[0]!.nodes.map((n) => n.id)).toEqual([b.id, a.id])
+  })
+
+  it('cambia el fondo de la página', () => {
+    const { doc, pageId } = setup()
+    const command = { type: 'setBackground', pageId, background: '#7c5cff' } as const
+
+    const inverse = invertCommand(doc, command)
+    expect(inverse).not.toBeNull()
+
+    const painted = applyCommand(doc, command)
+    expect(painted.pages[0]!.background).toBe('#7c5cff')
+
+    const restored = applyCommand(painted, inverse!)
+    expect(restored.pages[0]!.background).toBe('#ffffff')
+  })
+
+  it('no registra un fondo igual al actual', () => {
+    const { doc, pageId } = setup()
+    expect(
+      invertCommand(doc, { type: 'setBackground', pageId, background: '#ffffff' }),
+    ).toBeNull()
+  })
+})
+
+describe('invertCommand', () => {
+  it('deshace un agregado', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+    const command = { type: 'addNode', pageId, node } as const
+
+    const inverse = invertCommand(doc, command)!
+    const after = applyCommand(doc, command)
+    const restored = applyCommand(after, inverse)
+
+    expect(restored.pages[0]!.nodes).toHaveLength(0)
+  })
+
+  it('deshace una actualización conservando los valores previos', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+    const withNode = applyCommand(doc, { type: 'addNode', pageId, node })
+
+    const command = {
+      type: 'updateNode',
+      pageId,
+      nodeId: node.id,
+      patch: { x: 500, fill: '#ff0000' },
+    } as const
+
+    const inverse = invertCommand(withNode, command)!
+    const after = applyCommand(withNode, command)
+    const restored = applyCommand(after, inverse)
+
+    const restoredNode = restored.pages[0]!.nodes[0]!
+    expect(restoredNode.type).toBe('text')
+    if (restoredNode.type !== 'text') throw new Error('Se esperaba un texto')
+    expect(restoredNode.x).toBe(node.x)
+    expect(restoredNode.fill).toBe(node.fill)
+  })
+
+  it('deshace una eliminación devolviendo el nodo a su lugar', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const a = createRectNode(page)
+    const b = createRectNode(page)
+    const c = createRectNode(page)
+    let state = doc
+    for (const node of [a, b, c]) state = applyCommand(state, { type: 'addNode', pageId, node })
+
+    const command = { type: 'removeNode', pageId, nodeId: b.id } as const
+    const inverse = invertCommand(state, command)!
+    const after = applyCommand(state, command)
+    const restored = applyCommand(after, inverse)
+
+    expect(restored.pages[0]!.nodes.map((n) => n.id)).toEqual([a.id, b.id, c.id])
+  })
+
+  it('no inventa inverso para un nodo inexistente', () => {
+    const { doc, pageId } = setup()
+    expect(invertCommand(doc, { type: 'removeNode', pageId, nodeId: 'no-existe' })).toBeNull()
+  })
+
+  it('no registra reordenamientos que no cambian nada', () => {
+    const { doc, pageId } = setup()
+    const node = createTextNode(doc.pages[0]!)
+    const withNode = applyCommand(doc, { type: 'addNode', pageId, node })
+
+    expect(invertCommand(withNode, { type: 'moveNode', pageId, nodeId: node.id, toIndex: 0 })).toBeNull()
+  })
+})
+
+describe('History', () => {
+  it('deshace y rehace en orden', () => {
+    const { doc, pageId } = setup()
+    const history = new History()
+    const page = doc.pages[0]!
+    const a = createTextNode(page)
+    const b = createTextNode(page)
+
+    let state = applyAndRecord(doc, history, { type: 'addNode', pageId, node: a })
+    state = applyAndRecord(state, history, { type: 'addNode', pageId, node: b })
+
+    state = applyCommand(state, history.undo()!)
+    expect(state.pages[0]!.nodes).toHaveLength(1)
+
+    state = applyCommand(state, history.undo()!)
+    expect(state.pages[0]!.nodes).toHaveLength(0)
+    expect(history.canUndo).toBe(false)
+
+    state = applyCommand(state, history.redo()!)
+    expect(state.pages[0]!.nodes.map((n) => n.id)).toEqual([a.id])
+
+    state = applyCommand(state, history.redo()!)
+    expect(state.pages[0]!.nodes.map((n) => n.id)).toEqual([a.id, b.id])
+    expect(history.canRedo).toBe(false)
+  })
+
+  it('descarta la rama futura al aplicar un comando nuevo', () => {
+    const { doc, pageId } = setup()
+    const history = new History()
+    const page = doc.pages[0]!
+
+    let state = applyAndRecord(doc, history, { type: 'addNode', pageId, node: createTextNode(page) })
+    state = applyCommand(state, history.undo()!)
+    expect(history.canRedo).toBe(true)
+
+    state = applyAndRecord(state, history, { type: 'addNode', pageId, node: createTextNode(page) })
+
+    expect(history.canRedo).toBe(false)
+    expect(state.pages[0]!.nodes).toHaveLength(1)
+  })
+
+  it('respeta el límite de entradas', () => {
+    const { doc, pageId } = setup()
+    const history = new History(2)
+    const page = doc.pages[0]!
+    let state = doc
+
+    for (let i = 0; i < 5; i += 1) {
+      state = applyAndRecord(state, history, { type: 'addNode', pageId, node: createTextNode(page) })
+    }
+
+    expect(history.depth).toBe(2)
+    expect(state.pages[0]!.nodes).toHaveLength(5)
+  })
+
+  it('no devuelve comandos cuando está vacío', () => {
+    const history = new History()
+    expect(history.undo()).toBeNull()
+    expect(history.redo()).toBeNull()
+  })
+})

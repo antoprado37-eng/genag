@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, X } from 'lucide-react'
+import { createDocument } from '../../lib/document/factory'
+import { safeParseDocument } from '../../lib/document/schema'
+import type { CanvasEngine } from '../../lib/editor/engine'
+import { useEditorStore } from '../../lib/editor/store'
+import type { Preset } from '../../lib/formats'
+import { clearCurrent, loadCurrent, saveCurrent } from '../../lib/storage/local'
+import CanvasStage from './CanvasStage'
+import InsertPanel from './InsertPanel'
+import PropertiesPanel from './PropertiesPanel'
+import ToolRail, { type Tool } from './ToolRail'
+import TopBar from './TopBar'
+
+type Props = {
+  preset: Preset
+  onExit: () => void
+}
+
+const NUDGE = { step: 1, big: 10 }
+
+export default function Editor({ preset, onExit }: Props) {
+  const engineRef = useRef<CanvasEngine | null>(null)
+  const [tool, setTool] = useState<Tool>('texto')
+  const [ready, setReady] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+
+  const init = useEditorStore((state) => state.init)
+  const doc = useEditorStore((state) => state.doc)
+  const selection = useEditorStore((state) => state.selection)
+  const select = useEditorStore((state) => state.select)
+  const setSaveState = useEditorStore((state) => state.setSaveState)
+
+  // Restaura el diseño guardado si coincide con el tamaño elegido.
+  useEffect(() => {
+    let cancelled = false
+
+    async function boot() {
+      const saved = await loadCurrent().catch(() => null)
+      if (cancelled) return
+
+      const parsed = saved ? safeParseDocument(saved) : null
+      // 'vacio' es el documento provisorio del store: no se restaura.
+      const restored = parsed?.ok && parsed.document.id !== 'vacio' ? parsed.document : null
+      const page = restored?.pages[0]
+      const matches = page && page.width === preset.width && page.height === preset.height
+
+      init(matches && restored ? restored : createDocument(preset.label, preset))
+      setReady(true)
+    }
+
+    void boot()
+    return () => {
+      cancelled = true
+    }
+  }, [preset, init])
+
+  // Autoguardado en el dispositivo.
+  useEffect(() => {
+    if (!ready) return
+    setSaveState('guardando')
+    const timer = setTimeout(() => {
+      saveCurrent(doc)
+        .then(() => setSaveState('guardado'))
+        .catch(() => setSaveState('error'))
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [doc, ready, setSaveState])
+
+  // Guarda el último cambio al salir del editor.
+  const latestDoc = useRef(doc)
+  latestDoc.current = doc
+  useEffect(() => {
+    if (!ready) return
+    return () => {
+      void saveCurrent(latestDoc.current).catch(() => {})
+    }
+  }, [ready])
+
+  // Atajos de teclado.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+
+      const mod = event.ctrlKey || event.metaKey
+      const key = event.key.toLowerCase()
+      const store = useEditorStore.getState()
+
+      if (mod && key === 'z') {
+        event.preventDefault()
+        if (event.shiftKey) store.redo()
+        else store.undo()
+        return
+      }
+      if (mod && key === 'y') {
+        event.preventDefault()
+        store.redo()
+        return
+      }
+      if (mod && key === 'd') {
+        event.preventDefault()
+        store.duplicateSelection()
+        return
+      }
+
+      if (engineRef.current?.isEditingText()) return
+
+      if (event.key === 'Escape') {
+        engineRef.current?.discardSelection()
+        store.select([])
+        return
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault()
+        store.deleteSelection()
+        return
+      }
+
+      const arrows: Record<string, [number, number]> = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      }
+      const delta = arrows[event.key]
+      if (delta && store.selection.length > 0) {
+        event.preventDefault()
+        const step = event.shiftKey ? NUDGE.big : NUDGE.step
+        const page = store.doc.pages[0]
+        if (!page) return
+        const [dx, dy] = delta
+        for (const nodeId of store.selection) {
+          const node = page.nodes.find((candidate) => candidate.id === nodeId)
+          if (!node || node.locked) continue
+          store.run({
+            type: 'updateNode',
+            pageId: page.id,
+            nodeId,
+            patch: { x: node.x + dx * step, y: node.y + dy * step },
+          })
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  function handleReset() {
+    if (!window.confirm('¿Empezar de cero? Se borra el diseño guardado.')) return
+    void clearCurrent().catch(() => {})
+    init(createDocument(preset.label, preset))
+  }
+
+  if (!ready) {
+    return (
+      <div className="flex h-full items-center justify-center text-slate-500">
+        <Loader2 size={20} className="animate-spin" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <TopBar
+        engineRef={engineRef}
+        onExit={onExit}
+        onReset={handleReset}
+        onOpenPanel={() => setPanelOpen(true)}
+      />
+
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <ToolRail tool={tool} onChange={setTool} />
+        <InsertPanel tool={tool} />
+        <CanvasStage engineRef={engineRef} />
+        <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
+          <PropertiesPanel />
+        </aside>
+      </div>
+
+      {(panelOpen || selection.length === 1) && (
+        <div className="fixed inset-x-0 bottom-0 z-30 max-h-[55vh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 shadow-2xl lg:hidden">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Propiedades
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                engineRef.current?.discardSelection()
+                select([])
+                setPanelOpen(false)
+              }}
+              className="rounded-lg p-1 text-slate-400 hover:text-slate-200"
+              aria-label="Cerrar propiedades"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <PropertiesPanel />
+        </div>
+      )}
+    </div>
+  )
+}

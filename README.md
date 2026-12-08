@@ -8,8 +8,13 @@ pensados primero para el celular, con asistente en castellano.
 
 ## Estado
 
-**Etapa 0 — Fundaciones (completada).** La app compila, corre y muestra la pantalla de
-inicio y el esqueleto del editor. Todavía no hay lienzo real ni cuentas.
+**Etapa 1 — Núcleo del editor (funcionando).** Ya se puede elegir un tamaño, agregar texto,
+formas e imágenes, mover/redimensionar/rotar, editar tipografía y color, ordenar capas,
+deshacer y rehacer, y descargar PNG, JPG o WebP. El diseño se guarda solo en el dispositivo
+(IndexedDB) y se recupera al recargar. Todavía no hay cuentas, nube, plantillas ni IA.
+
+Falta para cerrar la etapa: probar en un celular real, zoom táctil, exportar PNG con fondo
+transparente y selección múltiple. Ver `TASKS.md`.
 
 ## Requisitos
 
@@ -24,6 +29,7 @@ npm run dev      # servidor de desarrollo en http://localhost:5173
 npm run build    # verificar tipos y generar la versión de producción en dist/
 npm run preview  # servir dist/ para probar el build
 npm run typecheck # solo verificar tipos
+npm test          # pruebas del documento, comandos e historial
 ```
 
 `npm run dev` escucha en toda la red local (`host: true`), así que podés abrir la app desde
@@ -33,14 +39,32 @@ el celular con `http://IP-DE-TU-PC:5173` estando en la misma Wi-Fi.
 
 ```
 src/
-├── App.tsx              # navegación entre inicio y editor (sin router todavía)
+├── App.tsx              # inicio ↔ editor (el editor carga Fabric en diferido)
 ├── main.tsx
 ├── styles.css           # Tailwind v4 + tokens de color
 ├── components/
 │   ├── Home.tsx         # pantalla de inicio: presets y proyectos
-│   └── EditorShell.tsx  # esqueleto del editor (sin Fabric todavía)
+│   └── editor/
+│       ├── Editor.tsx           # estado de la etapa, atajos y autoguardado
+│       ├── CanvasStage.tsx      # monta Fabric y lo conecta al documento
+│       ├── TopBar.tsx           # deshacer/rehacer y descarga
+│       ├── ToolRail.tsx         # herramientas (texto, elementos, subir, capas)
+│       ├── InsertPanel.tsx      # inserción, carga de imágenes y capas
+│       ├── PropertiesPanel.tsx  # posición, tamaño, estilo y texto
+│       └── ui.tsx               # controles chicos reutilizables
 └── lib/
-    └── formats.ts       # tamaños predefinidos y utilidades de escala
+    ├── formats.ts               # tamaños predefinidos y utilidades de escala
+    ├── assets/image.ts          # valida y achica imágenes al importarlas
+    ├── document/
+    │   ├── schema.ts            # modelo Zod: documento, página y nodos
+    │   └── factory.ts           # creación de documentos y nodos
+    ├── editor/
+    │   ├── commands.ts          # comandos y su inverso
+    │   ├── history.ts           # historial acotado para deshacer/rehacer
+    │   ├── engine.ts            # adaptador Fabric (dibujo ↔ comandos)
+    │   └── store.ts             # estado global (Zustand)
+    ├── export/download.ts       # PNG, JPG y WebP con tope de resolución
+    └── storage/local.ts         # IndexedDB: guardar, leer y borrar
 docs/
 ├── analisis-tecnico.pdf # análisis original (24 páginas)
 ├── analisis-tecnico.txt # mismo texto, extraído para buscar rápido

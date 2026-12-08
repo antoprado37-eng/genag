@@ -1,0 +1,252 @@
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Bold,
+  Copy,
+  Italic,
+  Lock,
+  Trash2,
+} from 'lucide-react'
+import { FONTS } from '../../lib/document/factory'
+import type { SceneNode } from '../../lib/document/schema'
+import { useEditorStore, useSelectedNode } from '../../lib/editor/store'
+import { ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
+
+export default function PropertiesPanel() {
+  const node = useSelectedNode()
+  const page = useEditorStore((state) => state.doc.pages[0])
+  const patchSelection = useEditorStore((state) => state.patchSelection)
+  const deleteSelection = useEditorStore((state) => state.deleteSelection)
+  const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
+  const moveSelection = useEditorStore((state) => state.moveSelection)
+  const run = useEditorStore((state) => state.run)
+  const selection = useEditorStore((state) => state.selection)
+
+  if (!node || !page) {
+    return <PagePanel />
+  }
+
+  const patch = patchSelection
+
+  return (
+    <div className="space-y-5">
+      <section>
+        <SectionTitle>Posición y tamaño</SectionTitle>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="X" value={node.x} onChange={(x) => patch({ x })} />
+            <NumberField label="Y" value={node.y} onChange={(y) => patch({ y })} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              label="Ancho"
+              value={node.width}
+              min={1}
+              max={page.width * 4}
+              onChange={(width) => patch({ width })}
+            />
+            <NumberField
+              label="Alto"
+              value={node.height}
+              min={1}
+              max={page.height * 4}
+              onChange={(height) => patch({ height })}
+            />
+          </div>
+        </div>
+        <p className="mt-1 text-[10px] text-slate-600">Píxeles de la página.</p>
+      </section>
+
+      <section className="space-y-3">
+        <SliderField
+          label="Rotación"
+          value={Math.round(node.rotation)}
+          min={-180}
+          max={180}
+          step={1}
+          format={(value) => `${value}°`}
+          onChange={(rotation) => patch({ rotation })}
+        />
+        <SliderField
+          label="Opacidad"
+          value={node.opacity}
+          min={0.05}
+          max={1}
+          step={0.01}
+          format={(value) => `${Math.round(value * 100)} %`}
+          onChange={(opacity) => patch({ opacity })}
+        />
+      </section>
+
+      {node.type === 'text' && <TextProperties node={node} />}
+      {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse') && (
+        <section>
+          <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
+        </section>
+      )}
+      {node.type === 'rect' && (
+        <section>
+          <SliderField
+            label="Esquinas"
+            value={node.radius}
+            min={0}
+            max={Math.round(Math.min(node.width, node.height) / 2)}
+            step={1}
+            onChange={(radius) => patch({ radius })}
+          />
+        </section>
+      )}
+
+      <section className="flex flex-wrap gap-1.5">
+        <IconButton label="Traer al frente" onClick={() => moveSelection('front')}>
+          <ArrowUpToLine size={15} />
+        </IconButton>
+        <IconButton label="Enviar al fondo" onClick={() => moveSelection('back')}>
+          <ArrowDownToLine size={15} />
+        </IconButton>
+        <IconButton label="Duplicar (Ctrl+D)" onClick={duplicateSelection}>
+          <Copy size={15} />
+        </IconButton>
+        {selection.length > 0 && (
+          <IconButton
+            label="Bloquear / desbloquear"
+            active={node.locked}
+            onClick={() => {
+              for (const id of selection) {
+                run({
+                  type: 'updateNode',
+                  pageId: page.id,
+                  nodeId: id,
+                  patch: { locked: !node.locked },
+                })
+              }
+            }}
+          >
+            <Lock size={15} />
+          </IconButton>
+        )}
+        <IconButton label="Eliminar (Supr)" onClick={deleteSelection}>
+          <Trash2 size={15} />
+        </IconButton>
+      </section>
+    </div>
+  )
+}
+
+function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
+  const patch = useEditorStore((state) => state.patchSelection)
+
+  return (
+    <section className="space-y-3">
+      <SectionTitle>Texto</SectionTitle>
+      <select
+        value={node.fontFamily}
+        onChange={(event) => patch({ fontFamily: event.target.value })}
+        className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+      >
+        {FONTS.map((font) => (
+          <option key={font.value} value={font.value}>
+            {font.label}
+          </option>
+        ))}
+      </select>
+
+      <div className="flex items-center gap-2">
+        <NumberField
+          label="Tamaño"
+          value={node.fontSize}
+          min={4}
+          max={500}
+          onChange={(fontSize) => patch({ fontSize })}
+        />
+      </div>
+
+      <div className="flex gap-1.5">
+        <IconButton
+          label="Negrita"
+          active={node.fontWeight === 700}
+          onClick={() => patch({ fontWeight: node.fontWeight === 700 ? 400 : 700 })}
+        >
+          <Bold size={15} />
+        </IconButton>
+        <IconButton
+          label="Cursiva"
+          active={node.fontStyle === 'italic'}
+          onClick={() => patch({ fontStyle: node.fontStyle === 'italic' ? 'normal' : 'italic' })}
+        >
+          <Italic size={15} />
+        </IconButton>
+        <div className="mx-1 w-px bg-line" />
+        <IconButton
+          label="Alinear a la izquierda"
+          active={node.textAlign === 'left'}
+          onClick={() => patch({ textAlign: 'left' })}
+        >
+          <AlignLeft size={15} />
+        </IconButton>
+        <IconButton
+          label="Centrar"
+          active={node.textAlign === 'center'}
+          onClick={() => patch({ textAlign: 'center' })}
+        >
+          <AlignCenter size={15} />
+        </IconButton>
+        <IconButton
+          label="Alinear a la derecha"
+          active={node.textAlign === 'right'}
+          onClick={() => patch({ textAlign: 'right' })}
+        >
+          <AlignRight size={15} />
+        </IconButton>
+      </div>
+
+      <SliderField
+        label="Interlineado"
+        value={node.lineHeight}
+        min={0.8}
+        max={2.5}
+        step={0.05}
+        format={(value) => value.toFixed(2)}
+        onChange={(lineHeight) => patch({ lineHeight })}
+      />
+      <p className="text-[10px] leading-relaxed text-slate-600">
+        Doble clic en el lienzo para editar el texto.
+      </p>
+    </section>
+  )
+}
+
+function PagePanel() {
+  const page = useEditorStore((state) => state.doc.pages[0])
+  const setBackground = useEditorStore((state) => state.setBackground)
+  if (!page) return null
+
+  return (
+    <div className="space-y-5">
+      <section>
+        <SectionTitle>Página</SectionTitle>
+        <p className="text-xs text-slate-400">
+          {page.width} × {page.height} px
+        </p>
+        <p className="mt-1 text-[10px] text-slate-600">
+          {page.nodes.length} {page.nodes.length === 1 ? 'elemento' : 'elementos'}
+        </p>
+      </section>
+
+      <section>
+        <ColorField
+          label="Fondo"
+          value={page.background}
+          onChange={(background) => setBackground(background)}
+        />
+      </section>
+
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        Seleccioná un elemento para editar sus propiedades.
+      </p>
+    </div>
+  )
+}
