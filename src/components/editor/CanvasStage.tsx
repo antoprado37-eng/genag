@@ -22,9 +22,13 @@ export default function CanvasStage({ engineRef }: Props) {
       onSelection: (ids) => useEditorStore.getState().select(ids),
     })
     engineRef.current = engine
+    if (import.meta.env.DEV) {
+      ;(window as unknown as { __estudio?: CanvasEngine }).__estudio = engine
+    }
 
     return () => {
       engineRef.current = null
+      if (import.meta.env.DEV) delete (window as unknown as { __estudio?: CanvasEngine }).__estudio
       engine.dispose()
     }
   }, [engineRef])
@@ -48,7 +52,7 @@ export default function CanvasStage({ engineRef }: Props) {
     const engine = engineRef.current
     if (!engine || !page || box.width <= 0 || box.height <= 0) return
 
-    const padding = 56
+    const padding = box.width < 640 ? 12 : 56
     const availableWidth = Math.max(80, box.width - padding)
     const availableHeight = Math.max(80, box.height - padding)
     const aspect = page.width / page.height
@@ -70,7 +74,7 @@ export default function CanvasStage({ engineRef }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] bg-[size:18px_18px] p-6"
+      className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] bg-[size:18px_18px] p-2 md:p-6"
     >
       <div className="rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />

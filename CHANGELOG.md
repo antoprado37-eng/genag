@@ -1,5 +1,18 @@
 # CHANGELOG.md
 
+## [0.2.1] — 2026-12-08
+
+### Corregido
+
+- El panel de propiedades ya no tapa el lienzo: en tabletas ocupa una columna propia a
+  la derecha y en celulares una hoja inferior con su espacio; el lienzo se achica para
+  dejar ver los tiradores.
+- Las imágenes se dibujaban desplazadas media imagen porque Fabric las crea con origen en
+  el centro. Ahora la posición del documento es siempre la esquina superior izquierda.
+- Los tiradores de los lados deformaban las imágenes: quedaron solo las esquinas, más
+  grandes para usarlas con el dedo.
+- El botón de propiedades ahora se llama "Editar elemento" y muestra "Listo" para cerrar.
+
 ## [0.2.0] — 2026-12-08
 
 ### Agregado

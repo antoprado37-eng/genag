@@ -29,6 +29,9 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Guardado local en IndexedDB con autoguardado y recuperación al recargar.
 - [x] Exportación a PNG, JPG y WebP, al doble de resolución y con tope de 12 MP.
 - [x] Pruebas del documento, comandos e historial (21 pruebas).
+- [x] Panel de propiedades que no tapa el lienzo (columna en tabletas, hoja inferior en
+      celulares) y botón "Editar elemento" al seleccionar.
+- [x] Imágenes alineadas con su posición real y tiradores de esquina más grandes.
 
 ### Pendiente de la Etapa 1
 

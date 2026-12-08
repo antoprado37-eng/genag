@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
 import type { CanvasEngine } from '../../lib/editor/engine'
@@ -28,7 +28,6 @@ export default function Editor({ preset, onExit }: Props) {
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
-  const select = useEditorStore((state) => state.select)
   const setSaveState = useEditorStore((state) => state.setSaveState)
 
   // Restaura el diseño guardado si coincide con el tamaño elegido.
@@ -167,40 +166,72 @@ export default function Editor({ preset, onExit }: Props) {
         engineRef={engineRef}
         onExit={onExit}
         onReset={handleReset}
-        onOpenPanel={() => setPanelOpen(true)}
+        panelOpen={panelOpen}
+        onTogglePanel={() => setPanelOpen((open) => !open)}
       />
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <ToolRail tool={tool} onChange={setTool} />
-        <InsertPanel tool={tool} />
+        <div className={panelOpen ? 'hidden lg:contents' : 'contents'}>
+          <InsertPanel tool={tool} />
+        </div>
         <CanvasStage engineRef={engineRef} />
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
           <PropertiesPanel />
         </aside>
+
+        {/* Tablet: el panel ocupa el lugar de la bandeja de inserción, así el
+            lienzo conserva altura y ningún control queda tapado. */}
+        {panelOpen && (
+          <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 md:block lg:hidden">
+            <PanelHeader onClose={() => setPanelOpen(false)} />
+            <PropertiesPanel />
+          </aside>
+        )}
       </div>
 
-      {(panelOpen || selection.length === 1) && (
-        <div className="fixed inset-x-0 bottom-0 z-30 max-h-[55vh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 shadow-2xl lg:hidden">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Propiedades
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                engineRef.current?.discardSelection()
-                select([])
-                setPanelOpen(false)
-              }}
-              className="rounded-lg p-1 text-slate-400 hover:text-slate-200"
-              aria-label="Cerrar propiedades"
-            >
-              <X size={16} />
-            </button>
-          </div>
+      {selection.length > 0 && !panelOpen && (
+        <button
+          type="button"
+          onClick={() => setPanelOpen(true)}
+          className="fixed bottom-4 right-4 z-20 flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-xl lg:hidden"
+        >
+          <SlidersHorizontal size={16} /> Editar elemento
+        </button>
+      )}
+
+      {/* Celular: hoja inferior con su propio espacio. */}
+      {panelOpen && (
+        <section className="max-h-[38vh] shrink-0 overflow-y-auto border-t border-line bg-surface p-4 md:hidden">
+          <PanelHeader onClose={() => setPanelOpen(false)} hint />
           <PropertiesPanel />
-        </div>
+        </section>
       )}
     </div>
+  )
+}
+
+function PanelHeader({ onClose, hint = false }: { onClose: () => void; hint?: boolean }) {
+  return (
+    <>
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Editar elemento
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-slate-300 hover:bg-surface-2"
+        >
+          <X size={14} /> Listo
+        </button>
+      </div>
+      {hint && (
+        <p className="mb-3 text-[11px] leading-relaxed text-slate-500">
+          El lienzo queda arriba: arrastrá los tiradores de las esquinas para cambiar el
+          tamaño, o usá los campos de abajo.
+        </p>
+      )}
+    </>
   )
 }

@@ -233,12 +233,26 @@ export class CanvasEngine {
     object.set({
       left: node.x * this.scale,
       top: node.y * this.scale,
+      // Las imágenes de Fabric nacen con origen en el centro; el documento
+      // guarda la esquina superior izquierda. Sin esto, se dibujan corridas.
+      originX: 'left',
+      originY: 'top',
       angle: node.rotation,
       opacity: node.opacity,
       visible: node.visible,
       selectable: !node.locked,
       evented: true,
+      // Controles grandes y visibles: en el celular el dedo necesita más área.
+      cornerSize: 12,
+      touchCornerSize: 32,
+      transparentCorners: false,
+      cornerColor: '#7c5cff',
+      cornerStrokeColor: '#ffffff',
+      borderColor: '#7c5cff',
+      borderScaleFactor: 1.5,
     })
+    // Solo esquinas: escalar desde los lados deforma las imágenes y confunde.
+    object.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
   }
 
   private applyShape(object: FabricObject, node: SceneNode): void {

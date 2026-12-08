@@ -57,7 +57,11 @@ export default function PropertiesPanel() {
             />
           </div>
         </div>
-        <p className="mt-1 text-[10px] text-slate-600">Píxeles de la página.</p>
+        <p className="mt-1 text-[10px] text-slate-600">
+          {node.type === 'image'
+            ? 'Arrastrá una esquina del lienzo para agrandar sin deformar.'
+            : 'Píxeles de la página.'}
+        </p>
       </section>
 
       <section className="space-y-3">

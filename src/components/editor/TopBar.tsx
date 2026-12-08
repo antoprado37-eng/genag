@@ -17,7 +17,8 @@ type Props = {
   engineRef: RefObject<CanvasEngine | null>
   onExit: () => void
   onReset: () => void
-  onOpenPanel: () => void
+  panelOpen: boolean
+  onTogglePanel: () => void
 }
 
 const FORMATS: Array<{ id: ExportFormat; label: string; hint: string }> = [
@@ -33,7 +34,7 @@ const SAVE_LABEL: Record<string, string> = {
   error: 'No se pudo guardar',
 }
 
-export default function TopBar({ engineRef, onExit, onReset, onOpenPanel }: Props) {
+export default function TopBar({ engineRef, onExit, onReset, panelOpen, onTogglePanel }: Props) {
   const doc = useEditorStore((state) => state.doc)
   const canUndo = useEditorStore((state) => state.canUndo)
   const canRedo = useEditorStore((state) => state.canRedo)
@@ -108,9 +109,13 @@ export default function TopBar({ engineRef, onExit, onReset, onOpenPanel }: Prop
 
         <button
           type="button"
-          title="Propiedades de la página"
-          onClick={onOpenPanel}
-          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 lg:hidden"
+          title={panelOpen ? 'Cerrar propiedades' : 'Abrir propiedades'}
+          aria-label="Propiedades"
+          aria-pressed={panelOpen}
+          onClick={onTogglePanel}
+          className={`rounded-lg p-2 hover:bg-surface-2 hover:text-slate-200 lg:hidden ${
+            panelOpen ? 'bg-accent/15 text-white' : 'text-slate-400'
+          }`}
         >
           <SlidersHorizontal size={16} />
         </button>
