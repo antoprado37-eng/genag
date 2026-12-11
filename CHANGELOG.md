@@ -1,5 +1,16 @@
 # CHANGELOG.md
 
+## [Sin publicar]
+
+### Documentación
+
+- `THIRD_PARTY_LICENSES.md` reorganizado en "en uso / previstos / prohibidos / servicios
+  externos con condiciones", con las dependencias reales del editor (Fabric, Zod, Zustand).
+- `SECURITY.md` con ubicación precisa de las claves y marcado lo que corresponde a la Etapa 2
+  (Supabase, RLS, URLs firmadas de R2) y a la Etapa 4 (IA).
+- Nuevo `docs/costos.md`: resumen de costos, precios de referencia de IA y riesgos principales.
+- README con la estructura de `docs/` actualizada.
+
 ## [0.2.1] — 2026-12-08
 
 ### Corregido

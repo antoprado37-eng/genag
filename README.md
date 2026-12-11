@@ -68,10 +68,11 @@ src/
 docs/
 ├── analisis-tecnico.pdf # análisis original (24 páginas)
 ├── analisis-tecnico.txt # mismo texto, extraído para buscar rápido
+├── costos.md            # resumen de costos y riesgos
 └── decisions/           # una decisión de arquitectura por archivo (ADR)
 ```
 
 ## Regla de costo cero
 
 No se contrata ningún plan pago antes de cobrar. Los servicios se usan en plan gratuito y
-pasar a pago requiere aprobación explícita del dueño. Ver `ROADMAP.md`.
+pasar a pago requiere aprobación explícita del dueño. Ver `ROADMAP.md` y `docs/costos.md`.
