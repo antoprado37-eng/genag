@@ -213,15 +213,20 @@ export class CanvasEngine {
     format: 'png' | 'jpeg' | 'webp',
     outputScale: number,
     quality = 0.92,
+    options: { transparent?: boolean } = {},
   ): string {
     const multiplier = outputScale / this.scale
     // La exportación siempre sale del documento completo, sin zoom ni paneo.
     const viewport = this.canvas.viewportTransform
+    const background = this.canvas.backgroundColor
+    const transparent = options.transparent === true && format === 'png'
     this.canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
+    if (transparent) this.canvas.backgroundColor = ''
     try {
       return this.canvas.toDataURL({ format, multiplier, quality })
     } finally {
       this.canvas.viewportTransform = viewport
+      if (transparent) this.canvas.backgroundColor = background
     }
   }
 

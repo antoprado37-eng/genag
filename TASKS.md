@@ -37,7 +37,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 - [x] Zoom y paneo del lienzo: pellizco con dos dedos, Ctrl + rueda y controles.
 - [ ] Probar el zoom con pellizco en un celular real.
-- [ ] Exportar PNG con fondo transparente (hoy siempre usa el color de página).
+- [x] Exportar PNG con fondo transparente (para logos y stickers).
 - [ ] Selección múltiple: hoy se edita un elemento por vez.
 - [ ] Renombrar el proyecto dentro del editor y administrar varios diseños.
 

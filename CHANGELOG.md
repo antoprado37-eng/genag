@@ -6,6 +6,7 @@
 
 - Zoom y paneo del lienzo: pellizco con dos dedos en el celular, Ctrl + rueda en la
   computadora y controles de acercar/alejar/ajustar. El zoom no afecta la exportación.
+- Exportar PNG con fondo transparente desde el menú de descarga (para logos y stickers).
 
 ### Corregido
 

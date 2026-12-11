@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
@@ -41,6 +42,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const undo = useEditorStore((state) => state.undo)
   const redo = useEditorStore((state) => state.redo)
   const saveState = useEditorStore((state) => state.saveState)
+  const [transparent, setTransparent] = useState(false)
 
   const page = doc.pages[0]
 
@@ -48,7 +50,12 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     const engine = engineRef.current
     if (!engine) return
     try {
-      downloadDesign(engine, { format, outputScale: 2, fileName: doc.name })
+      downloadDesign(engine, {
+        format,
+        outputScale: 2,
+        fileName: doc.name,
+        transparent: transparent && format === 'png',
+      })
     } catch {
       window.alert(
         'No se pudo exportar. Si usaste imágenes de otro sitio, puede ser un problema de permisos.',
@@ -135,7 +142,20 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             <span className="hidden sm:inline">Descargar</span>
             <ChevronDown size={13} />
           </summary>
-          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-line bg-surface-2 p-1 shadow-2xl">
+          <div className="absolute right-0 z-30 mt-1 w-60 rounded-xl border border-line bg-surface-2 p-1 shadow-2xl">
+            <label className="mb-1 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface">
+              <input
+                type="checkbox"
+                checked={transparent}
+                onChange={(event) => setTransparent(event.target.checked)}
+                className="h-4 w-4 accent-[#7c5cff]"
+              />
+              <span className="flex flex-col">
+                <span className="text-xs text-slate-200">PNG con fondo transparente</span>
+                <span className="text-[10px] text-slate-500">Para logos y stickers</span>
+              </span>
+            </label>
+            <div className="my-1 h-px bg-line" />
             {FORMATS.map((format) => (
               <button
                 key={format.id}

@@ -33,14 +33,16 @@ export function safeFileName(name: string): string {
  */
 export function downloadDesign(
   engine: CanvasEngine,
-  options: { format: ExportFormat; outputScale: number; fileName: string },
+  options: { format: ExportFormat; outputScale: number; fileName: string; transparent?: boolean },
 ): void {
   const page = engine.pageSize
   // Tope de píxeles para no agotar la memoria de celulares y equipos chicos.
   const cap = page.width > 0 ? Math.sqrt(MAX_OUTPUT_PIXELS / (page.width * page.height)) : 1
   const scale = Math.max(0.25, Math.min(options.outputScale, cap))
 
-  const dataUrl = engine.exportDataUrl(options.format, scale)
+  const dataUrl = engine.exportDataUrl(options.format, scale, 0.92, {
+    transparent: options.transparent,
+  })
 
   // En Safari/iOS el atributo download puede ignorarse: se abre en pestaña.
   const link = document.createElement('a')
