@@ -10,11 +10,12 @@ pensados primero para el celular, con asistente en castellano.
 
 **Etapa 1 — Núcleo del editor (funcionando).** Ya se puede elegir un tamaño, agregar texto,
 formas e imágenes, mover/redimensionar/rotar, editar tipografía y color, ordenar capas,
-deshacer y rehacer, y descargar PNG, JPG o WebP. El diseño se guarda solo en el dispositivo
-(IndexedDB) y se recupera al recargar. Todavía no hay cuentas, nube, plantillas ni IA.
+deshacer y rehacer, y descargar PNG, JPG o WebP. El lienzo tiene zoom con pellizco y paneo.
+Cada diseño se guarda solo en el dispositivo (IndexedDB), aparece en **Tus proyectos** y se
+puede volver a abrir, renombrar o borrar. Todavía no hay cuentas, nube, plantillas ni IA.
 
-Falta para cerrar la etapa: probar en un celular real, zoom táctil, exportar PNG con fondo
-transparente y selección múltiple. Ver `TASKS.md`.
+Falta para cerrar la etapa: probar el zoom con pellizco en un celular real y selección
+múltiple. Ver `TASKS.md`.
 
 ## Requisitos
 

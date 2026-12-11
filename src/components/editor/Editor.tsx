@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
+import type { DesignDocument } from '../../lib/document/schema'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import type { Preset } from '../../lib/formats'
-import { clearCurrent, loadCurrent, saveCurrent } from '../../lib/storage/local'
+import { clearCurrent, saveCurrent } from '../../lib/storage/local'
 import CanvasStage from './CanvasStage'
 import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
@@ -14,12 +15,13 @@ import TopBar from './TopBar'
 
 type Props = {
   preset: Preset
+  initialDoc?: DesignDocument | null
   onExit: () => void
 }
 
 const NUDGE = { step: 1, big: 10 }
 
-export default function Editor({ preset, onExit }: Props) {
+export default function Editor({ preset, initialDoc, onExit }: Props) {
   const engineRef = useRef<CanvasEngine | null>(null)
   const [tool, setTool] = useState<Tool>('texto')
   const [ready, setReady] = useState(false)
@@ -30,36 +32,14 @@ export default function Editor({ preset, onExit }: Props) {
   const selection = useEditorStore((state) => state.selection)
   const setSaveState = useEditorStore((state) => state.setSaveState)
 
-  // Restaura el diseño guardado si coincide con el tamaño elegido.
+  // Abre el proyecto elegido o arranca un diseño nuevo. Nunca reutiliza un
+  // guardado por su tamaño: cada diseño es un proyecto independiente.
   useEffect(() => {
-    let cancelled = false
-
-    async function boot() {
-      try {
-        const saved = await loadCurrent().catch(() => null)
-        if (cancelled) return
-
-        const parsed = saved ? safeParseDocument(saved) : null
-        // 'vacio' es el documento provisorio del store: no se restaura.
-        const restored = parsed?.ok && parsed.document.id !== 'vacio' ? parsed.document : null
-        const page = restored?.pages[0]
-        const matches = page && page.width === preset.width && page.height === preset.height
-
-        init(matches && restored ? restored : createDocument(preset.label, preset))
-      } catch {
-        // Si falla leer el guardado o crear el documento, arrancamos en blanco
-        // para no dejar el editor trabado en "cargando".
-        if (!cancelled) init(createDocument(preset.label, preset))
-      } finally {
-        if (!cancelled) setReady(true)
-      }
-    }
-
-    void boot()
-    return () => {
-      cancelled = true
-    }
-  }, [preset, init])
+    const parsed = initialDoc ? safeParseDocument(initialDoc) : null
+    if (parsed?.ok) init(parsed.document)
+    else init(createDocument(preset.label, preset))
+    setReady(true)
+  }, [preset, initialDoc, init])
 
   // Autoguardado en el dispositivo.
   useEffect(() => {

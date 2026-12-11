@@ -38,8 +38,8 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Zoom y paneo del lienzo: pellizco con dos dedos, Ctrl + rueda y controles.
 - [ ] Probar el zoom con pellizco en un celular real.
 - [x] Exportar PNG con fondo transparente (para logos y stickers).
+- [x] Varios diseños: portada con miniaturas, abrir, renombrar y borrar.
 - [ ] Selección múltiple: hoy se edita un elemento por vez.
-- [ ] Renombrar el proyecto dentro del editor y administrar varios diseños.
 
 ## Pendiente — producto
 

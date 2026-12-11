@@ -42,9 +42,22 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const undo = useEditorStore((state) => state.undo)
   const redo = useEditorStore((state) => state.redo)
   const saveState = useEditorStore((state) => state.saveState)
+  const setName = useEditorStore((state) => state.setName)
   const [transparent, setTransparent] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [draftName, setDraftName] = useState('')
 
   const page = doc.pages[0]
+
+  function startRename() {
+    setDraftName(doc.name)
+    setRenaming(true)
+  }
+
+  function commitRename() {
+    setName(draftName)
+    setRenaming(false)
+  }
 
   function handleExport(format: ExportFormat) {
     const engine = engineRef.current
@@ -76,7 +89,30 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       <div className="mx-1 hidden h-6 w-px bg-line sm:block" />
 
       <div className="min-w-0">
-        <div className="truncate text-sm font-medium text-slate-200">{doc.name}</div>
+        {renaming ? (
+          <input
+            autoFocus
+            value={draftName}
+            onChange={(event) => setDraftName(event.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitRename()
+              if (event.key === 'Escape') setRenaming(false)
+            }}
+            maxLength={120}
+            aria-label="Nombre del diseño"
+            className="w-40 rounded border border-accent/60 bg-surface-2 px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={startRename}
+            title="Renombrar el diseño"
+            className="max-w-[11rem] truncate rounded px-1 -mx-1 text-left text-sm font-medium text-slate-200 hover:bg-surface-2 md:max-w-[20rem]"
+          >
+            {doc.name}
+          </button>
+        )}
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
           <span>
             {page ? `${page.width} × ${page.height}` : ''}

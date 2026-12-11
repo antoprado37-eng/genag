@@ -19,6 +19,7 @@ type EditorState = {
   select: (ids: string[]) => void
   patchSelection: (patch: NodePatch) => void
   addNode: (node: SceneNode) => void
+  setName: (name: string) => void
   deleteSelection: () => void
   duplicateSelection: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
@@ -103,6 +104,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!page) return
     get().run({ type: 'addNode', pageId: page.id, node })
     set({ selection: [node.id] })
+  },
+
+  setName: (name) => {
+    const doc = get().doc
+    const trimmed = name.trim().slice(0, 120)
+    if (!trimmed || trimmed === doc.name) return
+    set({ doc: { ...doc, name: trimmed } })
   },
 
   deleteSelection: () => {
