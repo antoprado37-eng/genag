@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { CanvasEngine } from '../../lib/editor/engine'
+import { Minus, Plus } from 'lucide-react'
+import { CanvasEngine, MAX_ZOOM, MIN_ZOOM } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
 }
+
+type PinchStart = {
+  zoom: number
+  x: number
+  y: number
+  distance: number
+  center: { x: number; y: number }
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value))
 
 export default function CanvasStage({ engineRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -12,6 +24,7 @@ export default function CanvasStage({ engineRef }: Props) {
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
   const [box, setBox] = useState({ width: 0, height: 0 })
+  const [zoom, setZoom] = useState(1)
 
   useEffect(() => {
     const element = canvasRef.current
@@ -20,6 +33,7 @@ export default function CanvasStage({ engineRef }: Props) {
     const engine = new CanvasEngine(element, {
       onChange: (command) => useEditorStore.getState().run(command),
       onSelection: (ids) => useEditorStore.getState().select(ids),
+      onView: (value) => setZoom(value),
     })
     engineRef.current = engine
     if (import.meta.env.DEV) {
@@ -46,6 +60,126 @@ export default function CanvasStage({ engineRef }: Props) {
     return () => observer.disconnect()
   }, [])
 
+  // Pellizco para acercar/alejar y arrastre con dos dedos para moverse por el
+  // lienzo. Se intercepta en fase de captura para que Fabric no tome el segundo
+  // dedo como un arrastre de objeto; el último dedo se deja pasar para que
+  // Fabric cierre su propio gesto.
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    let start: PinchStart | null = null
+
+    function canvasPoint(clientX: number, clientY: number) {
+      const element = canvasRef.current
+      if (!element) return { x: 0, y: 0 }
+      const rect = element.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 }
+      // El tamaño CSS del lienzo coincide con sus coordenadas lógicas; Fabric
+      // aplica el zoom sobre ese mismo espacio.
+      return { x: clientX - rect.left, y: clientY - rect.top }
+    }
+
+    function begin(event: TouchEvent) {
+      const engine = engineRef.current
+      const first = event.touches[0]
+      const second = event.touches[1]
+      if (!engine || !first || !second) return
+      const view = engine.getViewport()
+      const distance = Math.hypot(
+        first.clientX - second.clientX,
+        first.clientY - second.clientY,
+      )
+      start = {
+        zoom: view.zoom,
+        x: view.x,
+        y: view.y,
+        distance: Math.max(1, distance),
+        center: canvasPoint(
+          (first.clientX + second.clientX) / 2,
+          (first.clientY + second.clientY) / 2,
+        ),
+      }
+    }
+
+    function onTouchStart(event: TouchEvent) {
+      if (event.touches.length < 2) return
+      begin(event)
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    function onTouchMove(event: TouchEvent) {
+      if (!start) return
+      const engine = engineRef.current
+      const first = event.touches[0]
+      const second = event.touches[1]
+      if (!engine || !first || !second) return
+
+      event.preventDefault()
+      event.stopPropagation()
+
+      const distance = Math.max(
+        1,
+        Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+      )
+      const center = canvasPoint(
+        (first.clientX + second.clientX) / 2,
+        (first.clientY + second.clientY) / 2,
+      )
+      const nextZoom = clamp(start.zoom * (distance / start.distance), MIN_ZOOM, MAX_ZOOM)
+
+      // Mantiene bajo los dedos el mismo punto del documento mientras se
+      // agranda, y acompaña el desplazamiento del centro del pellizco.
+      const sceneX = (start.center.x - start.x) / start.zoom
+      const sceneY = (start.center.y - start.y) / start.zoom
+      engine.applyView(
+        nextZoom,
+        center.x - sceneX * nextZoom,
+        center.y - sceneY * nextZoom,
+      )
+    }
+
+    function onTouchEnd(event: TouchEvent) {
+      if (!start) return
+      if (event.touches.length === 0) {
+        // Último dedo: que Fabric reciba el evento y cierre su gesto.
+        start = null
+        return
+      }
+      // Queda un dedo apoyado: se bloquea hasta que lo levante para no mover
+      // un objeto sin querer después del pellizco.
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.touches.length >= 2) begin(event)
+    }
+
+    function onTouchCancel() {
+      start = null
+    }
+
+    function onGesture(event: Event) {
+      // Safari/iOS: evita el zoom de página sobre el lienzo.
+      event.preventDefault()
+    }
+
+    container.addEventListener('touchstart', onTouchStart, { capture: true, passive: false })
+    container.addEventListener('touchmove', onTouchMove, { capture: true, passive: false })
+    container.addEventListener('touchend', onTouchEnd, { capture: true, passive: false })
+    container.addEventListener('touchcancel', onTouchCancel, { capture: true })
+    container.addEventListener('gesturestart', onGesture)
+    container.addEventListener('gesturechange', onGesture)
+
+    return () => {
+      container.removeEventListener('touchstart', onTouchStart, { capture: true })
+      container.removeEventListener('touchmove', onTouchMove, { capture: true })
+      container.removeEventListener('touchend', onTouchEnd, { capture: true })
+      container.removeEventListener('touchcancel', onTouchCancel, { capture: true })
+      container.removeEventListener('gesturestart', onGesture)
+      container.removeEventListener('gesturechange', onGesture)
+    }
+  }, [engineRef])
+
   const page = doc.pages[0]
 
   useEffect(() => {
@@ -71,13 +205,48 @@ export default function CanvasStage({ engineRef }: Props) {
     engineRef.current?.setSelection(selection)
   }, [selection, engineRef])
 
+  const canZoomOut = zoom > MIN_ZOOM + 0.001
+  const canZoomIn = zoom < MAX_ZOOM - 0.001
+
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] bg-[size:18px_18px] p-2 md:p-6"
+      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] bg-[size:18px_18px] p-2 md:p-6"
     >
       <div className="rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
+      </div>
+
+      <div className="absolute left-2 top-2 z-10 flex items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:left-4 md:top-4">
+        <button
+          type="button"
+          title="Alejar"
+          aria-label="Alejar"
+          disabled={!canZoomOut}
+          onClick={() => engineRef.current?.zoomBy(1 / 1.5)}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Minus size={15} />
+        </button>
+        <button
+          type="button"
+          title="Ajustar a la pantalla"
+          aria-label="Ajustar a la pantalla"
+          onClick={() => engineRef.current?.resetView()}
+          className="min-w-[3.25rem] rounded-full px-1 py-1 text-xs font-medium tabular-nums text-slate-300 hover:bg-surface-2 hover:text-white"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          title="Acercar"
+          aria-label="Acercar"
+          disabled={!canZoomIn}
+          onClick={() => engineRef.current?.zoomBy(1.5)}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Plus size={15} />
+        </button>
       </div>
     </div>
   )

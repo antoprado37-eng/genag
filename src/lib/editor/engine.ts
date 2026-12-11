@@ -5,9 +5,17 @@ import type { Command } from './commands'
 type EngineHandlers = {
   onChange: (command: Command) => void
   onSelection: (ids: string[]) => void
+  onView?: (zoom: number) => void
 }
 
+/** El lienzo siempre entra completo al 100 %; el zoom solo acerca. */
+export const MIN_ZOOM = 1
+export const MAX_ZOOM = 6
+
 const round = (value: number): number => Math.round(value * 100) / 100
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value))
 
 /**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
@@ -28,6 +36,14 @@ export class CanvasEngine {
   private applying = false
   private disposed = false
 
+  // Vista (zoom y paneo) independiente del documento. `zoom` es relativo al
+  // lienzo ajustado a la pantalla: 1 = entra completo, 2 = al doble.
+  private zoom = 1
+  private viewX = 0
+  private viewY = 0
+  private viewWidth = 0
+  private viewHeight = 0
+
   constructor(element: HTMLCanvasElement, handlers: EngineHandlers) {
     this.handlers = handlers
     this.canvas = new Canvas(element, {
@@ -38,6 +54,7 @@ export class CanvasEngine {
     this.canvas.selectionColor = 'rgba(124, 92, 255, 0.10)'
     this.canvas.selectionBorderColor = '#7c5cff'
     this.canvas.selectionLineWidth = 1
+    this.canvas.upperCanvasEl.addEventListener('wheel', this.handleWheel, { passive: false })
 
     this.canvas.on('object:modified', ({ target }) => this.handleModified(target))
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
@@ -56,6 +73,57 @@ export class CanvasEngine {
     return { width: this.page?.width ?? 0, height: this.page?.height ?? 0 }
   }
 
+  get maxZoom(): number {
+    return MAX_ZOOM
+  }
+
+  getViewport(): { zoom: number; x: number; y: number; width: number; height: number } {
+    return {
+      zoom: this.zoom,
+      x: this.viewX,
+      y: this.viewY,
+      width: this.viewWidth,
+      height: this.viewHeight,
+    }
+  }
+
+  /** Acerca o aleja manteniendo quieto el punto indicado (en píxeles del lienzo). */
+  setZoomAt(point: { x: number; y: number }, zoom: number): void {
+    if (this.disposed) return
+    const next = clamp(zoom, MIN_ZOOM, MAX_ZOOM)
+    const sceneX = (point.x - this.viewX) / this.zoom
+    const sceneY = (point.y - this.viewY) / this.zoom
+    this.zoom = next
+    this.viewX = point.x - sceneX * next
+    this.viewY = point.y - sceneY * next
+    this.commitView()
+  }
+
+  zoomBy(factor: number): void {
+    this.setZoomAt(
+      { x: this.viewWidth / 2, y: this.viewHeight / 2 },
+      this.zoom * factor,
+    )
+  }
+
+  /** Vuelve a mostrar el lienzo completo. */
+  resetView(): void {
+    if (this.disposed) return
+    this.zoom = 1
+    this.viewX = 0
+    this.viewY = 0
+    this.commitView()
+  }
+
+  /** Vista calculada por los gestos táctiles (pellizco y arrastre con dos dedos). */
+  applyView(zoom: number, x: number, y: number): void {
+    if (this.disposed) return
+    this.zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM)
+    this.viewX = x
+    this.viewY = y
+    this.commitView()
+  }
+
   isEditingText(): boolean {
     const active = this.canvas.getActiveObject()
     return active instanceof Textbox && Boolean(active.isEditing) && !this.disposed
@@ -69,10 +137,25 @@ export class CanvasEngine {
     this.page = page
     this.scale = displayWidth / page.width
 
+    const previousWidth = this.viewWidth
+    const previousHeight = this.viewHeight
+    this.viewWidth = displayWidth
+    this.viewHeight = displayHeight
+
     if (this.canvas.getWidth() !== displayWidth || this.canvas.getHeight() !== displayHeight) {
       this.canvas.setDimensions({ width: displayWidth, height: displayHeight })
     }
     this.canvas.backgroundColor = page.background
+
+    // Si cambia el tamaño disponible (rotar el celular, abrir el panel), se
+    // conserva el punto que el usuario estaba mirando y se recorta el paneo.
+    if (previousWidth > 0 && previousHeight > 0 && this.zoom > 1) {
+      const focusX = (previousWidth / 2 - this.viewX) / (this.zoom * previousWidth)
+      const focusY = (previousHeight / 2 - this.viewY) / (this.zoom * previousHeight)
+      this.viewX = displayWidth / 2 - focusX * this.zoom * displayWidth
+      this.viewY = displayHeight / 2 - focusY * this.zoom * displayHeight
+    }
+    this.commitView()
 
     this.applying = true
     try {
@@ -132,7 +215,14 @@ export class CanvasEngine {
     quality = 0.92,
   ): string {
     const multiplier = outputScale / this.scale
-    return this.canvas.toDataURL({ format, multiplier, quality })
+    // La exportación siempre sale del documento completo, sin zoom ni paneo.
+    const viewport = this.canvas.viewportTransform
+    this.canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
+    try {
+      return this.canvas.toDataURL({ format, multiplier, quality })
+    } finally {
+      this.canvas.viewportTransform = viewport
+    }
   }
 
   discardSelection(): void {
@@ -142,11 +232,51 @@ export class CanvasEngine {
 
   dispose(): void {
     this.disposed = true
+    this.canvas.upperCanvasEl.removeEventListener('wheel', this.handleWheel)
     this.objects.clear()
     this.canvas.dispose()
   }
 
   // --- internos -----------------------------------------------------------
+
+  private commitView(): void {
+    if (this.disposed) return
+    this.clampView()
+    this.canvas.setViewportTransform([
+      this.zoom,
+      0,
+      0,
+      this.zoom,
+      this.viewX,
+      this.viewY,
+    ])
+    this.handlers.onView?.(this.zoom)
+  }
+
+  private clampView(): void {
+    // El contenido (lienzo * zoom) siempre cubre la vista, así que el paneo
+    // nunca deja ver vacío alrededor de la página.
+    this.viewX = Math.min(0, Math.max(this.viewWidth - this.viewWidth * this.zoom, this.viewX))
+    this.viewY = Math.min(0, Math.max(this.viewHeight - this.viewHeight * this.zoom, this.viewY))
+  }
+
+  private readonly handleWheel = (event: WheelEvent): void => {
+    // Ctrl + rueda (o el pellizco del trackpad, que llega como wheel con
+    // ctrlKey) acerca y aleja. La rueda sola no hace nada: no hay scroll.
+    if (!event.ctrlKey && !event.metaKey) return
+    if (this.disposed) return
+    event.preventDefault()
+
+    const rect = this.canvas.upperCanvasEl.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const point = {
+      x: ((event.clientX - rect.left) * this.canvas.getWidth()) / rect.width,
+      y: ((event.clientY - rect.top) * this.canvas.getHeight()) / rect.height,
+    }
+    const factor = Math.exp(-event.deltaY * 0.01)
+    this.setZoomAt(point, this.zoom * factor)
+  }
+
 
   private upsert(node: SceneNode): void {
     if (node.type === 'image') {

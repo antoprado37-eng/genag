@@ -35,10 +35,10 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 ### Pendiente de la Etapa 1
 
-- [ ] Probar en un celular real (arrastre, pellizco de zoom, edición de texto y descarga).
+- [x] Zoom y paneo del lienzo: pellizco con dos dedos, Ctrl + rueda y controles.
+- [ ] Probar el zoom con pellizco en un celular real.
 - [ ] Exportar PNG con fondo transparente (hoy siempre usa el color de página).
 - [ ] Selección múltiple: hoy se edita un elemento por vez.
-- [ ] Zoom y paneo del lienzo: hoy el lienzo siempre entra completo en pantalla.
 - [ ] Renombrar el proyecto dentro del editor y administrar varios diseños.
 
 ## Pendiente — producto
