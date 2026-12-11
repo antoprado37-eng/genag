@@ -35,17 +35,24 @@ export default function Editor({ preset, onExit }: Props) {
     let cancelled = false
 
     async function boot() {
-      const saved = await loadCurrent().catch(() => null)
-      if (cancelled) return
+      try {
+        const saved = await loadCurrent().catch(() => null)
+        if (cancelled) return
 
-      const parsed = saved ? safeParseDocument(saved) : null
-      // 'vacio' es el documento provisorio del store: no se restaura.
-      const restored = parsed?.ok && parsed.document.id !== 'vacio' ? parsed.document : null
-      const page = restored?.pages[0]
-      const matches = page && page.width === preset.width && page.height === preset.height
+        const parsed = saved ? safeParseDocument(saved) : null
+        // 'vacio' es el documento provisorio del store: no se restaura.
+        const restored = parsed?.ok && parsed.document.id !== 'vacio' ? parsed.document : null
+        const page = restored?.pages[0]
+        const matches = page && page.width === preset.width && page.height === preset.height
 
-      init(matches && restored ? restored : createDocument(preset.label, preset))
-      setReady(true)
+        init(matches && restored ? restored : createDocument(preset.label, preset))
+      } catch {
+        // Si falla leer el guardado o crear el documento, arrancamos en blanco
+        // para no dejar el editor trabado en "cargando".
+        if (!cancelled) init(createDocument(preset.label, preset))
+      } finally {
+        if (!cancelled) setReady(true)
+      }
     }
 
     void boot()

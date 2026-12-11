@@ -2,6 +2,14 @@
 
 ## [Sin publicar]
 
+### Corregido
+
+- El editor quedaba en "cargando" al abrir la app desde la red local
+  (`http://192.168.x.x`): `crypto.randomUUID()` solo existe en HTTPS o localhost.
+  Ahora `createId` usa `getRandomValues` (o `Math.random`) como respaldo.
+- El arranque del editor ya no se traba si falla la lectura del guardado o la creación
+  del documento: cae a un diseño en blanco.
+
 ### Documentación
 
 - `THIRD_PARTY_LICENSES.md` reorganizado en "en uso / previstos / prohibidos / servicios

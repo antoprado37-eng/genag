@@ -31,8 +31,24 @@ export const PALETTE = [
   '#64748b',
 ] as const
 
+function randomToken(): string {
+  // crypto.randomUUID() solo existe en contexto seguro (HTTPS o localhost).
+  // Al abrir la app por la red local (http://192.168.x.x) no está disponible,
+  // así que caemos a getRandomValues y, como último recurso, a Math.random.
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '')
+  }
+  const bytes = new Uint8Array(8)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export function createId(prefix = 'n'): string {
-  return `${prefix}_${crypto.randomUUID().slice(0, 8)}`
+  return `${prefix}_${randomToken().slice(0, 8)}`
 }
 
 export function createPage(preset: { width: number; height: number }): Page {
