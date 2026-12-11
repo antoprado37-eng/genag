@@ -1,4 +1,5 @@
 import type { DesignDocument } from '../document/schema'
+import { previewOf, type Preview } from '../preview'
 
 const DB_NAME = 'estudio'
 const DB_VERSION = 1
@@ -12,59 +13,16 @@ type StoredRecord = {
   doc?: DesignDocument
 }
 
-export type ProjectPreviewNode = {
-  type: 'text' | 'rect' | 'ellipse' | 'image'
-  x: number
-  y: number
-  width: number
-  height: number
-  rotation: number
-  opacity: number
-  fill?: string
-  radius?: number
-  text?: string
-  fontSize?: number
-}
-
-export type ProjectPreview = {
-  background: string
-  width: number
-  height: number
-  nodes: ProjectPreviewNode[]
-}
-
 export type ProjectSummary = {
   id: string
   name: string
   width: number
   height: number
   updatedAt: number
-  preview: ProjectPreview
+  preview: Preview
 }
 
 const projectKey = (id: string): string => `${PROJECT_PREFIX}${id}`
-
-function previewOf(doc: DesignDocument): ProjectPreview {
-  const page = doc.pages[0]
-  return {
-    background: page?.background ?? '#ffffff',
-    width: page?.width ?? 1080,
-    height: page?.height ?? 1080,
-    nodes: (page?.nodes ?? []).slice(0, 40).map((node) => ({
-      type: node.type,
-      x: node.x,
-      y: node.y,
-      width: node.width,
-      height: node.height,
-      rotation: node.rotation,
-      opacity: node.opacity,
-      fill: node.type === 'image' ? undefined : node.fill,
-      radius: node.type === 'rect' ? node.radius : undefined,
-      text: node.type === 'text' ? node.text : undefined,
-      fontSize: node.type === 'text' ? node.fontSize : undefined,
-    })),
-  }
-}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
