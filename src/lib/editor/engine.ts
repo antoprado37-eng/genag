@@ -1,4 +1,13 @@
-import { Canvas, Ellipse, FabricImage, Rect, Textbox, type FabricObject } from 'fabric'
+import {
+  ActiveSelection,
+  Canvas,
+  Ellipse,
+  FabricImage,
+  Rect,
+  Textbox,
+  util,
+  type FabricObject,
+} from 'fabric'
 import type { DesignDocument, ImageNode, NodePatch, Page, SceneNode } from '../document/schema'
 import type { Command } from './commands'
 
@@ -43,6 +52,9 @@ export class CanvasEngine {
   private viewY = 0
   private viewWidth = 0
   private viewHeight = 0
+
+  // Selección múltiple que hay que reconstruir después de reordenar el lienzo.
+  private pendingSelection: string[] | null = null
 
   constructor(element: HTMLCanvasElement, handlers: EngineHandlers) {
     this.handlers = handlers
@@ -182,6 +194,15 @@ export class CanvasEngine {
     }
 
     this.canvas.requestRenderAll()
+
+    // Un arrastre con varios objetos deshace la selección temporalmente para
+    // que cada nodo se vuelva a dibujar en su posición nueva. Acá se reconstruye
+    // el recuadro de selección con los objetos ya actualizados.
+    if (this.pendingSelection) {
+      const pending = this.pendingSelection
+      this.pendingSelection = null
+      this.setSelection(pending)
+    }
   }
 
   setSelection(ids: string[]): void {
@@ -191,17 +212,20 @@ export class CanvasEngine {
       .map((object) => this.ids.get(object))
       .filter((id): id is string => Boolean(id))
 
-    const same =
-      active.length === ids.length && active.every((id) => ids.includes(id)) && ids.length <= 1
+    const same = active.length === ids.length && active.every((id) => ids.includes(id))
     if (same) return
 
     this.applying = true
     try {
       this.canvas.discardActiveObject()
-      const only = ids.length === 1 ? ids[0] : undefined
-      if (only) {
-        const object = this.objects.get(only)
-        if (object && object.selectable !== false) this.canvas.setActiveObject(object)
+      const objects = ids
+        .map((id) => this.objects.get(id))
+        .filter((object): object is FabricObject => Boolean(object && object.selectable !== false))
+
+      if (objects.length === 1) {
+        this.canvas.setActiveObject(objects[0]!)
+      } else if (objects.length > 1) {
+        this.canvas.setActiveObject(new ActiveSelection(objects, { canvas: this.canvas }))
       }
     } finally {
       this.applying = false
@@ -388,6 +412,9 @@ export class CanvasEngine {
     })
     // Solo esquinas: escalar desde los lados deforma las imágenes y confunde.
     object.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+    // Fabric cachea el recuadro de colisión. Sin esto, un objeto creado en 0,0
+    // y movido por código sigue "escuchando" los clics en su posición vieja.
+    object.setCoords()
   }
 
   private applyShape(object: FabricObject, node: SceneNode): void {
@@ -407,6 +434,7 @@ export class CanvasEngine {
         lineHeight: node.lineHeight,
         fill: node.fill,
       })
+      object.setCoords()
       return
     }
 
@@ -422,6 +450,7 @@ export class CanvasEngine {
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
       })
+      object.setCoords()
       return
     }
 
@@ -435,6 +464,7 @@ export class CanvasEngine {
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
       })
+      object.setCoords()
     }
   }
 
@@ -448,6 +478,7 @@ export class CanvasEngine {
       scaleX: (node.width * s) / naturalWidth,
       scaleY: (node.height * s) / naturalHeight,
     })
+    object.setCoords()
   }
 
   private ensureImage(node: ImageNode): void {
@@ -482,6 +513,44 @@ export class CanvasEngine {
 
   private handleModified(target: FabricObject | undefined): void {
     if (this.applying || this.disposed || !target || !this.page) return
+
+    // Al mover, escalar o rotar varios objetos a la vez, Fabric entrega una
+    // selección activa. Hay que leer la posición absoluta de cada hijo y
+    // guardarla como un comando por nodo.
+    if (target instanceof ActiveSelection) {
+      const changes: Array<{ id: string; patch: NodePatch }> = []
+      for (const object of target.getObjects()) {
+        const id = this.ids.get(object)
+        if (!id) continue
+        const node = this.page.nodes.find((candidate) => candidate.id === id)
+        if (!node) continue
+        const patch = diffNode(node, this.patchFromObject(node, object))
+        if (Object.keys(patch).length > 0) changes.push({ id, patch })
+      }
+
+      if (changes.length === 0) return
+
+      const ids = [...target.getObjects()]
+        .map((object) => this.ids.get(object))
+        .filter((id): id is string => Boolean(id))
+      // Se sale del grupo antes de redibujar: los nodos se reubican solos y
+      // después se restaura el recuadro de selección múltiple.
+      this.applying = true
+      this.canvas.discardActiveObject()
+      this.applying = false
+      this.pendingSelection = ids
+
+      for (const change of changes) {
+        this.handlers.onChange({
+          type: 'updateNode',
+          pageId: this.page!.id,
+          nodeId: change.id,
+          patch: change.patch,
+        })
+      }
+      return
+    }
+
     const id = this.ids.get(target)
     if (!id) return
 
@@ -502,22 +571,24 @@ export class CanvasEngine {
 
   private patchFromObject(node: SceneNode, object: FabricObject): NodePatch {
     const s = this.scale
+    // `calcTransformMatrix` incluye la transformación del grupo (selección
+    // múltiple). Se descompone para obtener centro, escala y rotación reales.
+    const matrix = util.qrDecompose(object.calcTransformMatrix())
+    const width = (object.width * matrix.scaleX) / s
+    const height = (object.height * matrix.scaleY) / s
+
     const patch: NodePatch = {
-      x: round(object.left / s),
-      y: round(object.top / s),
-      width: round((object.width * object.scaleX) / s),
-      rotation: round(object.angle),
+      x: round(matrix.translateX / s - width / 2),
+      y: round(matrix.translateY / s - height / 2),
+      width: round(width),
+      height: round(height),
+      rotation: round(matrix.angle),
       opacity: round(object.opacity),
     }
 
-    if (node.type === 'text') {
-      patch.height = round((object.height * object.scaleY) / s)
-      if (object instanceof Textbox) {
-        patch.text = object.text
-        patch.fontSize = round(object.fontSize / s)
-      }
-    } else {
-      patch.height = round((object.height * object.scaleY) / s)
+    if (node.type === 'text' && object instanceof Textbox) {
+      patch.text = object.text
+      patch.fontSize = round(object.fontSize / s)
     }
 
     return patch
@@ -529,11 +600,7 @@ export class CanvasEngine {
       .getActiveObjects()
       .map((object) => this.ids.get(object))
       .filter((id): id is string => Boolean(id))
-
-    // En esta etapa se edita un elemento por vez. La selección múltiple
-    // (shift o lazo) queda para cuando el panel sepa editar varios.
-    const last = ids[ids.length - 1]
-    this.handlers.onSelection(last ? [last] : [])
+    this.handlers.onSelection(ids)
   }
 }
 

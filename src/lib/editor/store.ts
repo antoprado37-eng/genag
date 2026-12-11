@@ -6,6 +6,8 @@ import { History } from './history'
 
 export type SaveState = 'inactivo' | 'guardando' | 'guardado' | 'error'
 
+export type AlignEdge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+
 type EditorState = {
   doc: DesignDocument
   selection: string[]
@@ -23,6 +25,7 @@ type EditorState = {
   deleteSelection: () => void
   duplicateSelection: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
+  alignSelection: (edge: AlignEdge) => void
   setBackground: (color: string) => void
   setSaveState: (state: SaveState) => void
 }
@@ -160,6 +163,32 @@ export const useEditorStore = create<EditorState>((set, get) => ({
             : Math.max(index - 1, 0)
 
     get().run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
+  },
+
+  alignSelection: (edge) => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length === 0) return
+
+    for (const nodeId of selection) {
+      const node = page.nodes.find((candidate) => candidate.id === nodeId)
+      if (!node || node.locked) continue
+
+      const patch =
+        edge === 'left'
+          ? { x: 0 }
+          : edge === 'center'
+            ? { x: Math.round((page.width - node.width) / 2) }
+            : edge === 'right'
+              ? { x: Math.round(page.width - node.width) }
+              : edge === 'top'
+                ? { y: 0 }
+                : edge === 'middle'
+                  ? { y: Math.round((page.height - node.height) / 2) }
+                  : { y: Math.round(page.height - node.height) }
+
+      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
+    }
   },
 
   setSaveState: (saveState) => set({ saveState }),

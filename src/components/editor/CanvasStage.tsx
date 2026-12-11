@@ -38,11 +38,16 @@ export default function CanvasStage({ engineRef }: Props) {
     engineRef.current = engine
     if (import.meta.env.DEV) {
       ;(window as unknown as { __estudio?: CanvasEngine }).__estudio = engine
+      ;(window as unknown as { __estudioStore?: typeof useEditorStore }).__estudioStore =
+        useEditorStore
     }
 
     return () => {
       engineRef.current = null
-      if (import.meta.env.DEV) delete (window as unknown as { __estudio?: CanvasEngine }).__estudio
+      if (import.meta.env.DEV) {
+        delete (window as unknown as { __estudio?: CanvasEngine }).__estudio
+        delete (window as unknown as { __estudioStore?: typeof useEditorStore }).__estudioStore
+      }
       engine.dispose()
     }
   }, [engineRef])

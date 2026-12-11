@@ -39,7 +39,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [ ] Probar el zoom con pellizco en un celular real.
 - [x] Exportar PNG con fondo transparente (para logos y stickers).
 - [x] Varios diseños: portada con miniaturas, abrir, renombrar y borrar.
-- [ ] Selección múltiple: hoy se edita un elemento por vez.
+- [x] Selección múltiple: Shift + clic, mover y alinear varios elementos.
 
 ## Pendiente — producto
 

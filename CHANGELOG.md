@@ -9,9 +9,13 @@
 - Exportar PNG con fondo transparente desde el menú de descarga (para logos y stickers).
 - Varios diseños: la portada muestra **Tus proyectos** con una miniatura, se abre el que
   elijas y se puede borrar. El nombre se edita dentro del editor con un clic.
+- Selección múltiple: Shift + clic para elegir varios elementos, moverlos juntos y
+  alinearlos a la página. También se pueden alinear elementos sueltos.
 
 ### Corregido
 
+- Los rectángulos y elipses nuevos no respondían al clic en su posición real.
+- Al mover varios elementos juntos, las posiciones se perdían.
 - El editor quedaba en "cargando" al abrir la app desde la red local
   (`http://192.168.x.x`): `crypto.randomUUID()` solo existe en HTTPS o localhost.
   Ahora `createId` usa `getRandomValues` (o `Math.random`) como respaldo.

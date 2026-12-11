@@ -1,7 +1,13 @@
 import {
   AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
   AlignLeft,
   AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
   ArrowDownToLine,
   ArrowUpToLine,
   Bold,
@@ -12,7 +18,7 @@ import {
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
 import type { SceneNode } from '../../lib/document/schema'
-import { useEditorStore, useSelectedNode } from '../../lib/editor/store'
+import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import { ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
 
 export default function PropertiesPanel() {
@@ -26,6 +32,7 @@ export default function PropertiesPanel() {
   const selection = useEditorStore((state) => state.selection)
 
   if (!node || !page) {
+    if (selection.length > 1) return <MultiPanel count={selection.length} />
     return <PagePanel />
   }
 
@@ -85,6 +92,8 @@ export default function PropertiesPanel() {
         />
       </section>
 
+      <AlignSection />
+
       {node.type === 'text' && <TextProperties node={node} />}
       {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse') && (
         <section>
@@ -132,6 +141,63 @@ export default function PropertiesPanel() {
             <Lock size={15} />
           </IconButton>
         )}
+        <IconButton label="Eliminar (Supr)" onClick={deleteSelection}>
+          <Trash2 size={15} />
+        </IconButton>
+      </section>
+    </div>
+  )
+}
+
+const ALIGN_BUTTONS: Array<{ edge: AlignEdge; label: string; icon: typeof AlignLeft }> = [
+  { edge: 'left', label: 'Alinear a la izquierda', icon: AlignStartVertical },
+  { edge: 'center', label: 'Centrar horizontalmente', icon: AlignCenterVertical },
+  { edge: 'right', label: 'Alinear a la derecha', icon: AlignEndVertical },
+  { edge: 'top', label: 'Alinear arriba', icon: AlignStartHorizontal },
+  { edge: 'middle', label: 'Centrar verticalmente', icon: AlignCenterHorizontal },
+  { edge: 'bottom', label: 'Alinear abajo', icon: AlignEndHorizontal },
+]
+
+function AlignSection() {
+  const alignSelection = useEditorStore((state) => state.alignSelection)
+
+  return (
+    <section>
+      <SectionTitle>Alinear a la página</SectionTitle>
+      <div className="grid grid-cols-3 gap-1.5">
+        {ALIGN_BUTTONS.map(({ edge, label, icon: Icon }) => (
+          <IconButton key={edge} label={label} onClick={() => alignSelection(edge)}>
+            <Icon size={15} />
+          </IconButton>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function MultiPanel({ count }: { count: number }) {
+  const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
+  const deleteSelection = useEditorStore((state) => state.deleteSelection)
+
+  return (
+    <div className="space-y-5">
+      <section>
+        <SectionTitle>Selección múltiple</SectionTitle>
+        <p className="text-sm text-slate-200">
+          {count} elementos seleccionados
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          Se mueven, alinean y borran juntos. Para editar uno solo, hacé clic sobre él.
+          Mantené Shift para sumar o quitar elementos.
+        </p>
+      </section>
+
+      <AlignSection />
+
+      <section className="flex flex-wrap gap-1.5">
+        <IconButton label="Duplicar (Ctrl+D)" onClick={duplicateSelection}>
+          <Copy size={15} />
+        </IconButton>
         <IconButton label="Eliminar (Supr)" onClick={deleteSelection}>
           <Trash2 size={15} />
         </IconButton>
