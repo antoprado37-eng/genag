@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -18,6 +19,7 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   Italic,
+  ImagePlus,
   Lock,
   PaintBucket,
   Paintbrush,
@@ -25,6 +27,7 @@ import {
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
+import { prepareImage } from '../../lib/assets/image'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
@@ -563,13 +566,61 @@ function ShadowPresets({
 
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
+  const fileRef = useRef<HTMLInputElement | null>(null)
   const values = node.filters ?? {}
   const crop = node.crop ?? { left: 0, top: 0, right: 0, bottom: 0 }
   const radius = node.radius ?? 0
   const maxRadius = Math.round(Math.min(node.width, node.height) / 2)
 
+  async function replaceImage(file: File) {
+    try {
+      const prepared = await prepareImage(file)
+      // La foto nueva entra en el mismo rectángulo, sin deformarse y con el
+      // mismo centro. El recorte anterior se descarta porque era para la otra.
+      const scale = Math.min(node.width / prepared.width, node.height / prepared.height)
+      const width = Math.max(1, Math.round(prepared.width * scale))
+      const height = Math.max(1, Math.round(prepared.height * scale))
+      patch({
+        src: prepared.src,
+        naturalWidth: prepared.width,
+        naturalHeight: prepared.height,
+        width,
+        height,
+        x: Math.round(node.x + node.width / 2 - width / 2),
+        y: Math.round(node.y + node.height / 2 - height / 2),
+        crop: { left: 0, top: 0, right: 0, bottom: 0 },
+      })
+    } catch {
+      window.alert('No se pudo leer esa imagen. Probá con otra.')
+    }
+  }
+
   return (
     <section className="space-y-3 border-t border-line pt-3">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Cambiar imagen"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void replaceImage(file)
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-white"
+      >
+        <ImagePlus size={20} />
+        <span className="text-[11px] leading-tight">
+          Cambiar imagen
+          <span className="block text-slate-500">Mantiene el lugar y el tamaño</span>
+        </span>
+      </button>
+
       <SectionTitle>Forma de la imagen</SectionTitle>
       <SliderField
         label="Esquinas"

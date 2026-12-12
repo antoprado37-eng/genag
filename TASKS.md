@@ -56,6 +56,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Buscador de proyectos y plantillas en la portada.
 - [x] Renombrar proyectos desde la portada.
 - [x] Animaciones en las plantillas de historia (tips, sorteo y cita).
+- [x] Cambiar la imagen manteniendo lugar y tamaño.
 
 ## Pendiente — producto
 

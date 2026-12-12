@@ -153,6 +153,7 @@ export class CanvasEngine {
   private readonly ids = new WeakMap<FabricObject, string>()
   private readonly loadingImages = new Set<string>()
   private readonly filterSignatures = new Map<string, string>()
+  private readonly imageSources = new Map<string, string>()
 
   private page: Page | null = null
   private scale = 1
@@ -979,20 +980,37 @@ export class CanvasEngine {
   }
 
   private ensureImage(node: ImageNode): void {
-    if (this.objects.has(node.id) || this.loadingImages.has(node.id)) return
-    this.loadingImages.add(node.id)
+    if (this.loadingImages.has(node.id)) return
 
+    const existing = this.objects.get(node.id)
+    if (existing) {
+      // Misma foto: no hay nada que cargar. Foto nueva (reemplazo): se saca la
+      // anterior y se carga la nueva en su lugar.
+      if (this.imageSources.get(node.id) === node.src) return
+      this.objects.delete(node.id)
+      this.imageSources.delete(node.id)
+      this.filterSignatures.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    this.loadingImages.add(node.id)
     FabricImage.fromURL(node.src, { crossOrigin: 'anonymous' })
       .then((image) => {
         this.loadingImages.delete(node.id)
         if (this.disposed) return
         const current = this.page?.nodes.find((n) => n.id === node.id)
         if (!current || current.type !== 'image') return
+        // La foto cambió mientras cargaba: se descarta esta y se pide la nueva.
+        if (current.src !== node.src) {
+          this.ensureImage(current)
+          return
+        }
 
         this.applying = true
         try {
           this.ids.set(image, node.id)
           this.objects.set(node.id, image)
+          this.imageSources.set(node.id, node.src)
           this.applyImage(image, current)
           this.canvas.add(image)
           const page = this.page

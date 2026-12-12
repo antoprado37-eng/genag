@@ -60,6 +60,8 @@
 - Renombrar un proyecto desde su tarjeta en la portada, sin abrir el editor.
 - Animaciones de entrada en **Historia · 3 tips**, **Sorteo · Historia** y
   **Cita · Historia**, listas para exportar como video.
+- Cambiar la foto de una imagen sin perder su lugar ni tamaño (el recorte de la
+  foto anterior se descarta).
 
 ### Corregido
 

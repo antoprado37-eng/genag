@@ -200,6 +200,8 @@ export type NodePatch = {
   strokeWidth?: number
   radius?: number
   src?: string
+  naturalWidth?: number
+  naturalHeight?: number
   shadow?: z.infer<typeof textShadowSchema> | null
   filters?: z.infer<typeof imageFiltersSchema>
   crop?: z.infer<typeof imageCropSchema>
@@ -226,7 +228,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
-    'filters', 'crop', 'flipX', 'flipY', 'radius', 'shadow',
+    'filters', 'crop', 'flipX', 'flipY', 'radius', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
   ],
 }
 

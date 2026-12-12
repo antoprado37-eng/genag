@@ -56,6 +56,8 @@ describe('documento', () => {
     expect(allowedPatchKeys('image')).toContain('radius')
     expect(allowedPatchKeys('image')).toContain('filters')
     expect(allowedPatchKeys('image')).toContain('crop')
+    expect(allowedPatchKeys('image')).toContain('src')
+    expect(allowedPatchKeys('image')).toContain('naturalWidth')
     expect(allowedPatchKeys('rect')).toContain('radius')
     expect(allowedPatchKeys('rect')).toContain('shadow')
   })
