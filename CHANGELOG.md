@@ -52,6 +52,8 @@
 - Respaldo de diseños como archivo `.estudio.json`: se guarda desde el editor o
   desde cada proyecto y se vuelve a importar desde Proyectos.
 - Exportar a **PDF de una página** para imprimir flyers y menús.
+- Subir/bajar una capa desde Propiedades y con Ctrl+] / Ctrl+[ (con Shift, al
+  frente o al fondo).
 
 ### Corregido
 

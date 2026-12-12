@@ -99,6 +99,16 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         store.duplicateSelection()
         return
       }
+      if (mod && (key === ']' || key === '}')) {
+        event.preventDefault()
+        store.moveSelection(event.shiftKey ? 'front' : 'forward')
+        return
+      }
+      if (mod && (key === '[' || key === '{')) {
+        event.preventDefault()
+        store.moveSelection(event.shiftKey ? 'back' : 'backward')
+        return
+      }
       if (mod && key === 'c') {
         // No pisamos el copiado de texto cuando hay algo seleccionado en un input.
         store.copySelection()

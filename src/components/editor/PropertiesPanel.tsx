@@ -9,7 +9,9 @@ import {
   AlignRight,
   AlignStartHorizontal,
   AlignStartVertical,
+  ArrowDown,
   ArrowDownToLine,
+  ArrowUp,
   ArrowUpToLine,
   Bold,
   Copy,
@@ -169,6 +171,12 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </IconButton>
         <IconButton label="Enviar al fondo" onClick={() => moveSelection('back')}>
           <ArrowDownToLine size={15} />
+        </IconButton>
+        <IconButton label="Subir una capa (Ctrl+])" onClick={() => moveSelection('forward')}>
+          <ArrowUp size={15} />
+        </IconButton>
+        <IconButton label="Bajar una capa (Ctrl+[)" onClick={() => moveSelection('backward')}>
+          <ArrowDown size={15} />
         </IconButton>
         <IconButton label="Copiar estilo" onClick={copyStyle}>
           <Paintbrush size={15} />
