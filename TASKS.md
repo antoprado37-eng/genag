@@ -68,6 +68,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Reordenar páginas desde la barra inferior.
 - [x] Filtros rápidos de imagen (Vivo, Suave, Apagado, Retro, B/N).
 - [x] Guardar en la librería la imagen puesta en el diseño.
+- [x] Subrayado y tachado de texto.
 
 ## Pendiente — producto
 

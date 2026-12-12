@@ -76,6 +76,7 @@
 - Reordenar páginas con los botones ← → de la barra inferior.
 - Filtros rápidos de foto: Vivo, Suave, Apagado, Retro (sepia) y Blanco y negro.
 - Guardar en Mis imágenes la foto que está puesta en el diseño, con un nombre.
+- Subrayado y tachado de texto con un clic, junto a negrita y cursiva.
 
 ### Corregido
 

@@ -23,7 +23,9 @@ import {
   Lock,
   PaintBucket,
   Paintbrush,
+  Strikethrough,
   Trash2,
+  Underline,
 } from 'lucide-react'
 import { createId, FONTS } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
@@ -344,6 +346,20 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
           onClick={() => patch({ fontStyle: node.fontStyle === 'italic' ? 'normal' : 'italic' })}
         >
           <Italic size={15} />
+        </IconButton>
+        <IconButton
+          label="Subrayado"
+          active={node.underline === true}
+          onClick={() => patch({ underline: node.underline !== true })}
+        >
+          <Underline size={15} />
+        </IconButton>
+        <IconButton
+          label="Tachado"
+          active={node.linethrough === true}
+          onClick={() => patch({ linethrough: node.linethrough !== true })}
+        >
+          <Strikethrough size={15} />
         </IconButton>
         <div className="mx-1 w-px bg-line" />
         <IconButton

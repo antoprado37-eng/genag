@@ -878,6 +878,8 @@ export class CanvasEngine {
         fontStyle: node.fontStyle,
         textAlign: node.textAlign,
         lineHeight: node.lineHeight,
+        underline: node.underline === true,
+        linethrough: node.linethrough === true,
         // Fabric mide el espaciado en milésimas del tamaño de fuente.
         charSpacing: ((node.letterSpacing ?? 0) / node.fontSize) * 1000,
         textBackgroundColor: node.textBackground ?? '',

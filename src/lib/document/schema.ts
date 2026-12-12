@@ -56,6 +56,8 @@ const textStyle = {
   lineHeight: z.number().min(0.5).max(4),
   /** Espaciado entre letras en píxeles de la página. */
   letterSpacing: z.number().min(-200).max(400).optional(),
+  underline: z.boolean().optional(),
+  linethrough: z.boolean().optional(),
   /** Color detrás de las letras (resaltado). null = sin fondo. */
   textBackground: colorSchema.nullable().optional(),
   fill: colorSchema,
@@ -195,6 +197,8 @@ export type NodePatch = {
   textAlign?: 'left' | 'center' | 'right' | 'justify'
   lineHeight?: number
   letterSpacing?: number
+  underline?: boolean
+  linethrough?: boolean
   textBackground?: string | null
   fill?: string
   stroke?: string
@@ -217,7 +221,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',

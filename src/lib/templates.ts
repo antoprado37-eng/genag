@@ -46,6 +46,8 @@ type TextInput = {
   textAlign?: 'left' | 'center' | 'right'
   lineHeight?: number
   letterSpacing?: number
+  underline?: boolean
+  linethrough?: boolean
   fill?: string
   opacity?: number
   rotation?: number
