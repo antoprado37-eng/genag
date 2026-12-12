@@ -87,6 +87,8 @@
   imágenes) desde Propiedades.
 - Tres plantillas gamer nuevas: **Clan · Reclutamiento**, **VS · Duelo** y
   **Logro · Nivel**. Ahora hay 25 plantillas.
+- Más gamer: **Torneo · Inscripciones** (flyer A4), **Estreno · Video nuevo**
+  (historia) y **Rank · Top jugadores**. Ahora hay 28 plantillas.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
