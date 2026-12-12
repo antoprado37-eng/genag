@@ -388,7 +388,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
         <div className="scroll-thin flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
-            <h1 className="text-2xl font-semibold tracking-tight text-white md:text-3xl">
+            <h1 className="text-2xl font-serif font-semibold tracking-tight text-white md:text-3xl">
               {heading}
             </h1>
             <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
@@ -654,7 +654,7 @@ function SectionHeading({
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-white">{title}</h2>
+        <h2 className="text-lg font-serif font-semibold text-white">{title}</h2>
         <p className="text-xs text-slate-500">{hint}</p>
       </div>
       {action}

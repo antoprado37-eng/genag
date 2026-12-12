@@ -291,8 +291,8 @@ export class CanvasEngine {
       backgroundColor: '#ffffff',
       selection: true,
     })
-    this.canvas.selectionColor = 'rgba(124, 92, 255, 0.10)'
-    this.canvas.selectionBorderColor = '#7c5cff'
+    this.canvas.selectionColor = 'rgba(168, 85, 247, 0.10)'
+    this.canvas.selectionBorderColor = '#a855f7'
     this.canvas.selectionLineWidth = 1
     this.canvas.upperCanvasEl.addEventListener('wheel', this.handleWheel, { passive: false })
 
@@ -1096,9 +1096,9 @@ export class CanvasEngine {
       cornerSize: 12,
       touchCornerSize: 32,
       transparentCorners: false,
-      cornerColor: '#7c5cff',
+      cornerColor: '#a855f7',
       cornerStrokeColor: '#ffffff',
-      borderColor: '#7c5cff',
+      borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
     group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
@@ -1226,9 +1226,9 @@ export class CanvasEngine {
       cornerSize: 12,
       touchCornerSize: 32,
       transparentCorners: false,
-      cornerColor: '#7c5cff',
+      cornerColor: '#a855f7',
       cornerStrokeColor: '#ffffff',
-      borderColor: '#7c5cff',
+      borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
     group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
@@ -1346,9 +1346,9 @@ export class CanvasEngine {
       cornerSize: 12,
       touchCornerSize: 32,
       transparentCorners: false,
-      cornerColor: '#7c5cff',
+      cornerColor: '#a855f7',
       cornerStrokeColor: '#ffffff',
-      borderColor: '#7c5cff',
+      borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
     group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
@@ -1492,9 +1492,9 @@ export class CanvasEngine {
       cornerSize: 12,
       touchCornerSize: 32,
       transparentCorners: false,
-      cornerColor: '#7c5cff',
+      cornerColor: '#a855f7',
       cornerStrokeColor: '#ffffff',
-      borderColor: '#7c5cff',
+      borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
     // Solo esquinas: escalar desde los lados deforma las imágenes y confunde.

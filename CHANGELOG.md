@@ -126,6 +126,8 @@
   de las esquinas redondeadas.
 - Adornos **SVG**: se suben como cualquier imagen y quedan como vector.
 - **Todas las páginas en ZIP**: un solo archivo con una imagen PNG por página.
+- **Rebranding GENAG**: tema ciruela/violeta/fucsia del logo, serif elegante
+  en títulos de la portada, resplandor de fondo y logo también en el editor.
 
 ### Corregido
 
