@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   FolderOpen,
@@ -13,23 +13,33 @@ import {
 } from 'lucide-react'
 import type { DesignDocument } from '../lib/document/schema'
 import { DEFAULT_PRESET, PRESETS, fitInBox, type Preset } from '../lib/formats'
+import { previewOf, type Preview } from '../lib/preview'
 import {
   deleteProject,
   listProjects,
   loadProject,
   type ProjectSummary,
 } from '../lib/storage/local'
+import {
+  TEMPLATES,
+  TEMPLATE_CATEGORIES,
+  templatesByCategory,
+  type Template,
+  type TemplateCategory,
+} from '../lib/templates'
 
 type Props = {
   onPick: (preset: Preset) => void
   onOpenProject: (doc: DesignDocument) => void
 }
 
-const RAIL = [
-  { label: 'Inicio', icon: HomeIcon, active: true },
-  { label: 'Plantillas', icon: LayoutTemplate, active: false },
-  { label: 'Proyectos', icon: FolderOpen, active: false },
-  { label: 'IA', icon: Sparkles, active: false },
+type View = 'inicio' | 'plantillas' | 'proyectos'
+
+const RAIL: Array<{ id: View | 'ia'; label: string; icon: typeof HomeIcon }> = [
+  { id: 'inicio', label: 'Inicio', icon: HomeIcon },
+  { id: 'plantillas', label: 'Plantillas', icon: LayoutTemplate },
+  { id: 'proyectos', label: 'Proyectos', icon: FolderOpen },
+  { id: 'ia', label: 'IA', icon: Sparkles },
 ]
 
 const GROUPS = ['Redes', 'Impresión', 'Video'] as const
@@ -37,11 +47,29 @@ const GROUPS = ['Redes', 'Impresión', 'Video'] as const
 const dateFormat = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short' })
 
 export default function Home({ onPick, onOpenProject }: Props) {
+  const [view, setView] = useState<View>('inicio')
   const [group, setGroup] = useState<(typeof GROUPS)[number]>('Redes')
+  const [category, setCategory] = useState<TemplateCategory | 'Todas'>('Todas')
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const visible = PRESETS.filter((p) => p.group === group)
+
+  // Las miniaturas se arman una sola vez por visita, sin cargar el editor.
+  const templatePreviews = useMemo(() => {
+    const result: Record<string, Preview> = {}
+    for (const template of TEMPLATES) result[template.id] = previewOf(template.build())
+    return result
+  }, [])
+
+  const visiblePresets = PRESETS.filter((preset) => preset.group === group)
+  const visibleTemplates = templatesByCategory(category)
+
+  function refreshProjects() {
+    listProjects()
+      .then((list) => setProjects(list))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }
 
   useEffect(() => {
     let alive = true
@@ -76,39 +104,73 @@ export default function Home({ onPick, onOpenProject }: Props) {
     try {
       await deleteProject(project.id)
     } catch {
-      // Si falla, la lista se vuelve a cargar desde el dispositivo.
-      const list = await listProjects().catch(() => [])
-      setProjects(list)
+      refreshProjects()
     }
   }
+
+  function openTemplate(template: Template) {
+    onOpenProject(template.build())
+  }
+
+  const heading =
+    view === 'plantillas'
+      ? 'Empezá con una plantilla'
+      : view === 'proyectos'
+        ? 'Tus proyectos'
+        : '¿Qué vas a crear hoy?'
+
+  const subtitle =
+    view === 'plantillas'
+      ? 'Elegí un diseño, cambiale el texto y ya tenés tu pieza lista.'
+      : view === 'proyectos'
+        ? 'Todo se guarda en este dispositivo, sin cuentas ni nube.'
+        : 'Flyers, menús, invitaciones y publicaciones. Todo desde el celular.'
 
   return (
     <div className="flex h-full">
       <aside className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
         <div className="mb-2 h-9 w-9 rounded-xl bg-gradient-to-br from-accent to-accent-2" />
-        {RAIL.map(({ label, icon: Icon, active }) => (
-          <button
-            key={label}
-            type="button"
-            className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] transition ${
-              active
-                ? 'bg-surface-2 text-white'
-                : 'text-slate-500 hover:bg-surface-2/60 hover:text-slate-300'
-            }`}
-          >
-            <Icon size={19} strokeWidth={1.8} />
-            {label}
-          </button>
-        ))}
+        {RAIL.map(({ id, label, icon: Icon }) => {
+          const active = id === view
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                if (id !== 'ia') setView(id)
+              }}
+              title={id === 'ia' ? 'Próximamente' : label}
+              className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] transition ${
+                active
+                  ? 'bg-surface-2 text-white'
+                  : 'text-slate-500 hover:bg-surface-2/60 hover:text-slate-300'
+              }`}
+            >
+              <Icon size={19} strokeWidth={1.8} />
+              {label}
+            </button>
+          )
+        })}
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
           <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-accent to-accent-2 md:hidden" />
           <nav className="hidden items-center gap-1 md:flex">
-            <span className="rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-white">Inicio</span>
-            <span className="rounded-lg px-3 py-1.5 text-sm text-slate-400">Plantillas</span>
-            <span className="rounded-lg px-3 py-1.5 text-sm text-slate-400">Proyectos</span>
+            {(['inicio', 'plantillas', 'proyectos'] as View[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setView(item)}
+                className={`rounded-lg px-3 py-1.5 text-sm capitalize transition ${
+                  view === item
+                    ? 'bg-surface-2 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -133,94 +195,183 @@ export default function Home({ onPick, onOpenProject }: Props) {
         <div className="scroll-thin flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
             <h1 className="text-2xl font-semibold tracking-tight text-white md:text-3xl">
-              ¿Qué vas a crear hoy?
+              {heading}
             </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Flyers, menús, invitaciones y publicaciones. Todo desde el celular.
-            </p>
+            <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
 
-            <div className="mt-6 flex flex-wrap gap-1.5">
-              {GROUPS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGroup(g)}
-                  className={`rounded-full px-3.5 py-1.5 text-sm transition ${
-                    g === group
-                      ? 'bg-white text-slate-900'
-                      : 'bg-surface-2 text-slate-300 hover:bg-surface-2/70'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
+            {view === 'inicio' && (
+              <>
+                <div className="mt-6 flex flex-wrap gap-1.5">
+                  {GROUPS.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setGroup(g)}
+                      className={`rounded-full px-3.5 py-1.5 text-sm transition ${
+                        g === group
+                          ? 'bg-white text-slate-900'
+                          : 'bg-surface-2 text-slate-300 hover:bg-surface-2/70'
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {visible.map((preset) => (
-                <PresetCard key={preset.id} preset={preset} onPick={onPick} />
-              ))}
-            </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {visiblePresets.map((preset) => (
+                    <PresetCard key={preset.id} preset={preset} onPick={onPick} />
+                  ))}
+                </div>
 
-            <section className="mt-10">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-white">Tus proyectos</h2>
-                  <p className="text-xs text-slate-500">
-                    {loading
+                <section className="mt-10">
+                  <SectionHeading
+                    title="Plantillas para arrancar"
+                    hint="Diseños listos para cambiar el texto y descargar."
+                    action={
+                      <button
+                        type="button"
+                        onClick={() => setView('plantillas')}
+                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
+                      >
+                        Ver todas <ArrowRight size={13} />
+                      </button>
+                    }
+                  />
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {TEMPLATES.slice(0, 4).map((template) => (
+                      <TemplateCard
+                        key={template.id}
+                        template={template}
+                        preview={templatePreviews[template.id]!}
+                        onOpen={() => openTemplate(template)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {view === 'plantillas' && (
+              <>
+                <div className="mt-6 flex flex-wrap gap-1.5">
+                  {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setCategory(item)}
+                      className={`rounded-full px-3.5 py-1.5 text-sm transition ${
+                        item === category
+                          ? 'bg-white text-slate-900'
+                          : 'bg-surface-2 text-slate-300 hover:bg-surface-2/70'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                  {visibleTemplates.map((template) => (
+                    <TemplateCard
+                      key={template.id}
+                      template={template}
+                      preview={templatePreviews[template.id]!}
+                      onOpen={() => openTemplate(template)}
+                      large
+                    />
+                  ))}
+                </div>
+
+                {visibleTemplates.length === 0 && (
+                  <p className="mt-8 text-sm text-slate-500">
+                    Todavía no hay plantillas en esta categoría.
+                  </p>
+                )}
+              </>
+            )}
+
+            {(view === 'inicio' || view === 'proyectos') && (
+              <section className={view === 'proyectos' ? 'mt-6' : 'mt-12'}>
+                <SectionHeading
+                  title="Tus proyectos"
+                  hint={
+                    loading
                       ? 'Buscando en este dispositivo…'
                       : projects.length === 0
                         ? 'Todavía no hay nada guardado.'
-                        : `${projects.length} ${projects.length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`}
-                  </p>
+                        : `${projects.length} ${projects.length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`
+                  }
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => onPick(DEFAULT_PRESET)}
+                      className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent/90"
+                    >
+                      <Plus size={16} /> Nuevo diseño
+                    </button>
+                  }
+                />
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => onPick(DEFAULT_PRESET)}
+                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-slate-500 transition hover:border-accent/60 hover:text-slate-300"
+                  >
+                    <Plus size={22} />
+                    <span className="text-sm">Crear diseño en blanco</span>
+                    <span className="text-[11px] text-slate-600">1080 × 1080</span>
+                  </button>
+
+                  {projects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      busy={busyId === project.id}
+                      onOpen={() => void openProject(project)}
+                      onDelete={() => void removeProject(project)}
+                    />
+                  ))}
+
+                  {loading && (
+                    <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-slate-600">
+                      <Loader2 size={20} className="animate-spin" />
+                    </div>
+                  )}
+
+                  {!loading && projects.length === 0 && (
+                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-slate-600">
+                      <FolderOpen size={22} />
+                      Tus diseños se guardan acá y podés abrirlos cuando quieras.
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onPick(DEFAULT_PRESET)}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent/90"
-                >
-                  <Plus size={16} /> Nuevo diseño
-                </button>
-              </div>
-
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <button
-                  type="button"
-                  onClick={() => onPick(DEFAULT_PRESET)}
-                  className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-slate-500 transition hover:border-accent/60 hover:text-slate-300"
-                >
-                  <Plus size={22} />
-                  <span className="text-sm">Crear diseño en blanco</span>
-                  <span className="text-[11px] text-slate-600">1080 × 1080</span>
-                </button>
-
-                {projects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    busy={busyId === project.id}
-                    onOpen={() => void openProject(project)}
-                    onDelete={() => void removeProject(project)}
-                  />
-                ))}
-
-                {loading && (
-                  <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-slate-600">
-                    <Loader2 size={20} className="animate-spin" />
-                  </div>
-                )}
-
-                {!loading && projects.length === 0 && (
-                  <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-slate-600">
-                    <FolderOpen size={22} />
-                    Tus diseños se guardan acá y podés abrirlos cuando quieras.
-                  </div>
-                )}
-              </div>
-            </section>
+              </section>
+            )}
           </div>
         </div>
       </main>
+    </div>
+  )
+}
+
+function SectionHeading({
+  title,
+  hint,
+  action,
+}: {
+  title: string
+  hint: string
+  action: ReactNode
+}) {
+  return (
+    <div className="flex items-end justify-between gap-4">
+      <div>
+        <h2 className="text-lg font-semibold text-white">{title}</h2>
+        <p className="text-xs text-slate-500">{hint}</p>
+      </div>
+      {action}
     </div>
   )
 }
@@ -240,7 +391,7 @@ function ProjectCard({
     <div className="group relative overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/60">
       <button type="button" onClick={onOpen} className="flex w-full flex-col text-left">
         <div className="relative flex h-32 items-center justify-center overflow-hidden bg-surface-2 p-2">
-          <ProjectThumb project={project} />
+          <PreviewThumb preview={project.preview} maxWidth={168} maxHeight={104} />
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/40">
               <Loader2 size={18} className="animate-spin text-white" />
@@ -270,20 +421,61 @@ function ProjectCard({
   )
 }
 
-function ProjectThumb({ project }: { project: ProjectSummary }) {
-  const maxWidth = 168
-  const maxHeight = 104
-  const scale = Math.min(maxWidth / project.width, maxHeight / project.height)
-  const width = Math.max(12, project.width * scale)
-  const height = Math.max(12, project.height * scale)
+function TemplateCard({
+  template,
+  preview,
+  onOpen,
+  large = false,
+}: {
+  template: Template
+  preview: Preview
+  onOpen: () => void
+  large?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent/60 hover:bg-surface-2/40"
+    >
+      <div
+        className={`relative flex items-center justify-center overflow-hidden bg-surface-2 ${
+          large ? 'h-52' : 'h-40'
+        }`}
+      >
+        <PreviewThumb preview={preview} maxWidth={large ? 200 : 150} maxHeight={large ? 180 : 136} />
+        <span className="absolute bottom-2 right-2 flex h-7 items-center gap-1 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-slate-900 opacity-0 transition group-hover:opacity-100">
+          Usar <ArrowRight size={12} />
+        </span>
+      </div>
+      <div className="min-w-0 px-3 py-2">
+        <div className="truncate text-sm font-medium text-slate-200">{template.name}</div>
+        <div className="truncate text-[11px] text-slate-500">{template.category}</div>
+      </div>
+    </button>
+  )
+}
+
+function PreviewThumb({
+  preview,
+  maxWidth,
+  maxHeight,
+}: {
+  preview: Preview
+  maxWidth: number
+  maxHeight: number
+}) {
+  const scale = Math.min(maxWidth / preview.width, maxHeight / preview.height)
+  const width = Math.max(12, preview.width * scale)
+  const height = Math.max(12, preview.height * scale)
 
   return (
     <div
       className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
-      style={{ width, height, background: project.preview.background }}
+      style={{ width, height, background: preview.background }}
       aria-hidden
     >
-      {project.preview.nodes.map((node, index) => {
+      {preview.nodes.map((node, index) => {
         const style = {
           left: node.x * scale,
           top: node.y * scale,
@@ -305,7 +497,7 @@ function ProjectThumb({ project }: { project: ProjectSummary }) {
                 : undefined,
           color: node.fill,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
-          lineHeight: 1.1,
+          lineHeight: 1.05,
         }
         return (
           <div

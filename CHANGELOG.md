@@ -11,6 +11,10 @@
   elijas y se puede borrar. El nombre se edita dentro del editor con un clic.
 - Selección múltiple: Shift + clic para elegir varios elementos, moverlos juntos y
   alinearlos a la página. También se pueden alinear elementos sueltos.
+- Portada con **Inicio**, **Plantillas** y **Proyectos**: 8 plantillas editables
+  (Genag, oferta flash, menú del día, invitación, recital, historia, tarjeta y reel),
+  filtros por categoría y miniatura real de cada diseño. Se abren con un clic y se
+  personalizan como cualquier proyecto.
 
 ### Corregido
 
