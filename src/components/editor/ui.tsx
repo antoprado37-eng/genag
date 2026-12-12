@@ -114,7 +114,7 @@ export function ColorField({
           aria-label={label}
         />
         <div className="flex flex-wrap gap-1">
-          {['#111827', '#ffffff', '#7c5cff', '#22d3ee', '#f43f5e', '#f59e0b', '#10b981'].map(
+          {['#111827', '#ffffff', '#0b0b0d', '#c6ff00', '#7c5cff', '#22d3ee', '#f43f5e', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'].map(
             (color) => (
               <button
                 key={color}
