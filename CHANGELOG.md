@@ -92,6 +92,7 @@
   listas para cambiar. Ahora hay 22 plantillas.
 - Marcos con forma para fotos: círculo, estrella, corazón y triángulo, además
   de las esquinas redondeadas.
+- Adornos **SVG**: se suben como cualquier imagen y quedan como vector.
 
 ### Corregido
 

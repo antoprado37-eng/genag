@@ -16,6 +16,32 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
+/** Tamaño de un SVG desde su viewBox o sus atributos width/height. */
+export function parseSvgSize(svgText: string): { width: number; height: number } {
+  const attr = (name: string): number | null => {
+    const match = svgText.match(new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i'))
+    if (!match) return null
+    const value = Number.parseFloat(match[1]!)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
+
+  const width = attr('width')
+  const height = attr('height')
+  if (width && height) return { width: Math.round(width), height: Math.round(height) }
+
+  const viewBox = svgText.match(/viewBox\s*=\s*["']([^"']+)["']/i)
+  if (viewBox) {
+    const parts = viewBox[1]!.trim().split(/[\s,]+/).map(Number)
+    const viewWidth = parts[2]
+    const viewHeight = parts[3]
+    if (viewWidth && viewHeight && viewWidth > 0 && viewHeight > 0) {
+      return { width: Math.round(viewWidth), height: Math.round(viewHeight) }
+    }
+  }
+
+  return { width: 512, height: 512 }
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -36,6 +62,22 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   }
   if (file.size > MAX_FILE_BYTES) {
     throw new Error('La imagen pesa más de 20 MB')
+  }
+
+  // Los SVG quedan como vector: se guardan tal cual y se escalan al dibujarlos.
+  if (file.type.includes('svg')) {
+    let text = await file.text()
+    const { width, height } = parseSvgSize(text)
+    // Sin width/height algunos navegadores le dan tamaño 0 al dibujarlo: se
+    // inyectan los del viewBox para que tenga tamaño intrínseco.
+    if (!/width\s*=/i.test(text)) {
+      text = text.replace(/<svg([^>]*)>/i, `<svg$1 width="${width}" height="${height}">`)
+    }
+    return {
+      src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`,
+      width,
+      height,
+    }
   }
 
   const dataUrl = await readAsDataUrl(file)

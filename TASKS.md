@@ -75,6 +75,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).
+- [x] Adornos SVG subibles como imágenes.
 - [x] Importar plantillas desde archivo JSON.
 - [x] Importar plantillas desde ZIP (varios diseños a la vez).
 

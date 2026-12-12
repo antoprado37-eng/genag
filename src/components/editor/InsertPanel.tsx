@@ -337,7 +337,7 @@ function UploadOptions() {
       >
         <ImagePlus size={26} />
         <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
-        <span className="text-[10px] text-slate-600">JPG, PNG o WebP · hasta 20 MB</span>
+        <span className="text-[10px] text-slate-600">JPG, PNG, WebP o SVG · hasta 20 MB</span>
       </button>
       <input
         ref={inputRef}
