@@ -9,6 +9,7 @@ import {
   Polygon,
   Rect,
   Shadow,
+  Text as FabricText,
   Textbox,
   filters,
   util,
@@ -877,6 +878,11 @@ export class CanvasEngine {
       return
     }
 
+    if (node.type === 'text' && node.textCurve) {
+      this.upsertCurvedText(node)
+      return
+    }
+
     if (node.type === 'svg') {
       this.ensureSvg(node)
       const object = this.objects.get(node.id)
@@ -913,6 +919,126 @@ export class CanvasEngine {
    * hijos de un Group ya creado de forma confiable. Si el grupo estaba
    * seleccionado, la selección se restaura sobre el objeto nuevo.
    */
+  /** Texto curvo: letras sobre un arco, agrupadas como un solo objeto. */
+  private upsertCurvedText(node: Extract<SceneNode, { type: 'text' }>): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const group = this.buildCurvedText(node)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    this.applyCurvedGroup(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
+  private buildCurvedText(node: Extract<SceneNode, { type: 'text' }>): Group {
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const radius = Math.max(10, (node.textCurve?.radius ?? 200) * s)
+    const fontSize = node.fontSize * s
+    const spacing = (node.letterSpacing ?? 0) * s
+
+    const measureCtx = document.createElement('canvas').getContext('2d')
+    if (measureCtx) {
+      measureCtx.font = `${node.fontStyle} ${node.fontWeight} ${fontSize}px ${node.fontFamily}`
+    }
+    const chars = [...node.text]
+    const advances = chars.map((char) =>
+      char === ' ' ? fontSize * 0.3 + spacing : (measureCtx?.measureText(char).width ?? fontSize * 0.6) + spacing,
+    )
+    const totalAngle = advances.reduce((sum, advance) => sum + advance / radius, 0)
+    const rotationRad = (node.rotation * Math.PI) / 180
+    let cursor = -Math.PI / 2 + rotationRad - totalAngle / 2
+
+    const kids: FabricObject[] = []
+    chars.forEach((char, index) => {
+      const advance = advances[index]!
+      const mid = cursor + advance / radius / 2
+      cursor += advance / radius
+      if (char === ' ') return
+      const x = centerX + Math.cos(mid) * radius
+      const y = centerY + Math.sin(mid) * radius
+      const letter = new FabricText(char, {
+        fontSize,
+        fontFamily: node.fontFamily,
+        fontWeight: node.fontWeight,
+        fontStyle: node.fontStyle,
+        fill: fillOf(node),
+        stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
+        strokeWidth: (node.strokeWidth ?? 0) * s,
+        paintFirst: 'stroke',
+        shadow: makeShadow(node.shadow, s),
+        textDecorationColor: node.textDecorationColor ?? undefined,
+        underline: node.underline === true,
+        linethrough: node.linethrough === true,
+        overline: node.overline === true,
+        originX: 'center',
+        originY: 'center',
+        left: x - centerX,
+        top: y - centerY,
+        angle: (mid * 180) / Math.PI + 90,
+        opacity: node.opacity,
+      })
+      kids.push(letter)
+    })
+
+    return new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
+  }
+
+  private applyCurvedGroup(group: Group, node: Extract<SceneNode, { type: 'text' }>): void {
+    const s = this.scale
+    const state =
+      this.motionTime === null
+        ? REST_MOTION
+        : motionAt(node.animation ?? undefined, this.motionTime)
+    group.set({
+      originX: 'center',
+      originY: 'center',
+      left: (node.x + node.width / 2 + state.dx * node.width) * s,
+      top: (node.y + node.height / 2 + state.dy * node.height) * s,
+      scaleX: state.scale,
+      scaleY: state.scale,
+      flipX: node.flipX === true,
+      flipY: node.flipY === true,
+      angle: state.angle,
+      opacity: state.opacity,
+      visible: node.visible,
+      selectable: !node.locked,
+      evented: true,
+      cornerSize: 12,
+      touchCornerSize: 32,
+      transparentCorners: false,
+      cornerColor: '#7c5cff',
+      cornerStrokeColor: '#ffffff',
+      borderColor: '#7c5cff',
+      borderScaleFactor: 1.5,
+    })
+    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+    group.setCoords()
+  }
+
   private upsertGroup(node: GroupNode): void {
     const existing = this.objects.get(node.id)
     const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
@@ -1613,6 +1739,20 @@ export class CanvasEngine {
     // `calcTransformMatrix` incluye la transformación del grupo (selección
     // múltiple). Se descompone para obtener centro, escala y rotación reales.
     const matrix = util.qrDecompose(object.calcTransformMatrix())
+
+    // El texto curvo se ubica por su centro: la caja del arco no es la caja
+    // del nodo, así que ancho/alto se conservan tal cual.
+    if (node.type === 'text' && node.textCurve) {
+      return {
+        x: round(matrix.translateX / s - node.width / 2),
+        y: round(matrix.translateY / s - node.height / 2),
+        width: node.width,
+        height: node.height,
+        rotation: round(matrix.angle),
+        opacity: node.opacity,
+      }
+    }
+
     const width = Math.abs((object.width * matrix.scaleX) / s)
     const height = Math.abs((object.height * matrix.scaleY) / s)
 
@@ -1622,7 +1762,7 @@ export class CanvasEngine {
       width: round(width),
       height: round(height),
       rotation: round(matrix.angle),
-      opacity: round(object.opacity),
+      opacity: node.type === 'group' ? node.opacity : round(object.opacity),
     }
 
     if (node.type === 'text' && object instanceof Textbox) {

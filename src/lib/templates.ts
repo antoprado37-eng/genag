@@ -69,6 +69,7 @@ type TextInput = {
   linethrough?: boolean
   overline?: boolean
   textDecorationColor?: string | null
+  textCurve?: TextNode['textCurve']
   fill?: string
   opacity?: number
   rotation?: number

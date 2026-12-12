@@ -522,6 +522,42 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         </IconButton>
       </div>
 
+      <ChipButton
+        active={node.textCurve !== null && node.textCurve !== undefined}
+        onClick={() =>
+          patch({
+            textCurve: node.textCurve
+              ? null
+              : { radius: Math.round(Math.min(node.width, node.height) / 2) },
+          })
+        }
+      >
+        Texto curvo
+      </ChipButton>
+      {node.textCurve && (
+        <>
+          <SliderField
+            label="Radio de la curva"
+            value={node.textCurve.radius}
+            min={60}
+            max={800}
+            step={5}
+            format={(value) => `${value} px`}
+            onChange={(radius) => patch({ textCurve: { radius } })}
+          />
+          <textarea
+            value={node.text}
+            onChange={(event) => patch({ text: event.target.value })}
+            rows={2}
+            aria-label="Texto curvo a editar"
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+          />
+          <p className="text-[10px] leading-relaxed text-slate-600">
+            El texto curvo se edita acá arriba; el doble clic no funciona sobre el arco.
+          </p>
+        </>
+      )}
+
       {(node.underline === true || node.linethrough === true || node.overline === true) && (
         <div className="space-y-2">
           <ColorField

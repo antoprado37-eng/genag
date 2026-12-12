@@ -72,6 +72,8 @@ const textStyle = {
   linethrough: z.boolean().optional(),
   overline: z.boolean().optional(),
   textDecorationColor: colorSchema.nullable().optional(),
+  /** Texto sobre un arco: radio en píxeles de la página. null = recto. */
+  textCurve: z.object({ radius: z.number().min(40).max(2000) }).nullable().optional(),
   /** Color detrás de las letras (resaltado). null = sin fondo. */
   textBackground: colorSchema.nullable().optional(),
   /** Degradado de relleno. Si está, reemplaza al color sólido. */
@@ -301,6 +303,7 @@ export type NodePatch = {
   linethrough?: boolean
   overline?: boolean
   textDecorationColor?: string | null
+  textCurve?: { radius: number } | null
   textBackground?: string | null
   fillGradient?: GradientFill | null
   fill?: string
@@ -326,7 +329,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'fillGradient', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
