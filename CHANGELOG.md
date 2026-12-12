@@ -89,6 +89,8 @@
   **Logro · Nivel**. Ahora hay 25 plantillas.
 - Más gamer: **Torneo · Inscripciones** (flyer A4), **Estreno · Video nuevo**
   (historia) y **Rank · Top jugadores**. Ahora hay 28 plantillas.
+- Gamer animadas: **Victoria · Partido ganado**, **En vivo · Transmisión** y
+  **Nuevo mapa · Lanzamiento**, listas para video. Ahora hay 31 plantillas.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).

@@ -40,7 +40,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar PNG con fondo transparente (para logos y stickers).
 - [x] Varios diseños: portada con miniaturas, abrir, renombrar y borrar.
 - [x] Selección múltiple: Shift + clic, mover y alinear varios elementos.
-- [x] Galería de plantillas: 28 diseños editables, categorías y miniaturas reales.
+- [x] Galería de plantillas: 31 diseños editables, categorías y miniaturas reales.
 - [x] Fondos con degradado, texto con contorno/sombra y ajustes de imagen.
 - [x] Guías magnéticas, zonas seguras, copiar/pegar, formas y stickers.
 - [x] QR local, resaltado de texto y alineación contra la selección.
@@ -77,6 +77,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Voltear cualquier elemento en horizontal/vertical.
 - [x] Plantillas gamer: reclutamiento, VS y logro de nivel.
 - [x] Más plantillas gamer: torneo A4, estreno y top jugadores.
+- [x] Plantillas gamer animadas: victoria, en vivo y nuevo mapa.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).
