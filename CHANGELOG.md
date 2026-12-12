@@ -42,6 +42,8 @@
   y **Reel · Cierre**.
 - Tres plantillas nuevas: **Promo 2×1**, **Turnos · Belleza** y **Menú QR**.
   Ahora hay 19 plantillas.
+- Copiar y aplicar el estilo de un elemento a otro (fuente, colores, sombras,
+  ajustes de imagen), sin tocar posición ni tamaño.
 
 ### Corregido
 

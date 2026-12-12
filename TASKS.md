@@ -45,6 +45,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Guías magnéticas, zonas seguras, copiar/pegar, formas y stickers.
 - [x] QR local, resaltado de texto y alineación contra la selección.
 - [x] Animaciones por elemento y exportación a video MP4/WebM.
+- [x] Copiar/aplicar estilo entre elementos.
 
 ## Pendiente — producto
 

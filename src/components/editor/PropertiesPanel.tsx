@@ -17,6 +17,8 @@ import {
   FlipVertical2,
   Italic,
   Lock,
+  PaintBucket,
+  Paintbrush,
   Trash2,
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
@@ -36,6 +38,9 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
   const moveSelection = useEditorStore((state) => state.moveSelection)
   const run = useEditorStore((state) => state.run)
   const selection = useEditorStore((state) => state.selection)
+  const copyStyle = useEditorStore((state) => state.copyStyle)
+  const applyStyle = useEditorStore((state) => state.applyStyle)
+  const styleClipboard = useEditorStore((state) => state.styleClipboard)
 
   if (!node || !page) {
     if (selection.length > 1) return <MultiPanel count={selection.length} onPreview={onPreview} />
@@ -163,6 +168,16 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </IconButton>
         <IconButton label="Enviar al fondo" onClick={() => moveSelection('back')}>
           <ArrowDownToLine size={15} />
+        </IconButton>
+        <IconButton label="Copiar estilo" onClick={copyStyle}>
+          <Paintbrush size={15} />
+        </IconButton>
+        <IconButton
+          label="Aplicar estilo copiado"
+          disabled={!styleClipboard}
+          onClick={applyStyle}
+        >
+          <PaintBucket size={15} />
         </IconButton>
         <IconButton label="Duplicar (Ctrl+D)" onClick={duplicateSelection}>
           <Copy size={15} />

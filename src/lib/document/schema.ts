@@ -227,6 +227,23 @@ export function sanitizePatch(node: SceneNode, patch: NodePatch): NodePatch {
   return result as NodePatch
 }
 
+/** Campos que no son "estilo": posición, tamaño, orden, animación, etc. */
+const NON_STYLE_KEYS = new Set<keyof NodePatch>([
+  'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+  'text', 'src',
+])
+
+/** Extrae solo la apariencia de un nodo, para copiarla a otro elemento. */
+export function stylePatchOf(node: SceneNode): NodePatch {
+  const result: Record<string, unknown> = {}
+  for (const key of allowedPatchKeys(node.type)) {
+    if (NON_STYLE_KEYS.has(key)) continue
+    const value = (node as unknown as Record<string, unknown>)[key]
+    if (value !== undefined) result[key] = value
+  }
+  return result as NodePatch
+}
+
 /** Valida un documento venido de disco o de red. Lanza si es inválido. */
 export function parseDocument(raw: unknown): DesignDocument {
   return documentSchema.parse(migrate(raw))

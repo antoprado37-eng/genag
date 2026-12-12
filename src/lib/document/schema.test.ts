@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDocument } from './factory'
-import { allowedPatchKeys, parseDocument, safeParseDocument } from './schema'
+import { allowedPatchKeys, parseDocument, safeParseDocument, stylePatchOf } from './schema'
 
 describe('documento', () => {
   it('acepta un documento creado por la fábrica', () => {
@@ -123,5 +123,34 @@ describe('documento', () => {
     for (const kind of ['text', 'rect', 'ellipse', 'image'] as const) {
       expect(allowedPatchKeys(kind)).toContain('animation')
     }
+  })
+
+  it('extrae solo el estilo, sin posición ni animación', () => {
+    const textPatch = stylePatchOf({
+      id: 't1', type: 'text', x: 10, y: 20, width: 300, height: 80, rotation: 15,
+      opacity: 0.5, locked: false, visible: true, text: 'Hola', fontSize: 64,
+      fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 700,
+      textAlign: 'center', lineHeight: 1.1, letterSpacing: 4, fill: '#111827',
+      stroke: '#c6ff00', strokeWidth: 3,
+      shadow: { color: '#000000', blur: 10, offsetX: 2, offsetY: 4 },
+      animation: { preset: 'pop', delay: 0.2, duration: 0.6 },
+    })
+    expect(textPatch).toMatchObject({ fontFamily: 'Georgia, serif', fontSize: 64, fill: '#111827' })
+    expect(textPatch).not.toHaveProperty('x')
+    expect(textPatch).not.toHaveProperty('width')
+    expect(textPatch).not.toHaveProperty('opacity')
+    expect(textPatch).not.toHaveProperty('animation')
+    expect(textPatch).not.toHaveProperty('text')
+
+    const imagePatch = stylePatchOf({
+      id: 'i1', type: 'image', x: 0, y: 0, width: 400, height: 200, rotation: 0,
+      opacity: 1, locked: false, visible: true,
+      src: 'data:image/png;base64,aaa', naturalWidth: 8, naturalHeight: 8,
+      radius: 80, flipX: true, filters: { brightness: 0.2 },
+      shadow: { color: '#000000', blur: 12, offsetX: 2, offsetY: 4 },
+    })
+    expect(imagePatch).toMatchObject({ radius: 80, flipX: true, filters: { brightness: 0.2 } })
+    expect(imagePatch).not.toHaveProperty('src')
+    expect(imagePatch).not.toHaveProperty('height')
   })
 })

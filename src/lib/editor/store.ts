@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { cloneNode } from '../document/factory'
 import type { DesignDocument, NodePatch, PageGradient, SceneNode } from '../document/schema'
+import { stylePatchOf } from '../document/schema'
 import { applyCommand, invertCommand, type Command } from './commands'
 import { History } from './history'
 
@@ -34,6 +35,10 @@ type EditorState = {
   /** Progreso del video que se está grabando (0 a 1), o null si no hay grabación. */
   videoJob: number | null
   setVideoJob: (progress: number | null) => void
+  /** Estilo copiado de un elemento, listo para aplicar a la selección. */
+  styleClipboard: NodePatch | null
+  copyStyle: () => void
+  applyStyle: () => void
 }
 
 const history = new History()
@@ -54,6 +59,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canRedo: false,
   saveState: 'inactivo',
   videoJob: null,
+  styleClipboard: null,
 
   init: (doc) => {
     history.clear()
@@ -63,6 +69,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       canUndo: false,
       canRedo: false,
       saveState: 'inactivo',
+      styleClipboard: null,
     })
   },
 
@@ -180,6 +187,22 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       created.push(copy.id)
     }
     if (created.length > 0) set({ selection: created })
+  },
+
+  copyStyle: () => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length !== 1) return
+    const node = page.nodes.find((candidate) => candidate.id === selection[0])
+    if (!node) return
+    const patch = stylePatchOf(node)
+    set({ styleClipboard: Object.keys(patch).length > 0 ? structuredClone(patch) : null })
+  },
+
+  applyStyle: () => {
+    const { styleClipboard } = get()
+    if (!styleClipboard) return
+    get().patchSelection(structuredClone(styleClipboard))
   },
 
   selectAll: () => {
