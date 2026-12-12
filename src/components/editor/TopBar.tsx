@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
-import { downloadDesign, downloadJson, downloadPageImages, safeFileName, type ExportFormat } from '../../lib/export/download'
+import { copyDesignImage, downloadDesign, downloadJson, downloadPageImages, safeFileName, type ExportFormat } from '../../lib/export/download'
 import { downloadPdf, downloadPdfPages } from '../../lib/export/pdf'
 import {
   defaultVideoQuality,
@@ -55,6 +55,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const [transparent, setTransparent] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pagesBusy, setPagesBusy] = useState(false)
+  const [copiedImage, setCopiedImage] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
@@ -148,6 +149,18 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       window.alert('No se pudieron exportar las páginas como imágenes.')
     } finally {
       setPagesBusy(false)
+    }
+  }
+
+  async function handleCopyImage() {
+    const engine = engineRef.current
+    if (!engine) return
+    try {
+      await copyDesignImage(engine)
+      setCopiedImage(true)
+      setTimeout(() => setCopiedImage(false), 2500)
+    } catch {
+      window.alert('No se pudo copiar la imagen. Probá descargarla en PNG.')
     }
   }
 
@@ -356,6 +369,18 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               </span>
               <span className="text-[10px] text-slate-500">
                 Una imagen por página, listo para carruseles
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyImage()}
+              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
+            >
+              <span className="text-sm text-slate-200">
+                {copiedImage ? '¡Imagen copiada!' : 'Copiar imagen'}
+              </span>
+              <span className="text-[10px] text-slate-500">
+                Pegala en WhatsApp, Canva o donde quieras
               </span>
             </button>
             {video && (

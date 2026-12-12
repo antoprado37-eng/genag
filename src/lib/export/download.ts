@@ -103,6 +103,18 @@ export function downloadJson(doc: DesignDocument, fileName: string): void {
   downloadBlob(blob, `${safeFileName(fileName)}.estudio.json`)
 }
 
+/**
+ * Copia la página activa como imagen PNG al portapapeles del sistema.
+ */
+export async function copyDesignImage(engine: CanvasEngine, outputScale = 2): Promise<void> {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+    throw new Error('El portapapeles no está disponible')
+  }
+  const dataUrl = engine.exportDataUrl('png', outputScaleFor(engine, outputScale))
+  const blob = await (await fetch(dataUrl)).blob()
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+}
+
 export function dataUrlSize(dataUrl: string): number {
   const [, payload] = dataUrl.split(',')
   return payload ? Math.round((payload.length * 3) / 4) : 0
