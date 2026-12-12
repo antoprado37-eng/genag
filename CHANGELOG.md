@@ -85,6 +85,8 @@
   tachado y línea superior.
 - Voltear en horizontal o vertical **cualquier elemento** (texto, formas e
   imágenes) desde Propiedades.
+- Tres plantillas gamer nuevas: **Clan · Reclutamiento**, **VS · Duelo** y
+  **Logro · Nivel**. Ahora hay 25 plantillas.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
