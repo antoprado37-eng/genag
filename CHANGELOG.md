@@ -83,6 +83,8 @@
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
+- Importar una plantilla desde un archivo `.json` de Estudio, con nombre y
+  categoría a elección.
 
 ### Corregido
 

@@ -74,6 +74,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Corazón insertable.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
+- [x] Importar plantillas desde archivo JSON.
 
 ## Pendiente — producto
 

@@ -27,6 +27,7 @@ import {
   listCustomTemplates,
   listProjects,
   loadProject,
+  saveCustomTemplate,
   saveProject,
   type CustomTemplate,
   type ProjectSummary,
@@ -75,7 +76,9 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [importing, setImporting] = useState(false)
+  const [importingTemplate, setImportingTemplate] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const templateInputRef = useRef<HTMLInputElement | null>(null)
 
   // Las miniaturas se arman una sola vez por visita, sin cargar el editor.
   const templatePreviews = useMemo(() => {
@@ -217,6 +220,34 @@ export default function Home({ onPick, onOpenProject }: Props) {
       window.alert('Ese archivo no es un diseño válido de Estudio.')
     } finally {
       setImporting(false)
+    }
+  }
+
+  async function importTemplateFile(file: File) {
+    setImportingTemplate(true)
+    try {
+      const parsed = safeParseDocument(JSON.parse(await file.text()))
+      if (!parsed.ok) throw new Error(parsed.error)
+      const name =
+        window.prompt('Nombre de la plantilla:', parsed.document.name)?.trim() ||
+        parsed.document.name
+      const categoryRaw = window
+        .prompt(`Categoría (${TEMPLATE_CATEGORIES.join(', ')}):`, 'Promos')
+        ?.trim()
+      const category =
+        TEMPLATE_CATEGORIES.find((item) => item.toLowerCase() === categoryRaw?.toLowerCase()) ??
+        'Promos'
+      await saveCustomTemplate({
+        id: createId('ct'),
+        name: name.slice(0, 120),
+        category,
+        doc: { ...parsed.document, id: createId('d') },
+      })
+      setCustomTemplates(await listCustomTemplates())
+    } catch {
+      window.alert('Ese archivo no es una plantilla válida de Estudio.')
+    } finally {
+      setImportingTemplate(false)
     }
   }
 
@@ -391,6 +422,31 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       {item}
                     </button>
                   ))}
+                  <input
+                    ref={templateInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    aria-label="Importar plantilla"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (file) void importTemplateFile(file)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={importingTemplate}
+                    onClick={() => templateInputRef.current?.click()}
+                    className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {importingTemplate ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Upload size={15} />
+                    )}
+                    {importingTemplate ? 'Importando…' : 'Importar plantilla'}
+                  </button>
                 </div>
 
                 <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
