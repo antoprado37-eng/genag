@@ -73,6 +73,18 @@ export const imageFiltersSchema = z.object({
   grayscale: z.boolean().optional(),
 })
 
+/** Recorte como fracción de la imagen original (0 a 1 por lado). */
+export const imageCropSchema = z
+  .object({
+    left: z.number().min(0).max(0.9),
+    top: z.number().min(0).max(0.9),
+    right: z.number().min(0).max(0.9),
+    bottom: z.number().min(0).max(0.9),
+  })
+  .refine((value) => value.left + value.right < 1 && value.top + value.bottom < 1, {
+    message: 'El recorte deja la imagen sin contenido visible',
+  })
+
 const shapeStyle = {
   fill: colorSchema,
   stroke: colorSchema,
@@ -109,6 +121,8 @@ export const imageNodeSchema = z.object({
   naturalHeight: z.number().positive().max(20_000),
   /** Ajustes de imagen opcionales, aplicados con filtros de Fabric. */
   filters: imageFiltersSchema.optional(),
+  /** Recorte opcional, como fracción de la imagen original. */
+  crop: imageCropSchema.optional(),
   flipX: z.boolean().optional(),
   flipY: z.boolean().optional(),
   /** Esquinas redondeadas / recorte circular de la imagen. */
@@ -157,6 +171,7 @@ export type DesignDocument = z.infer<typeof documentSchema>
 export type TextShadow = z.infer<typeof textShadowSchema>
 export type NodeAnimation = z.infer<typeof nodeAnimationSchema>
 export type ImageFilters = z.infer<typeof imageFiltersSchema>
+export type ImageCrop = z.infer<typeof imageCropSchema>
 export type PageGradient = z.infer<typeof pageGradientSchema>
 
 export type NodeKind = SceneNode['type']
@@ -187,6 +202,7 @@ export type NodePatch = {
   src?: string
   shadow?: z.infer<typeof textShadowSchema> | null
   filters?: z.infer<typeof imageFiltersSchema>
+  crop?: z.infer<typeof imageCropSchema>
   flipX?: boolean
   flipY?: boolean
   /** null quita la animación. */
@@ -210,7 +226,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
-    'filters', 'flipX', 'flipY', 'radius', 'shadow',
+    'filters', 'crop', 'flipX', 'flipY', 'radius', 'shadow',
   ],
 }
 

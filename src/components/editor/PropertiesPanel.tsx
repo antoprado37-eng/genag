@@ -556,6 +556,7 @@ function ShadowPresets({
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
   const values = node.filters ?? {}
+  const crop = node.crop ?? { left: 0, top: 0, right: 0, bottom: 0 }
   const radius = node.radius ?? 0
   const maxRadius = Math.round(Math.min(node.width, node.height) / 2)
 
@@ -593,6 +594,49 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           Círculo
         </button>
       </div>
+
+      <SectionTitle>Recorte</SectionTitle>
+      <SliderField
+        label="Izquierda"
+        value={Math.round(crop.left * 100)}
+        min={0}
+        max={45}
+        step={1}
+        format={(value) => `${value} %`}
+        onChange={(percent) => patch({ crop: { ...crop, left: percent / 100 } })}
+      />
+      <SliderField
+        label="Derecha"
+        value={Math.round(crop.right * 100)}
+        min={0}
+        max={45}
+        step={1}
+        format={(value) => `${value} %`}
+        onChange={(percent) => patch({ crop: { ...crop, right: percent / 100 } })}
+      />
+      <SliderField
+        label="Arriba"
+        value={Math.round(crop.top * 100)}
+        min={0}
+        max={45}
+        step={1}
+        format={(value) => `${value} %`}
+        onChange={(percent) => patch({ crop: { ...crop, top: percent / 100 } })}
+      />
+      <SliderField
+        label="Abajo"
+        value={Math.round(crop.bottom * 100)}
+        min={0}
+        max={45}
+        step={1}
+        format={(value) => `${value} %`}
+        onChange={(percent) => patch({ crop: { ...crop, bottom: percent / 100 } })}
+      />
+      <ChipButton
+        onClick={() => patch({ crop: { left: 0, top: 0, right: 0, bottom: 0 } })}
+      >
+        Sin recorte
+      </ChipButton>
 
       <SectionTitle>Ajustes de imagen</SectionTitle>
       <SliderField

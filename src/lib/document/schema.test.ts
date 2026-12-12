@@ -55,6 +55,7 @@ describe('documento', () => {
     expect(allowedPatchKeys('image')).not.toContain('fill')
     expect(allowedPatchKeys('image')).toContain('radius')
     expect(allowedPatchKeys('image')).toContain('filters')
+    expect(allowedPatchKeys('image')).toContain('crop')
     expect(allowedPatchKeys('rect')).toContain('radius')
     expect(allowedPatchKeys('rect')).toContain('shadow')
   })
@@ -76,6 +77,7 @@ describe('documento', () => {
         id: 'i1', type: 'image', x: 0, y: 0, width: 200, height: 200, rotation: 0,
         opacity: 1, locked: false, visible: true, src: 'data:image/png;base64,aaa',
         naturalWidth: 8, naturalHeight: 8, radius: 100, flipX: true,
+        crop: { left: 0.1, top: 0.2, right: 0.1, bottom: 0.2 },
         filters: { brightness: -0.2, grayscale: true },
         shadow: { color: '#000000', blur: 12, offsetX: 2, offsetY: 4 },
       },

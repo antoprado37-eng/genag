@@ -920,13 +920,38 @@ export class CanvasEngine {
   private applyImage(object: FabricObject, node: ImageNode): void {
     this.applyBase(object, node)
 
+    // Recorte: cropX/cropY es el desplazamiento dentro de la foto original y
+    // width/height de Fabric pasa a ser el tamaño visible recortado.
+    const naturalWidth = node.naturalWidth || 1
+    const naturalHeight = node.naturalHeight || 1
+    let left = clamp(node.crop?.left ?? 0, 0, 0.95)
+    let right = clamp(node.crop?.right ?? 0, 0, 0.95)
+    let top = clamp(node.crop?.top ?? 0, 0, 0.95)
+    let bottom = clamp(node.crop?.bottom ?? 0, 0, 0.95)
+    if (left + right > 0.95) {
+      const factor = 0.95 / (left + right)
+      left *= factor
+      right *= factor
+    }
+    if (top + bottom > 0.95) {
+      const factor = 0.95 / (top + bottom)
+      top *= factor
+      bottom *= factor
+    }
+    const visibleWidth = Math.max(1, naturalWidth * (1 - left - right))
+    const visibleHeight = Math.max(1, naturalHeight * (1 - top - bottom))
+
     object.set({
+      width: visibleWidth,
+      height: visibleHeight,
+      cropX: left * naturalWidth,
+      cropY: top * naturalHeight,
       flipX: node.flipX === true,
       flipY: node.flipY === true,
       shadow: makeShadow(node.shadow, this.scale),
       clipPath:
         node.radius && node.radius > 0
-          ? makeRoundedClip(node.radius, node.width, object.width || node.naturalWidth, object.height || node.naturalHeight)
+          ? makeRoundedClip(node.radius, node.width, visibleWidth, visibleHeight)
           : undefined,
     })
     object.dirty = true
