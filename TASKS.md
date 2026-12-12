@@ -83,6 +83,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Biblioteca Genag de elementos insertables en el editor.
 - [x] Degradados en texto/formas, soltar foto sobre marco y biblioteca por categorías.
 - [x] Grupos serializables: agrupar/desagrupar con transformación de hijos.
+- [x] Collage: grillas de fotos independientes (2, 3, 4 y 1+2).
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.

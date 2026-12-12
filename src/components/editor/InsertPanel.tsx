@@ -20,7 +20,7 @@ import {
 import { prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
-import type { SceneNode } from '../../lib/document/schema'
+import type { GroupNode, SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
 import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
@@ -96,6 +96,9 @@ function TextOptions() {
 }
 
 const STICKERS = ['✦', '★', '●', '▲', '❤️', '🔥', '✅', '⚡', '💬', '📍']
+
+const TRANSPARENT_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII='
 
 const GENAG_ASSETS = import.meta.glob('../../assets/genag/**/*.{png,jpg,svg}', {
   eager: true,
@@ -184,6 +187,70 @@ function ShapeOptions() {
     }
   }
 
+  function addCollage(layout: '2' | '3' | '4' | '1+2') {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+
+    const cells: Array<[number, number, number, number]> =
+      layout === '2'
+        ? [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]
+        : layout === '3'
+          ? [[0, 0, 1, 1 / 3], [0, 1 / 3, 1, 1 / 3], [0, 2 / 3, 1, 1 / 3]]
+          : layout === '4'
+            ? [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]]
+            : [[0, 0, 0.55, 1], [0.55, 0, 0.45, 0.5], [0.55, 0.5, 0.45, 0.5]]
+
+    const margin = Math.round(page.width * 0.045)
+    const gap = Math.round(page.width * 0.022)
+    const areaW = page.width - margin * 2
+    const areaH = Math.round(page.height * 0.62)
+    const areaX = margin
+    const areaY = Math.round((page.height - areaH) / 2)
+    const radius = Math.round(page.width * 0.018)
+
+    const children: SceneNode[] = []
+    for (const [fx, fy, fw, fh] of cells) {
+      const x = Math.round(areaX + fx * areaW + (fx > 0 ? gap / 2 : 0))
+      const y = Math.round(areaY + fy * areaH + (fy > 0 ? gap / 2 : 0))
+      const w = Math.round(fw * areaW - (fx > 0 ? gap / 2 : 0) - (fx + fw < 1 ? gap / 2 : 0))
+      const h = Math.round(fh * areaH - (fy > 0 ? gap / 2 : 0) - (fy + fh < 1 ? gap / 2 : 0))
+      const frame = createRectNode(page)
+      frame.x = x
+      frame.y = y
+      frame.width = w
+      frame.height = h
+      frame.radius = radius
+      frame.fill = '#272b38'
+      frame.stroke = '#7c5cff'
+      frame.strokeWidth = Math.max(2, Math.round(page.width * 0.004))
+      frame.locked = true
+      children.push(frame)
+
+      const image = createImageNode(page, TRANSPARENT_PNG, 1, 1)
+      image.x = x + 6
+      image.y = y + 6
+      image.width = Math.max(1, w - 12)
+      image.height = Math.max(1, h - 12)
+      image.radius = Math.max(0, radius - 4)
+      children.push(image)
+    }
+
+    const group: GroupNode = {
+      id: createId('g'),
+      type: 'group',
+      x: areaX,
+      y: areaY,
+      width: areaW,
+      height: areaH,
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      visible: true,
+      children,
+    }
+    addNode(group)
+  }
+
   function addSticker(symbol: string) {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
@@ -255,6 +322,31 @@ function ShapeOptions() {
         <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
         <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />
       </div>
+
+      <SectionTitle>Collage</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ['2', '2 fotos'],
+            ['3', '3 fotos'],
+            ['4', '4 fotos'],
+            ['1+2', '1 grande + 2'],
+          ] as const
+        ).map(([layout, label]) => (
+          <button
+            key={layout}
+            type="button"
+            onClick={() => addCollage(layout)}
+            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        Cada casillero es una foto independiente: tocá la imagen y cambiala, o
+        soltá una foto nueva encima.
+      </p>
 
       <SectionTitle>Stickers</SectionTitle>
       <div className="grid grid-cols-5 gap-1.5">

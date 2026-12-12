@@ -105,6 +105,8 @@
 - **Etapa 2 (grupos)**: agrupar/desagrupar elementos (Ctrl+G / Ctrl+Shift+G)
   con grupo serializable en el `.estudio.json`; mover, escalar, rotar o voltear
   el grupo transforma a sus hijos.
+- **Collage**: grillas de 2, 3, 4 fotos o 1 grande + 2, con espacios
+  independientes listos para soltar fotos encima.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
