@@ -44,6 +44,13 @@ export function PreviewThumb({
       }}
       aria-hidden
     >
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <defs>
+          <clipPath id="estudio-corazon" clipPathUnits="objectBoundingBox">
+            <path d="M0.5 0.9 C0.2 0.65 0.05 0.45 0.05 0.28 C0.05 0.14 0.16 0.06 0.27 0.06 C0.38 0.06 0.47 0.13 0.5 0.22 C0.53 0.13 0.62 0.06 0.73 0.06 C0.84 0.06 0.95 0.14 0.95 0.28 C0.95 0.45 0.8 0.65 0.5 0.9 Z" />
+          </clipPath>
+        </defs>
+      </svg>
       {preview.nodes.map((node, index) => {
         const style = {
           left: node.x * scale,
@@ -70,7 +77,9 @@ export function PreviewThumb({
               ? starClipPath()
               : node.type === 'triangle'
                 ? 'polygon(50% 0%, 100% 100%, 0% 100%)'
-                : undefined,
+                : node.type === 'heart'
+                  ? 'url(#estudio-corazon)'
+                  : undefined,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
           lineHeight: 1.05,
         }

@@ -64,6 +64,8 @@ describe('documento', () => {
     expect(allowedPatchKeys('star')).toContain('shadow')
     expect(allowedPatchKeys('triangle')).toContain('fill')
     expect(allowedPatchKeys('triangle')).toContain('shadow')
+    expect(allowedPatchKeys('heart')).toContain('fill')
+    expect(allowedPatchKeys('heart')).toContain('shadow')
   })
 
   it('acepta degradados, contorno, sombra y ajustes de imagen', () => {

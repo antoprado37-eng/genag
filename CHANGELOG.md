@@ -79,6 +79,7 @@
 - Subrayado y tachado de texto con un clic, junto a negrita y cursiva.
 - Forma **Estrella** para insertar, con color, borde, sombra y animación.
 - Forma **Triángulo** para insertar, con color, borde, sombra y animación.
+- Forma **Corazón** para insertar, ideal para invitaciones y fechas especiales.
 
 ### Corregido
 

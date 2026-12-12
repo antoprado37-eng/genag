@@ -71,6 +71,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Subrayado y tachado de texto.
 - [x] Forma Estrella insertable.
 - [x] Forma Triángulo insertable.
+- [x] Forma Corazón insertable.
 
 ## Pendiente — producto
 

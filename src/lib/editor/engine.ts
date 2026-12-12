@@ -4,6 +4,7 @@ import {
   Ellipse,
   FabricImage,
   Gradient,
+  Path,
   Polygon,
   Rect,
   Shadow,
@@ -166,6 +167,11 @@ function trianglePoints(width: number, height: number): Array<{ x: number; y: nu
     { x: -width / 2, y: height / 2 },
   ]
 }
+
+/** Trazado de corazón en una caja de 100×100, centrado en el origen. */
+const HEART_PATH =
+  'M 0 40 C -30 15 -45 -5 -45 -22 C -45 -36 -34 -44 -23 -44 C -12 -44 -3 -37 0 -28 ' +
+  'C 3 -37 12 -44 23 -44 C 34 -44 45 -36 45 -22 C 45 -5 30 15 0 40 Z'
 
 /**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
@@ -818,6 +824,8 @@ export class CanvasEngine {
         return object instanceof Rect
       case 'triangle':
         return object instanceof Rect
+      case 'heart':
+        return object instanceof Rect
       default:
         return object instanceof FabricImage
     }
@@ -876,6 +884,19 @@ export class CanvasEngine {
         })
       case 'triangle':
         // El triángulo es un rectángulo recortado; el recorte va en applyShape.
+        return new Rect({
+          width: node.width * s,
+          height: node.height * s,
+          rx: 0,
+          ry: 0,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'heart':
+        // El corazón es un rectángulo recortado; el recorte va en applyShape.
         return new Rect({
           width: node.width * s,
           height: node.height * s,
@@ -1010,6 +1031,34 @@ export class CanvasEngine {
           trianglePoints(Math.max(1, node.width * s - stroke), Math.max(1, node.height * s - stroke)),
           { originX: 'center', originY: 'center', left: 0, top: 0 },
         ),
+      })
+      object.dirty = true
+      this.applyMotion(object, node)
+      return
+    }
+
+    if (node.type === 'heart' && object instanceof Rect) {
+      const stroke = node.strokeWidth * s
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        width: node.width * s,
+        height: node.height * s,
+        rx: 0,
+        ry: 0,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: stroke,
+        shadow: makeShadow(node.shadow, s),
+        // El recorte se achica medio borde para que el trazo no se corte.
+        clipPath: new Path(HEART_PATH, {
+          originX: 'center',
+          originY: 'center',
+          left: 0,
+          top: 0,
+          scaleX: Math.max(1, node.width * s - stroke) / 100,
+          scaleY: Math.max(1, node.height * s - stroke) / 100,
+        }),
       })
       object.dirty = true
       this.applyMotion(object, node)
