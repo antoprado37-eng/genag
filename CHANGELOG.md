@@ -99,6 +99,8 @@
   sin pesar en la pantalla inicial). Ahora hay 51 plantillas.
 - **Biblioteca Genag** en Elementos: fondos, marcos y adornos de tus packs,
   buscables e insertables con un clic.
+- **Genag SVG**: 16 adornos vectoriales propios (corona, espada, trofeo, mando,
+  cohete…) insertables y recoloreables.
 - **Etapa 1 de herramientas**: degradados de varias paradas en texto y formas;
   soltar una foto sobre un marco para reemplazarla en su lugar; biblioteca por
   categorías (Fondos/Marcos/Elementos/Recursos). Ver `docs/canva-analisis.md`.

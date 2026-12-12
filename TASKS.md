@@ -82,6 +82,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Fuentes Anton/Bebas/Montserrat y escenas de la Biblioteca Genag.
 - [x] Plantillas del Estudio Nativo en la galería (carga al abrir).
 - [x] Biblioteca Genag de elementos insertables en el editor.
+- [x] Adornos SVG propios recoloreables (corona, espada, trofeo, mando…).
 - [x] Degradados en texto/formas, soltar foto sobre marco y biblioteca por categorías.
 - [x] Grupos serializables: agrupar/desagrupar con transformación de hijos.
 - [x] Collage: grillas de fotos independientes (2, 3, 4 y 1+2).

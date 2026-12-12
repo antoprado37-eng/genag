@@ -17,6 +17,7 @@ import {
   Trash2,
   Triangle,
 } from 'lucide-react'
+import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import { parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
@@ -312,6 +313,12 @@ function ShapeOptions() {
     addNode(node)
   }
 
+  function addSvgElement(item: (typeof SVG_ELEMENTOS)[number]) {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    addNode(createSvgNode(page, item.svg, 100, 100))
+  }
+
   const visibleAssets = BIBLIOTECA_ITEMS.filter(
     (item) =>
       (assetCategory === 'Todas' || item.folder === assetCategory) &&
@@ -429,6 +436,25 @@ function ShapeOptions() {
           ))}
         </div>
       )}
+
+      <SectionTitle>Genag SVG</SectionTitle>
+      <div className="grid grid-cols-4 gap-1.5">
+        {SVG_ELEMENTOS.map((item) => (
+          <button
+            key={item.name}
+            type="button"
+            title={item.name}
+            aria-label={`Agregar ${item.name}`}
+            onClick={() => addSvgElement(item)}
+            className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
+          >
+            <img src={item.url} alt={item.name} className="h-14 w-full object-contain" />
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] leading-relaxed text-[#7d6b91]">
+        Adornos vectoriales: se insertan editables y se recolorean desde Propiedades.
+      </p>
 
       <p className="mt-3 text-[11px] leading-relaxed text-[#7d6b91]">
         Después de insertar, cambiá color y tamaño en el panel de propiedades.
