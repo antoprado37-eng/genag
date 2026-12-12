@@ -318,7 +318,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
   return (
     <div className="flex h-full">
       <aside className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
-        <div className="mb-2 h-9 w-9 rounded-xl bg-gradient-to-br from-accent to-accent-2" />
+        <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="mb-2 h-9 w-9 rounded-xl object-cover" />
         {RAIL.map(({ id, label, icon: Icon }) => {
           const active = id === view
           return (
@@ -344,7 +344,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-accent to-accent-2 md:hidden" />
+          <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-7 w-7 rounded-lg object-cover md:hidden" />
           <nav className="hidden items-center gap-1 md:flex">
             {(['inicio', 'plantillas', 'proyectos'] as View[]).map((item) => (
               <button
