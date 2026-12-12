@@ -85,6 +85,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Grupos serializables: agrupar/desagrupar con transformación de hijos.
 - [x] Collage: grillas de fotos independientes (2, 3, 4 y 1+2).
 - [x] SVG editable v1: nodo propio con color recoloreable.
+- [x] Texto curvo, sombras múltiples y reencuadre de foto con doble clic.
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.

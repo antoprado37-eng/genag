@@ -276,6 +276,14 @@ export class CanvasEngine {
   private suspended: string[] | null = null
   private recording = false
 
+  // Reencuadre con doble clic: foto que se está moviendo dentro de su marco.
+  private cropPan: {
+    nodeId: string
+    start: { x: number; y: number }
+    orig: { left: number; top: number; right: number; bottom: number }
+    current: { left: number; top: number; right: number; bottom: number }
+  } | null = null
+
   constructor(element: HTMLCanvasElement, handlers: EngineHandlers) {
     this.handlers = handlers
     this.canvas = new Canvas(element, {
@@ -294,7 +302,21 @@ export class CanvasEngine {
     })
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
     this.canvas.on('object:moving', ({ target }) => this.snapMoving(target))
-    this.canvas.on('mouse:up', () => this.emitGuides([]))
+    this.canvas.on('mouse:dblclick', ({ e, target }) => {
+      if (!target || this.motionTime !== null) return
+      const id = this.ids.get(target)
+      if (!id) return
+      const node = this.page?.nodes.find((candidate) => candidate.id === id)
+      if (!node || node.type !== 'image' || node.locked) return
+      this.beginCropPan(id, this.pagePointFromEvent(e))
+    })
+    this.canvas.on('mouse:move', ({ e }) => {
+      if (this.cropPan) this.moveCropPan(this.pagePointFromEvent(e))
+    })
+    this.canvas.on('mouse:up', () => {
+      this.emitGuides([])
+      if (this.cropPan) this.endCropPan()
+    })
     this.canvas.on('selection:created', () => this.emitSelection())
     this.canvas.on('selection:updated', () => this.emitSelection())
     this.canvas.on('selection:cleared', () => {
@@ -702,6 +724,85 @@ export class CanvasEngine {
     // nunca deja ver vacío alrededor de la página.
     this.viewX = Math.min(0, Math.max(this.viewWidth - this.viewWidth * this.zoom, this.viewX))
     this.viewY = Math.min(0, Math.max(this.viewHeight - this.viewHeight * this.zoom, this.viewY))
+  }
+
+  /** Convierte un evento de mouse en coordenadas de página. */
+  private pagePointFromEvent(event: {
+    clientX?: number
+    clientY?: number
+    touches?: ArrayLike<{ clientX: number; clientY: number }>
+  }): { x: number; y: number } {
+    const rect = this.canvas.upperCanvasEl.getBoundingClientRect()
+    const width = this.canvas.getWidth()
+    const height = this.canvas.getHeight()
+    if (!rect.width || !rect.height) return { x: 0, y: 0 }
+    const clientX = event.clientX ?? event.touches?.[0]?.clientX ?? 0
+    const clientY = event.clientY ?? event.touches?.[0]?.clientY ?? 0
+    const cx = ((clientX - rect.left) * width) / rect.width
+    const cy = ((clientY - rect.top) * height) / rect.height
+    return {
+      x: (cx - this.viewX) / this.zoom / this.scale,
+      y: (cy - this.viewY) / this.zoom / this.scale,
+    }
+  }
+
+  private beginCropPan(nodeId: string, point: { x: number; y: number }): void {
+    const node = this.page?.nodes.find((candidate) => candidate.id === nodeId)
+    if (!node || node.type !== 'image') return
+    const orig = {
+      left: node.crop?.left ?? 0,
+      top: node.crop?.top ?? 0,
+      right: node.crop?.right ?? 0,
+      bottom: node.crop?.bottom ?? 0,
+    }
+    this.cropPan = { nodeId, start: point, orig, current: { ...orig } }
+    this.applying = true
+    try {
+      this.canvas.discardActiveObject()
+    } finally {
+      this.applying = false
+    }
+    this.canvas.skipTargetFind = true
+  }
+
+  private moveCropPan(point: { x: number; y: number }): void {
+    const pan = this.cropPan
+    const node = this.page?.nodes.find((candidate) => candidate.id === pan?.nodeId)
+    const object = pan ? this.objects.get(pan.nodeId) : undefined
+    if (!pan || !node || node.type !== 'image' || !object) return
+
+    const totalX = pan.orig.left + pan.orig.right
+    const totalY = pan.orig.top + pan.orig.bottom
+    const left = clamp(pan.orig.left - (point.x - pan.start.x) / node.width, 0, totalX)
+    const top = clamp(pan.orig.top - (point.y - pan.start.y) / node.height, 0, totalY)
+    pan.current = { left, top, right: totalX - left, bottom: totalY - top }
+
+    object.set({
+      cropX: left * node.naturalWidth,
+      cropY: top * node.naturalHeight,
+    })
+    object.dirty = true
+    this.canvas.requestRenderAll()
+  }
+
+  private endCropPan(): void {
+    const pan = this.cropPan
+    if (!pan || !this.page) return
+    this.cropPan = null
+    this.canvas.skipTargetFind = false
+
+    const changed =
+      Math.abs(pan.current.left - pan.orig.left) > 0.001 ||
+      Math.abs(pan.current.top - pan.orig.top) > 0.001
+    if (changed) {
+      this.handlers.onChange({
+        type: 'updateNode',
+        pageId: this.page.id,
+        nodeId: pan.nodeId,
+        patch: { crop: pan.current },
+      })
+    }
+    this.setSelection([pan.nodeId])
   }
 
   private readonly handleWheel = (event: WheelEvent): void => {

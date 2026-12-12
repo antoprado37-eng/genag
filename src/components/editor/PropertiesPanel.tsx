@@ -900,6 +900,10 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       </button>
 
       <SectionTitle>Forma de la imagen</SectionTitle>
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        Doble clic en la foto para reencuadrarla dentro del marco: mové el mouse y
+        hacé clic para soltar.
+      </p>
       <SliderField
         label="Esquinas"
         value={Math.min(radius, maxRadius)}

@@ -109,6 +109,9 @@
   independientes listos para soltar fotos encima.
 - **SVG editable v1**: los adornos SVG son nodos propios recoloreables
   (rellenos y trazo) desde Propiedades, también desde la Biblioteca.
+- **Etapa 3 (efectos y texto)**: texto curvo sobre arco con radio ajustable y
+  sombras adicionales detrás del objeto principal; reencuadre de foto con
+  doble clic dentro de su marco.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
