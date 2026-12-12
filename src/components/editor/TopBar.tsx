@@ -62,7 +62,8 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   // MP4 si el navegador lo permite (Chrome o Edge nuevos); si no, WebM.
   const video = useMemo(() => videoSupport(), [])
 
-  const page = doc.pages[0]
+  const activePageIndex = useEditorStore((state) => state.activePageIndex)
+  const page = doc.pages[activePageIndex] ?? doc.pages[0]
 
   function startRename() {
     setDraftName(doc.name)

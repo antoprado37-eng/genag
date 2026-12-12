@@ -246,6 +246,29 @@ describe('invertCommand', () => {
     ).toBeNull()
   })
 
+  it('agrega y quita páginas, y deshace ambas operaciones', () => {
+    const { doc, pageId } = setup()
+    const newPage = { id: 'p2', width: 500, height: 700, background: '#ffffff', nodes: [] }
+
+    const add = { type: 'addPage', page: newPage, index: 1 } as const
+    const withPage = applyCommand(doc, add)
+    expect(withPage.pages).toHaveLength(2)
+    expect(withPage.pages[1]).toMatchObject({ id: 'p2', width: 500 })
+
+    const restored = applyCommand(withPage, invertCommand(doc, add)!)
+    expect(restored.pages).toHaveLength(1)
+
+    const remove = { type: 'removePage', pageId: 'p2' } as const
+    const removed = applyCommand(withPage, remove)
+    expect(removed.pages).toHaveLength(1)
+    const back = applyCommand(removed, invertCommand(withPage, remove)!)
+    expect(back.pages.map((page) => page.id)).toEqual([pageId, 'p2'])
+
+    // Nunca se puede quedar sin páginas.
+    expect(invertCommand(doc, { type: 'removePage', pageId })).toBeNull()
+    expect(applyCommand(doc, { type: 'removePage', pageId }).pages).toHaveLength(1)
+  })
+
   it('no registra reordenamientos que no cambian nada', () => {
     const { doc, pageId } = setup()
     const node = createTextNode(doc.pages[0]!)

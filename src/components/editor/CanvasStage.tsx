@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 
@@ -23,6 +23,11 @@ export default function CanvasStage({ engineRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
+  const activePageIndex = useEditorStore((state) => state.activePageIndex)
+  const setActivePage = useEditorStore((state) => state.setActivePage)
+  const addPage = useEditorStore((state) => state.addPage)
+  const duplicatePage = useEditorStore((state) => state.duplicatePage)
+  const deletePage = useEditorStore((state) => state.deletePage)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
   const [guides, setGuides] = useState<Guide[]>([])
@@ -196,7 +201,8 @@ export default function CanvasStage({ engineRef }: Props) {
     }
   }, [engineRef])
 
-  const page = doc.pages[0]
+  const page = doc.pages[activePageIndex] ?? doc.pages[0]
+  const activeIndex = page ? doc.pages.indexOf(page) : 0
 
   useEffect(() => {
     const engine = engineRef.current
@@ -214,7 +220,7 @@ export default function CanvasStage({ engineRef }: Props) {
       width = height * aspect
     }
 
-    engine.render(doc, Math.round(width), Math.round(height))
+    engine.render({ ...doc, pages: [page] }, Math.round(width), Math.round(height))
   }, [doc, page, box, engineRef])
 
   useEffect(() => {
@@ -353,6 +359,63 @@ export default function CanvasStage({ engineRef }: Props) {
           }`}
         >
           {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+        </button>
+      </div>
+
+      <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:bottom-4">
+        <button
+          type="button"
+          title="Página anterior"
+          aria-label="Página anterior"
+          disabled={activeIndex === 0}
+          onClick={() => setActivePage(activeIndex - 1)}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <ChevronLeft size={15} />
+        </button>
+        <span className="min-w-[3.25rem] px-1 text-center text-xs font-medium tabular-nums text-slate-200">
+          {activeIndex + 1} / {doc.pages.length}
+        </span>
+        <button
+          type="button"
+          title="Página siguiente"
+          aria-label="Página siguiente"
+          disabled={activeIndex >= doc.pages.length - 1}
+          onClick={() => setActivePage(activeIndex + 1)}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <ChevronRight size={15} />
+        </button>
+        <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+        <button
+          type="button"
+          title="Nueva página en blanco"
+          aria-label="Nueva página en blanco"
+          disabled={doc.pages.length >= 20}
+          onClick={addPage}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Plus size={15} />
+        </button>
+        <button
+          type="button"
+          title="Duplicar esta página"
+          aria-label="Duplicar esta página"
+          disabled={doc.pages.length >= 20}
+          onClick={duplicatePage}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Copy size={15} />
+        </button>
+        <button
+          type="button"
+          title="Borrar esta página"
+          aria-label="Borrar esta página"
+          disabled={doc.pages.length <= 1}
+          onClick={deletePage}
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Trash2 size={15} />
         </button>
       </div>
     </div>

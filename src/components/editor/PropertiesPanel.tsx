@@ -44,7 +44,7 @@ const MOTION_DURATION = 0.6
 
 export default function PropertiesPanel({ onPreview }: { onPreview?: () => void }) {
   const node = useSelectedNode()
-  const page = useEditorStore((state) => state.doc.pages[0])
+  const page = useEditorStore((state) => state.doc.pages[state.activePageIndex] ?? state.doc.pages[0])
   const patchSelection = useEditorStore((state) => state.patchSelection)
   const deleteSelection = useEditorStore((state) => state.deleteSelection)
   const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
@@ -886,7 +886,7 @@ function AnimationSection({
 }
 
 function PagePanel({ onPreview }: { onPreview?: () => void }) {
-  const page = useEditorStore((state) => state.doc.pages[0])
+  const page = useEditorStore((state) => state.doc.pages[state.activePageIndex] ?? state.doc.pages[0])
   const setBackground = useEditorStore((state) => state.setBackground)
   const setPageSize = useEditorStore((state) => state.setPageSize)
   const replaceText = useEditorStore((state) => state.replaceText)

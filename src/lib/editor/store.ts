@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { cloneNode } from '../document/factory'
+import { cloneNode, createId, createPage } from '../document/factory'
 import type { DesignDocument, NodePatch, PageGradient, SceneNode } from '../document/schema'
 import { stylePatchOf } from '../document/schema'
 import { applyCommand, invertCommand, type Command } from './commands'
@@ -14,6 +14,8 @@ export type DistributeAxis = 'horizontal' | 'vertical'
 type EditorState = {
   doc: DesignDocument
   selection: string[]
+  /** Índice de la página que se está editando. */
+  activePageIndex: number
   canUndo: boolean
   canRedo: boolean
   saveState: SaveState
@@ -34,6 +36,10 @@ type EditorState = {
   alignSelection: (edge: AlignEdge) => void
   distributeSelection: (axis: DistributeAxis) => void
   replaceText: (from: string, to: string) => void
+  setActivePage: (index: number) => void
+  addPage: () => void
+  duplicatePage: () => void
+  deletePage: () => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
@@ -52,8 +58,9 @@ const history = new History()
 let clipboard: SceneNode[] = []
 let pasteCount = 0
 
-function currentPage(doc: DesignDocument) {
-  return doc.pages[0]
+function currentPage(doc: DesignDocument, index = 0) {
+  const clamped = Math.min(Math.max(index, 0), Math.max(0, doc.pages.length - 1))
+  return doc.pages[clamped]
 }
 
 /**
@@ -104,6 +111,7 @@ export function textReplacementPatches(
 export const useEditorStore = create<EditorState>((set, get) => ({
   doc: { version: 1, id: 'vacio', name: 'Sin proyecto', pages: [{ id: 'p0', width: 1080, height: 1080, background: '#ffffff', nodes: [] }] },
   selection: [],
+  activePageIndex: 0,
   canUndo: false,
   canRedo: false,
   saveState: 'inactivo',
@@ -115,6 +123,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({
       doc,
       selection: [],
+      activePageIndex: 0,
       canUndo: false,
       canRedo: false,
       saveState: 'inactivo',
@@ -162,7 +171,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   patchSelection: (patch) => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page) return
     for (const nodeId of selection) {
       get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
@@ -170,7 +179,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   addNode: (node) => {
-    const page = currentPage(get().doc)
+    const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     get().run({ type: 'addNode', pageId: page.id, node })
     set({ selection: [node.id] })
@@ -185,7 +194,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   deleteSelection: () => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
     for (const nodeId of selection) {
       get().run({ type: 'removeNode', pageId: page.id, nodeId })
@@ -195,7 +204,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   duplicateSelection: () => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
     const created: string[] = []
@@ -211,7 +220,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   copySelection: () => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
     clipboard = page.nodes
       .filter((node) => selection.includes(node.id))
@@ -222,7 +231,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   pasteClipboard: () => {
     if (clipboard.length === 0) return
     const { doc } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page) return
 
     pasteCount += 1
@@ -240,7 +249,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   copyStyle: () => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length !== 1) return
     const node = page.nodes.find((candidate) => candidate.id === selection[0])
     if (!node) return
@@ -255,14 +264,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   selectAll: () => {
-    const page = currentPage(get().doc)
+    const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     set({ selection: page.nodes.filter((node) => node.visible).map((node) => node.id) })
   },
 
   moveSelection: (direction) => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
     const nodeId = selection[0]
@@ -285,7 +294,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   alignSelection: (edge) => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
     const selected = page.nodes.filter((node) => selection.includes(node.id))
@@ -324,7 +333,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   distributeSelection: (axis) => {
     const { doc, selection } = get()
-    const page = currentPage(doc)
+    const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length < 3) return
     const selected = page.nodes.filter((node) => selection.includes(node.id))
     for (const { nodeId, patch } of distributePatches(selected, axis)) {
@@ -333,7 +342,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   replaceText: (from, to) => {
-    const page = currentPage(get().doc)
+    const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     for (const { nodeId, patch } of textReplacementPatches(page.nodes, from, to)) {
       get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
@@ -345,22 +354,64 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setVideoJob: (videoJob) => set({ videoJob }),
 
   setBackground: (color, gradient = null) => {
-    const page = currentPage(get().doc)
+    const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     get().run({ type: 'setBackground', pageId: page.id, background: color, gradient })
   },
 
   setPageSize: (width, height) => {
-    const page = currentPage(get().doc)
+    const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     get().run({ type: 'setPageSize', pageId: page.id, width, height })
+  },
+
+  setActivePage: (index) => {
+    const { doc, activePageIndex } = get()
+    const clamped = Math.min(Math.max(index, 0), Math.max(0, doc.pages.length - 1))
+    if (clamped === activePageIndex) return
+    set({ activePageIndex: clamped, selection: [] })
+  },
+
+  addPage: () => {
+    const { doc, activePageIndex } = get()
+    const current = currentPage(doc, activePageIndex)
+    if (!current || doc.pages.length >= 20) return
+    const page = { ...createPage(current), background: current.background, gradient: current.gradient }
+    const index = Math.min(activePageIndex + 1, doc.pages.length)
+    get().run({ type: 'addPage', page, index })
+    set({ activePageIndex: index, selection: [] })
+  },
+
+  duplicatePage: () => {
+    const { doc, activePageIndex } = get()
+    const current = currentPage(doc, activePageIndex)
+    if (!current || doc.pages.length >= 20) return
+    const page = {
+      ...current,
+      id: createId('p'),
+      nodes: current.nodes.map((node) => cloneNode(node, 0)),
+    }
+    const index = Math.min(activePageIndex + 1, doc.pages.length)
+    get().run({ type: 'addPage', page, index })
+    set({ activePageIndex: index, selection: [] })
+  },
+
+  deletePage: () => {
+    const { doc, activePageIndex } = get()
+    const current = currentPage(doc, activePageIndex)
+    if (!current || doc.pages.length <= 1) return
+    get().run({ type: 'removePage', pageId: current.id })
+    set({
+      activePageIndex: Math.min(activePageIndex, doc.pages.length - 2),
+      selection: [],
+    })
   },
 }))
 
 export function useSelectedNode(): SceneNode | null {
   return useEditorStore((state) => {
     if (state.selection.length !== 1) return null
-    const page = state.doc.pages[0]
+    const page = state.doc.pages[state.activePageIndex] ?? state.doc.pages[0]
     if (!page) return null
     return page.nodes.find((node) => node.id === state.selection[0]) ?? null
   })

@@ -18,6 +18,8 @@ export type Command =
   | { type: 'removeNode'; pageId: string; nodeId: string }
   | { type: 'updateNode'; pageId: string; nodeId: string; patch: NodePatch }
   | { type: 'moveNode'; pageId: string; nodeId: string; toIndex: number }
+  | { type: 'addPage'; page: Page; index?: number }
+  | { type: 'removePage'; pageId: string }
   | { type: 'setPageSize'; pageId: string; width: number; height: number }
   | {
       type: 'setBackground'
@@ -140,6 +142,20 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
         return { ...page, nodes }
       })
 
+    case 'addPage': {
+      if (doc.pages.length >= 20 || doc.pages.some((page) => page.id === command.page.id)) {
+        return doc
+      }
+      const pages = doc.pages.slice()
+      pages.splice(clamp(command.index ?? pages.length, 0, pages.length), 0, command.page)
+      return { ...doc, pages }
+    }
+
+    case 'removePage': {
+      if (doc.pages.length <= 1) return doc
+      return { ...doc, pages: doc.pages.filter((page) => page.id !== command.pageId) }
+    }
+
     case 'setPageSize':
       return mapPage(doc, command.pageId, (page) => {
         if (page.width === command.width && page.height === command.height) return page
@@ -173,6 +189,9 @@ function sameGradient(a: PageGradient | undefined, b: PageGradient | null): bool
  * aplicarlo. Devuelve null si el comando no tiene efecto (nodo inexistente).
  */
 export function invertCommand(doc: DesignDocument, command: Command): Command | null {
+  if (command.type === 'addPage') {
+    return { type: 'removePage', pageId: command.page.id }
+  }
   const page = findPage(doc, command.pageId)
   if (!page) return null
 
@@ -208,6 +227,14 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
       if (from < 0) return null
       if (from === command.toIndex) return null
       return { type: 'moveNode', pageId: command.pageId, nodeId: command.nodeId, toIndex: from }
+    }
+
+    case 'removePage': {
+      if (doc.pages.length <= 1) return null
+      const index = doc.pages.findIndex((candidate) => candidate.id === command.pageId)
+      const removed = index >= 0 ? doc.pages[index] : undefined
+      if (!removed) return null
+      return { type: 'addPage', page: removed, index }
     }
 
     case 'setPageSize': {

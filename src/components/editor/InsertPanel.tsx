@@ -48,7 +48,7 @@ function TextOptions() {
   const addNode = useEditorStore((state) => state.addNode)
 
   function addText(kind: (typeof TEXT_KINDS)[number]) {
-    const page = doc.pages[0]
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
     const node = createTextNode(page, kind.sample)
@@ -98,7 +98,7 @@ function ShapeOptions() {
   const addNode = useEditorStore((state) => state.addNode)
 
   function add(kind: 'rect' | 'ellipse' | 'line' | 'frame' | 'pill') {
-    const page = doc.pages[0]
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
     if (kind === 'rect' || kind === 'ellipse') {
@@ -144,7 +144,7 @@ function ShapeOptions() {
   }
 
   function addSticker(symbol: string) {
-    const page = doc.pages[0]
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     const node = createTextNode(page, symbol)
     node.fontSize = Math.round(Math.min(page.width, page.height) * 0.2)
@@ -158,7 +158,7 @@ function ShapeOptions() {
   }
 
   function addQr() {
-    const page = doc.pages[0]
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     const url = window.prompt(
       'Pegá el link del QR (menú, WhatsApp, tu web o un texto):',
@@ -265,7 +265,7 @@ function UploadOptions() {
 
   async function handleFile(file: File | undefined) {
     if (!file) return
-    const page = doc.pages[0]
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
     setBusy(true)
@@ -298,7 +298,7 @@ function UploadOptions() {
   }
 
   function addFromLibrary(asset: StoredAsset) {
-    const page = useEditorStore.getState().doc.pages[0]
+    const page = useEditorStore.getState().doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     addNode(createImageNode(page, asset.src, asset.width, asset.height))
   }
@@ -390,7 +390,7 @@ function UploadOptions() {
 }
 
 function LayersOptions() {
-  const page = useEditorStore((state) => state.doc.pages[0])
+  const page = useEditorStore((state) => state.doc.pages[state.activePageIndex] ?? state.doc.pages[0])
   const selection = useEditorStore((state) => state.selection)
   const select = useEditorStore((state) => state.select)
   const run = useEditorStore((state) => state.run)

@@ -148,7 +148,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       if (delta && store.selection.length > 0) {
         event.preventDefault()
         const step = event.shiftKey ? NUDGE.big : NUDGE.step
-        const page = store.doc.pages[0]
+        const page = store.doc.pages[store.activePageIndex] ?? store.doc.pages[0]
         if (!page) return
         const [dx, dy] = delta
         for (const nodeId of store.selection) {

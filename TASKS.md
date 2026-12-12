@@ -61,6 +61,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Buscar y reemplazar texto en todo el diseño.
 - [x] Versiones guardadas con restauración.
 - [x] Pantalla completa y rejilla en el lienzo.
+- [x] Páginas múltiples: agregar, duplicar, borrar y cambiar de página.
 
 ## Pendiente — producto
 
