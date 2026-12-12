@@ -26,9 +26,9 @@ export default function ToolRail({ tool, onChange }: Props) {
             type="button"
             onClick={() => onChange(id)}
             aria-pressed={active}
-            className={`flex shrink-0 items-center gap-2 rounded-xl px-2 py-2 text-[11px] transition md:flex-col md:gap-1 ${
+            className={`flex shrink-0 items-center gap-2 rounded-2xl px-2 py-2 text-[11px] transition md:flex-col md:gap-1 ${
               active
-                ? 'bg-surface-2 text-white'
+                ? 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30'
                 : 'text-slate-500 hover:bg-surface-2/60 hover:text-slate-300'
             }`}
           >

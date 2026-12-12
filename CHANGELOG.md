@@ -128,6 +128,9 @@
 - **Todas las páginas en ZIP**: un solo archivo con una imagen PNG por página.
 - **Rebranding GENAG**: tema ciruela/violeta/fucsia del logo, serif elegante
   en títulos de la portada, resplandor de fondo y logo también en el editor.
+- **Rediseño de la interfaz**: tarjetas con sombra profunda y anillo luminoso,
+  logo como marca de agua en el inicio, líneas degradé bajo los títulos y
+  botones/píldoras con degradado de la marca.
 
 ### Corregido
 

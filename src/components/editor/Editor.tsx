@@ -235,7 +235,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="fixed bottom-4 right-4 z-20 flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-xl lg:hidden"
+          className="fixed bottom-4 right-4 z-20 flex items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-2 px-4 py-2.5 text-sm font-medium text-white shadow-xl shadow-accent/30 lg:hidden"
         >
           <SlidersHorizontal size={16} /> Editar elemento
         </button>

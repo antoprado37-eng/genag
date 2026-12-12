@@ -279,7 +279,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
         </button>
 
         <details className="relative ml-1">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent/90 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95 [&::-webkit-details-marker]:hidden">
             <Download size={15} />
             <span className="hidden sm:inline">Descargar</span>
             <ChevronDown size={13} />

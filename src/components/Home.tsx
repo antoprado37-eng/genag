@@ -387,7 +387,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
         </header>
 
         <div className="scroll-thin flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
+          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
+            <img
+              src="/brand/genag-logo.jpg"
+              alt=""
+              aria-hidden
+              className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
+            />
             <h1 className="text-2xl font-serif font-semibold tracking-tight text-white md:text-3xl">
               {heading}
             </h1>
@@ -655,7 +661,8 @@ function SectionHeading({
     <div className="flex items-end justify-between gap-4">
       <div>
         <h2 className="text-lg font-serif font-semibold text-white">{title}</h2>
-        <p className="text-xs text-slate-500">{hint}</p>
+        <div className="mt-1.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-accent to-accent-2" aria-hidden />
+        <p className="mt-1 text-xs text-slate-500">{hint}</p>
       </div>
       {action}
     </div>
@@ -680,7 +687,7 @@ function ProjectCard({
   onDelete: () => void
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/60">
+    <div className="genag-card group relative overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60">
       <button type="button" onClick={onOpen} className="flex w-full flex-col text-left">
         <div className="relative flex h-32 items-center justify-center overflow-hidden bg-surface-2 p-2">
           <PreviewThumb preview={project.preview} maxWidth={168} maxHeight={104} />
@@ -763,7 +770,7 @@ function TemplateCard({
   large?: boolean
 }) {
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/60 hover:bg-surface-2/40">
+    <div className="genag-card group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface-2/40">
       <button type="button" onClick={onOpen} className="flex w-full flex-col text-left">
         <div
           className={`relative flex items-center justify-center overflow-hidden bg-surface-2 ${
@@ -805,11 +812,11 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
     <button
       type="button"
       onClick={() => onPick(preset)}
-      className="group flex flex-col gap-2 text-left"
+      className="group flex flex-col gap-2 text-left transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
     >
-      <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
+      <div className="genag-card relative flex h-28 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
         <div
-          className="rounded-[3px] bg-gradient-to-br from-accent/30 to-accent-2/20 ring-1 ring-white/10 transition group-hover:from-accent/40"
+          className="rounded-[3px] bg-gradient-to-br from-accent/30 to-accent-2/20 ring-1 ring-white/10 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] transition group-hover:from-accent/40"
           style={{ width: thumb.width, height: thumb.height }}
         />
         <span className="absolute bottom-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 transition group-hover:opacity-100">
