@@ -25,7 +25,7 @@ import {
   Paintbrush,
   Trash2,
 } from 'lucide-react'
-import { FONTS } from '../../lib/document/factory'
+import { createId, FONTS } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
 import { prepareImage } from '../../lib/assets/image'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
@@ -34,6 +34,7 @@ import {
   deleteSnapshot,
   listSnapshots,
   loadSnapshot,
+  saveAsset,
   saveSnapshot,
   type SnapshotSummary,
 } from '../../lib/storage/local'
@@ -583,10 +584,29 @@ const FILTER_PRESETS: Array<{ label: string; value: NonNullable<Extract<SceneNod
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
   const fileRef = useRef<HTMLInputElement | null>(null)
+  const [savedToLibrary, setSavedToLibrary] = useState(false)
   const values = node.filters ?? {}
   const crop = node.crop ?? { left: 0, top: 0, right: 0, bottom: 0 }
   const radius = node.radius ?? 0
   const maxRadius = Math.round(Math.min(node.width, node.height) / 2)
+
+  async function saveToLibrary() {
+    const name = window.prompt('Nombre para tu librería:', 'Mi imagen')?.trim()
+    if (!name) return
+    try {
+      await saveAsset({
+        id: createId('a'),
+        name: name.slice(0, 120),
+        src: node.src,
+        width: node.naturalWidth,
+        height: node.naturalHeight,
+      })
+      setSavedToLibrary(true)
+      setTimeout(() => setSavedToLibrary(false), 2500)
+    } catch {
+      window.alert('No se pudo guardar en la librería. Probá de nuevo.')
+    }
+  }
 
   async function replaceImage(file: File) {
     try {
@@ -635,6 +655,13 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           Cambiar imagen
           <span className="block text-slate-500">Mantiene el lugar y el tamaño</span>
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => void saveToLibrary()}
+        className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+      >
+        {savedToLibrary ? 'Guardada en Mis imágenes ✓' : 'Guardar en Mis imágenes'}
       </button>
 
       <SectionTitle>Forma de la imagen</SectionTitle>

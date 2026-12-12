@@ -67,6 +67,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar todas las páginas como imágenes PNG.
 - [x] Reordenar páginas desde la barra inferior.
 - [x] Filtros rápidos de imagen (Vivo, Suave, Apagado, Retro, B/N).
+- [x] Guardar en la librería la imagen puesta en el diseño.
 
 ## Pendiente — producto
 
