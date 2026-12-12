@@ -64,6 +64,8 @@
   foto anterior se descarta).
 - Librería **Mis imágenes** en el dispositivo: cada foto subida queda guardada
   para reutilizarla en otros diseños; borrarla no toca los diseños que la usan.
+- Buscar y reemplazar texto en todo el diseño, ideal para cambiar marca,
+  teléfono o dirección en una plantilla.
 
 ### Corregido
 

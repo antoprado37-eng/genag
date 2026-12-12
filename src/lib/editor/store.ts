@@ -33,6 +33,7 @@ type EditorState = {
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
   alignSelection: (edge: AlignEdge) => void
   distributeSelection: (axis: DistributeAxis) => void
+  replaceText: (from: string, to: string) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
@@ -85,6 +86,21 @@ export function distributePatches(
 }
 
 /** Estado global del editor. El documento vive acá; Fabric solo lo dibuja. */
+
+/** Parches para reemplazar un texto en todos los nodos de texto dados. */
+export function textReplacementPatches(
+  nodes: SceneNode[],
+  from: string,
+  to: string,
+): Array<{ nodeId: string; patch: NodePatch }> {
+  if (!from) return []
+  return nodes.flatMap((node) => {
+    if (node.type !== 'text' || !node.text.includes(from)) return []
+    const text = node.text.split(from).join(to)
+    return text === node.text ? [] : [{ nodeId: node.id, patch: { text } }]
+  })
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   doc: { version: 1, id: 'vacio', name: 'Sin proyecto', pages: [{ id: 'p0', width: 1080, height: 1080, background: '#ffffff', nodes: [] }] },
   selection: [],
@@ -312,6 +328,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!page || selection.length < 3) return
     const selected = page.nodes.filter((node) => selection.includes(node.id))
     for (const { nodeId, patch } of distributePatches(selected, axis)) {
+      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
+    }
+  },
+
+  replaceText: (from, to) => {
+    const page = currentPage(get().doc)
+    if (!page) return
+    for (const { nodeId, patch } of textReplacementPatches(page.nodes, from, to)) {
       get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
     }
   },

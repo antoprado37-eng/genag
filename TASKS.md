@@ -58,6 +58,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Animaciones en las plantillas de historia (tips, sorteo y cita).
 - [x] Cambiar la imagen manteniendo lugar y tamaño.
 - [x] Librería de imágenes guardadas en el dispositivo.
+- [x] Buscar y reemplazar texto en todo el diseño.
 
 ## Pendiente — producto
 

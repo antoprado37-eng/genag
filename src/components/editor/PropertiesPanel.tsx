@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -882,6 +882,9 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
   const page = useEditorStore((state) => state.doc.pages[0])
   const setBackground = useEditorStore((state) => state.setBackground)
   const setPageSize = useEditorStore((state) => state.setPageSize)
+  const replaceText = useEditorStore((state) => state.replaceText)
+  const [findText, setFindText] = useState('')
+  const [replaceWith, setReplaceWith] = useState('')
   if (!page) return null
 
   const gradient = page.gradient
@@ -921,6 +924,35 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
             Los elementos se reescalan al nuevo tamaño. Se puede deshacer.
           </p>
         </div>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-3">
+        <SectionTitle>Reemplazar texto</SectionTitle>
+        <input
+          value={findText}
+          onChange={(event) => setFindText(event.target.value)}
+          placeholder="Texto a buscar"
+          aria-label="Texto a buscar"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+        />
+        <input
+          value={replaceWith}
+          onChange={(event) => setReplaceWith(event.target.value)}
+          placeholder="Texto nuevo"
+          aria-label="Texto nuevo"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+        />
+        <button
+          type="button"
+          disabled={!findText}
+          onClick={() => replaceText(findText, replaceWith)}
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Reemplazar en todo el diseño
+        </button>
+        <p className="text-[10px] leading-relaxed text-slate-600">
+          Cambia todas las apariciones en los textos. Se puede deshacer.
+        </p>
       </section>
 
       <section className="space-y-2">

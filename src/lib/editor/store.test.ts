@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SceneNode } from '../document/schema'
-import { distributePatches } from './store'
+import { distributePatches, textReplacementPatches } from './store'
 
 function rect(
   id: string,
@@ -25,6 +25,32 @@ function rect(
     stroke: '#000000',
     strokeWidth: 0,
     radius: 0,
+  }
+}
+
+function textNode(id: string, text: string): SceneNode {
+  return {
+    id,
+    type: 'text',
+    x: 0,
+    y: 0,
+    width: 200,
+    height: 50,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    text,
+    fontSize: 32,
+    fontFamily: 'Arial, sans-serif',
+    fontStyle: 'normal',
+    fontWeight: 400,
+    textAlign: 'left',
+    lineHeight: 1.2,
+    fill: '#000000',
+    stroke: '#000000',
+    strokeWidth: 0,
+    shadow: null,
   }
 }
 
@@ -65,5 +91,25 @@ describe('distribuir selección', () => {
       'horizontal',
     )
     expect(withThird.map((patch) => patch.nodeId)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('reemplaza un texto en todos los nodos que lo contienen', () => {
+    const patches = textReplacementPatches(
+      [
+        textNode('a', 'Mi marca es Genag'),
+        rect('b', 0, 0, 10, 10),
+        textNode('c', 'Genag y Genag'),
+        textNode('d', 'Sin la palabra'),
+      ],
+      'Genag',
+      'Estudio',
+    )
+
+    expect(patches).toEqual([
+      { nodeId: 'a', patch: { text: 'Mi marca es Estudio' } },
+      { nodeId: 'c', patch: { text: 'Estudio y Estudio' } },
+    ])
+    expect(textReplacementPatches([textNode('a', 'Hola')], '', 'X')).toEqual([])
+    expect(textReplacementPatches([textNode('a', 'Hola')], 'Hola', 'Hola')).toEqual([])
   })
 })
