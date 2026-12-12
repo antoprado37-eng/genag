@@ -9,6 +9,7 @@ import type {
   RectNode,
   SceneNode,
   StarNode,
+  SvgNode,
   TextNode,
   TriangleNode,
 } from './schema'
@@ -236,6 +237,43 @@ export function createDiamondNode(page: Page): DiamondNode {
   }
 }
 
+/** Crea un adorno SVG centrado, ocupando hasta el 35 % de la página. */
+export function createSvgNode(
+  page: Page,
+  src: string,
+  naturalWidth: number,
+  naturalHeight: number,
+): SvgNode {
+  const scale = Math.min(
+    (page.width * 0.35) / Math.max(1, naturalWidth),
+    (page.height * 0.35) / Math.max(1, naturalHeight),
+    1,
+  )
+  const width = Math.max(1, Math.round(naturalWidth * scale))
+  const height = Math.max(1, Math.round(naturalHeight * scale))
+  // Sin width/height algunos navegadores le dan tamaño 0 al dibujarlo.
+  const text = /width\s*=/i.test(src)
+    ? src
+    : src.replace(/<svg([^>]*)>/i, `<svg$1 width="${naturalWidth}" height="${naturalHeight}">`)
+
+  return {
+    id: createId('v'),
+    type: 'svg',
+    x: Math.round((page.width - width) / 2),
+    y: Math.round((page.height - height) / 2),
+    width,
+    height,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    src: text,
+    naturalWidth,
+    naturalHeight,
+    shadow: null,
+  }
+}
+
 /** Escala la imagen para que entre en el 70 % de la página, centrada. */
 export function createImageNode(
   page: Page,
@@ -304,6 +342,8 @@ export function nodeLabel(node: SceneNode): string {
       return 'Rombo'
     case 'group':
       return 'Grupo'
+    case 'svg':
+      return 'SVG'
     case 'image':
       return 'Imagen'
   }

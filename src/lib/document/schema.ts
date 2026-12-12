@@ -156,6 +156,18 @@ export const diamondNodeSchema = z.object({
   ...shapeStyle,
 })
 
+export const svgNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('svg'),
+  /** Texto del SVG (no data URL): permite recolorear sus rellenos. */
+  src: z.string().min(1).max(2_000_000),
+  naturalWidth: z.number().positive().max(20_000),
+  naturalHeight: z.number().positive().max(20_000),
+  /** Color aplicado a los rellenos/trazo del SVG. Sin color: el original. */
+  color: colorSchema.optional(),
+  shadow: textShadowSchema.nullable().optional(),
+})
+
 export const groupNodeSchema = z.object({
   ...baseShape,
   type: z.literal('group'),
@@ -192,6 +204,7 @@ export const nodeSchema: z.ZodType<SceneNode> = z.discriminatedUnion('type', [
   heartNodeSchema,
   diamondNodeSchema,
   groupNodeSchema,
+  svgNodeSchema,
   imageNodeSchema,
 ])
 
@@ -243,6 +256,7 @@ export type GroupNode = {
   children: SceneNode[]
 }
 export type ImageNode = z.infer<typeof imageNodeSchema>
+export type SvgNode = z.infer<typeof svgNodeSchema>
 export type SceneNode =
   | TextNode
   | RectNode
@@ -252,6 +266,7 @@ export type SceneNode =
   | HeartNode
   | DiamondNode
   | GroupNode
+  | SvgNode
   | ImageNode
 export type Page = Omit<z.infer<typeof pageSchema>, 'nodes'> & { nodes: SceneNode[] }
 export type DesignDocument = Omit<z.infer<typeof documentSchema>, 'pages'> & { pages: Page[] }
@@ -293,6 +308,7 @@ export type NodePatch = {
   strokeWidth?: number
   radius?: number
   frameShape?: 'rect' | 'circle' | 'star' | 'triangle' | 'heart'
+  color?: string
   src?: string
   naturalWidth?: number
   naturalHeight?: number
@@ -338,6 +354,10 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   group: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+  ],
+  svg: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'src', 'naturalWidth', 'naturalHeight', 'color', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',

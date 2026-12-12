@@ -107,6 +107,8 @@
   el grupo transforma a sus hijos.
 - **Collage**: grillas de 2, 3, 4 fotos o 1 grande + 2, con espacios
   independientes listos para soltar fotos encima.
+- **SVG editable v1**: los adornos SVG son nodos propios recoloreables
+  (rellenos y trazo) desde Propiedades, también desde la Biblioteca.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).

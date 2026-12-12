@@ -17,9 +17,9 @@ import {
   Trash2,
   Triangle,
 } from 'lucide-react'
-import { prepareImage } from '../../lib/assets/image'
+import { parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
 import type { GroupNode, SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
 import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
@@ -286,6 +286,16 @@ function ShapeOptions() {
   async function addAsset(item: { url: string; name: string }) {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
+    if (item.url.endsWith('.svg')) {
+      try {
+        const text = await (await fetch(item.url)).text()
+        const size = parseSvgSize(text)
+        addNode(createSvgNode(page, text, size.width, size.height))
+      } catch {
+        // Si no se pudo leer, se saltea el adorno.
+      }
+      return
+    }
     const img = new Image()
     img.src = item.url
     try {
@@ -477,7 +487,13 @@ function UploadOptions() {
     setError(null)
     try {
       const image = await prepareImage(file)
-      addNode(createImageNode(page, image.src, image.width, image.height))
+      if (file.type.includes('svg')) {
+        const text = await file.text()
+        const size = parseSvgSize(text)
+        addNode(createSvgNode(page, text, size.width, size.height))
+      } else {
+        addNode(createImageNode(page, image.src, image.width, image.height))
+      }
       // Queda guardada en la librería para reutilizarla en otros diseños. Si
       // no hay espacio, el diseño igual ya tiene la imagen puesta.
       try {

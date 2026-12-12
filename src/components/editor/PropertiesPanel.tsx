@@ -126,6 +126,20 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
 
       <AlignSection />
 
+      {node.type === 'svg' && (
+        <section>
+          <SectionTitle>Color del adorno</SectionTitle>
+          <ColorField
+            label="Color"
+            value={node.color ?? '#111827'}
+            onChange={(color) => patch({ color })}
+          />
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-600">
+            Recolorea los rellenos del SVG. Sin color elegido se ve el original.
+          </p>
+        </section>
+      )}
+
       {node.type === 'text' && <TextProperties node={node} />}
       {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse' || node.type === 'star' || node.type === 'triangle' || node.type === 'heart' || node.type === 'diamond') && (
         <section className="space-y-2">

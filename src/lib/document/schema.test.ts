@@ -73,6 +73,8 @@ describe('documento', () => {
     expect(allowedPatchKeys('diamond')).toContain('shadow')
     expect(allowedPatchKeys('group')).toContain('flipX')
     expect(allowedPatchKeys('group')).not.toContain('fill')
+    expect(allowedPatchKeys('svg')).toContain('color')
+    expect(allowedPatchKeys('svg')).toContain('src')
   })
 
   it('acepta degradados, contorno, sombra y ajustes de imagen', () => {
@@ -111,6 +113,12 @@ describe('documento', () => {
             stroke: '#111827', strokeWidth: 0, radius: 0,
           },
         ],
+      },
+      {
+        id: 'v1', type: 'svg', x: 0, y: 0, width: 120, height: 120, rotation: 0,
+        opacity: 1, locked: false, visible: true,
+        src: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#ff0000"/></svg>',
+        naturalWidth: 100, naturalHeight: 100, color: '#00cc66', shadow: null,
       },
     ]
     expect(safeParseDocument(doc).ok).toBe(true)

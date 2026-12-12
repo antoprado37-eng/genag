@@ -23,6 +23,7 @@ import type {
   PageGradient,
   GradientFill,
   SceneNode,
+  SvgNode,
   TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
@@ -216,6 +217,21 @@ function diamondPoints(width: number, height: number): Array<{ x: number; y: num
     { x: 0, y: height / 2 },
     { x: -width / 2, y: 0 },
   ]
+}
+
+/** Recolorea los rellenos/trazo de un SVG (salvo los `none`). */
+function recolorSvg(text: string, color?: string): string {
+  if (!color) return text
+  return text
+    .replace(/\b(fill|stroke)="[^"]*"/gi, (match, _attr: string, offset: number, whole: string) =>
+      /none/i.test(whole.slice(offset, offset + 40)) ? match : match.replace(/"[^"]*"/, `"${color}"`),
+    )
+    .replace(/fill\s*:\s*[^;"}]+/gi, `fill:${color}`)
+}
+
+/** URL de datos del SVG ya recoloreado, lista para cargar como imagen. */
+function svgDataUrl(nodeSvg: SvgNode): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(recolorSvg(nodeSvg.src, nodeSvg.color))}`
 }
 
 /**
@@ -747,7 +763,10 @@ export class CanvasEngine {
     // La imagen se estira al tamaño del nodo; las formas ya tienen su tamaño.
     let baseX = 1
     let baseY = 1
-    if (node.type === 'image') {
+    if (node.type === 'svg') {
+      baseX = (node.width * s) / Math.max(1, node.naturalWidth)
+      baseY = (node.height * s) / Math.max(1, node.naturalHeight)
+    } else if (node.type === 'image') {
       const naturalWidth = object.width || node.naturalWidth || 1
       const naturalHeight = object.height || node.naturalHeight || 1
       baseX = (node.width * s) / naturalWidth
@@ -858,6 +877,13 @@ export class CanvasEngine {
       return
     }
 
+    if (node.type === 'svg') {
+      this.ensureSvg(node)
+      const object = this.objects.get(node.id)
+      if (object) this.applySvgObject(object, node)
+      return
+    }
+
     if (node.type === 'image') {
       this.ensureImage(node)
       const object = this.objects.get(node.id)
@@ -926,6 +952,23 @@ export class CanvasEngine {
           opacity: (sub.opacity ?? 1) * (node.opacity ?? 1),
         })
         kids.push(sub)
+        continue
+      }
+
+      if (child.type === 'svg') {
+        const element = this.elementCache.get(child.id)
+        if (!element) {
+          this.ensureSvg(child)
+          continue
+        }
+        const object = new FabricImage(element)
+        this.applySvgObject(object, child)
+        object.set({
+          left: (object.left ?? 0) - centerX,
+          top: (object.top ?? 0) - centerY,
+          opacity: (object.opacity ?? 1) * (node.opacity ?? 1),
+        })
+        kids.push(object)
         continue
       }
 
@@ -1008,6 +1051,8 @@ export class CanvasEngine {
         return object instanceof Rect
       case 'group':
         return object instanceof Group && !(object instanceof ActiveSelection)
+      case 'svg':
+        return object instanceof FabricImage
       default:
         return object instanceof FabricImage
     }
@@ -1362,6 +1407,78 @@ export class CanvasEngine {
 
     object.filters = list
     object.applyFilters()
+  }
+
+  private applySvgObject(object: FabricObject, node: SvgNode): void {
+    this.applyBase(object, node)
+    object.set({
+      flipX: node.flipX === true,
+      flipY: node.flipY === true,
+      shadow: makeShadow(node.shadow, this.scale),
+    })
+    object.dirty = true
+    this.applyMotion(object, node)
+  }
+
+  private ensureSvg(node: SvgNode): void {
+    if (this.loadingImages.has(node.id)) return
+    const derived = svgDataUrl(node)
+
+    const existing = this.objects.get(node.id)
+    if (existing) {
+      if (this.imageSources.get(node.id) === derived) return
+      this.objects.delete(node.id)
+      this.imageSources.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    this.loadingImages.add(node.id)
+    FabricImage.fromURL(derived, { crossOrigin: 'anonymous' })
+      .then((image) => {
+        this.loadingImages.delete(node.id)
+        if (this.disposed) return
+        this.elementCache.set(node.id, image.getElement() as HTMLImageElement)
+        const page = this.page
+        if (!page) return
+        const current = findNodeDeep(page.nodes, node.id)
+        if (!current || current.type !== 'svg') return
+        if (svgDataUrl(current) !== derived) {
+          this.ensureSvg(current)
+          return
+        }
+        if (!page.nodes.some((n) => n.id === node.id)) {
+          const topGroup = page.nodes.find(
+            (n) => n.type === 'group' && findNodeDeep([n], node.id),
+          )
+          if (topGroup && topGroup.type === 'group') {
+            this.applying = true
+            try {
+              this.upsertGroup(topGroup)
+            } finally {
+              this.applying = false
+            }
+            this.canvas.requestRenderAll()
+          }
+          return
+        }
+
+        this.applying = true
+        try {
+          this.ids.set(image, node.id)
+          this.objects.set(node.id, image)
+          this.imageSources.set(node.id, derived)
+          this.applySvgObject(image, current)
+          this.canvas.add(image)
+          const index = page.nodes.findIndex((n) => n.id === node.id)
+          if (index >= 0) this.canvas.moveObjectTo(image, index)
+        } finally {
+          this.applying = false
+        }
+        this.canvas.requestRenderAll()
+      })
+      .catch(() => {
+        this.loadingImages.delete(node.id)
+      })
   }
 
   private ensureImage(node: ImageNode): void {
