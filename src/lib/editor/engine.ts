@@ -251,6 +251,7 @@ export class CanvasEngine {
   private readonly filterSignatures = new Map<string, string>()
   private readonly imageSources = new Map<string, string>()
   private readonly elementCache = new Map<string, HTMLImageElement>()
+  private readonly effectWrappers = new WeakSet<FabricObject>()
 
   private page: Page | null = null
   private scale = 1
@@ -744,16 +745,17 @@ export class CanvasEngine {
         ? REST_MOTION
         : motionAt(node.animation ?? undefined, this.motionTime)
 
-    // El grupo se ubica por su centro (origen de Fabric Group) y sin rotación
-    // propia: los hijos ya llevan la rotación horneada en el documento.
-    if (node.type === 'group') {
+    // El grupo (o un objeto con sombras múltiples) se ubica por su centro
+    // (origen de Fabric Group) y sin rotación propia: los hijos ya llevan la
+    // rotación horneada en el documento.
+    if (node.type === 'group' || this.effectWrappers.has(object)) {
       object.set({
         left: (node.x + node.width / 2 + state.dx * node.width) * s,
         top: (node.y + node.height / 2 + state.dy * node.height) * s,
         scaleX: state.scale,
         scaleY: state.scale,
-        flipX: node.flipX === true,
-        flipY: node.flipY === true,
+        flipX: node.type === 'group' ? node.flipX === true : false,
+        flipY: node.type === 'group' ? node.flipY === true : false,
         angle: state.angle,
         opacity: state.opacity,
       })
@@ -883,6 +885,17 @@ export class CanvasEngine {
       return
     }
 
+    if (
+      node.type !== 'image' &&
+      node.type !== 'svg' &&
+      'shadows' in node &&
+      node.shadows &&
+      node.shadows.length > 0
+    ) {
+      this.upsertWithShadows(node)
+      return
+    }
+
     if (node.type === 'svg') {
       this.ensureSvg(node)
       const object = this.objects.get(node.id)
@@ -919,6 +932,88 @@ export class CanvasEngine {
    * hijos de un Group ya creado de forma confiable. Si el grupo estaba
    * seleccionado, la selección se restaura sobre el objeto nuevo.
    */
+  /**
+   * Objeto con sombras adicionales: copias detrás (una por sombra extra) más
+   * el objeto principal, agrupados como un solo elemento seleccionable.
+   */
+  private upsertWithShadows(
+    node: Extract<SceneNode, { type: 'text' | 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' }>,
+  ): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const kids: FabricObject[] = []
+
+    const extras = node.shadows ?? []
+    for (let i = extras.length - 1; i >= 0; i -= 1) {
+      const extra = extras[i]!
+      const copyNode = { ...node, shadow: extra }
+      const copy = this.createShape(copyNode)
+      this.applyShape(copy, copyNode)
+      copy.set({
+        fill: extra.color,
+        stroke: null,
+        shadow: makeShadow(extra, s),
+        left: (copy.left ?? 0) + extra.offsetX * s,
+        top: (copy.top ?? 0) + extra.offsetY * s,
+        selectable: false,
+        evented: false,
+      })
+      kids.push(copy)
+    }
+
+    const main = this.createShape(node)
+    this.applyShape(main, node)
+    kids.push(main)
+
+    for (const kid of kids) {
+      kid.set({ left: (kid.left ?? 0) - centerX, top: (kid.top ?? 0) - centerY })
+    }
+
+    const group = new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
+    this.effectWrappers.add(group)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    group.set({
+      selectable: !node.locked,
+      evented: true,
+      cornerSize: 12,
+      touchCornerSize: 32,
+      transparentCorners: false,
+      cornerColor: '#7c5cff',
+      cornerStrokeColor: '#ffffff',
+      borderColor: '#7c5cff',
+      borderScaleFactor: 1.5,
+    })
+    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+    this.applyMotion(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
   /** Texto curvo: letras sobre un arco, agrupadas como un solo objeto. */
   private upsertCurvedText(node: Extract<SceneNode, { type: 'text' }>): void {
     const existing = this.objects.get(node.id)
@@ -1740,15 +1835,15 @@ export class CanvasEngine {
     // múltiple). Se descompone para obtener centro, escala y rotación reales.
     const matrix = util.qrDecompose(object.calcTransformMatrix())
 
-    // El texto curvo se ubica por su centro: la caja del arco no es la caja
-    // del nodo, así que ancho/alto se conservan tal cual.
-    if (node.type === 'text' && node.textCurve) {
+    // Los envoltorios (texto curvo y sombras múltiples) se ubican por su
+    // centro: la caja visible no es la caja del nodo, ancho/alto se conservan.
+    if ((node.type === 'text' && node.textCurve) || this.effectWrappers.has(object)) {
       return {
         x: round(matrix.translateX / s - node.width / 2),
         y: round(matrix.translateY / s - node.height / 2),
         width: node.width,
         height: node.height,
-        rotation: round(matrix.angle),
+        rotation: round(node.rotation + matrix.angle),
         opacity: node.opacity,
       }
     }

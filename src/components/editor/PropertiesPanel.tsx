@@ -252,7 +252,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       {(node.type === 'rect' || node.type === 'ellipse' || node.type === 'star' || node.type === 'triangle' || node.type === 'heart' || node.type === 'diamond') && (
         <section>
           <SectionTitle>Sombra</SectionTitle>
-          <ShadowPresets shadow={node.shadow ?? null} glowColor={node.fill} />
+          <ShadowPresets shadow={node.shadow ?? null} shadows={node.shadows} glowColor={node.fill} />
         </section>
       )}
       {node.type === 'image' && <ImageProperties node={node} />}
@@ -678,7 +678,7 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
 
       <div>
         <SectionTitle>Sombra</SectionTitle>
-        <ShadowPresets shadow={shadow} glowColor={node.fill} />
+        <ShadowPresets shadow={shadow} shadows={node.shadows} glowColor={node.fill} />
       </div>
     </div>
   )
@@ -686,9 +686,11 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
 
 function ShadowPresets({
   shadow,
+  shadows,
   glowColor = '#7c5cff',
 }: {
   shadow: TextShadow | null
+  shadows?: TextShadow[]
   glowColor?: string
 }) {
   const patch = useEditorStore((state) => state.patchSelection)
@@ -754,6 +756,51 @@ function ShadowPresets({
               onChange={(offsetY) => patch({ shadow: { ...shadow, offsetY } })}
             />
           </div>
+        </div>
+      )}
+
+      {shadows !== undefined && (
+        <div className="space-y-2 border-t border-line pt-2">
+          <span className="text-xs text-slate-400">Sombras adicionales</span>
+          {(shadows ?? []).map((extra, index) => (
+            <div key={index} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <ColorField
+                  label={`Sombra ${index + 2}`}
+                  value={extra.color}
+                  onChange={(color) =>
+                    patch({
+                      shadows: (shadows ?? []).map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, color } : item,
+                      ),
+                    })
+                  }
+                />
+              </div>
+              <IconButton
+                label="Quitar sombra adicional"
+                onClick={() =>
+                  patch({ shadows: (shadows ?? []).filter((_, itemIndex) => itemIndex !== index) })
+                }
+              >
+                <Trash2 size={13} />
+              </IconButton>
+            </div>
+          ))}
+          {(shadows ?? []).length < 3 && (
+            <ChipButton
+              onClick={() =>
+                patch({
+                  shadows: [
+                    ...(shadows ?? []),
+                    { color: '#000000', blur: 20, offsetX: 10, offsetY: 10 },
+                  ],
+                })
+              }
+            >
+              + Agregar sombra
+            </ChipButton>
+          )}
         </div>
       )}
     </>

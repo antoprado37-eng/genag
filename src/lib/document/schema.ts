@@ -83,6 +83,8 @@ const textStyle = {
   stroke: colorSchema.optional(),
   strokeWidth: z.number().min(0).max(50).optional(),
   shadow: textShadowSchema.nullable().optional(),
+  /** Sombras adicionales detrás de la principal. */
+  shadows: z.array(textShadowSchema).max(3).optional(),
 }
 
 export const imageFiltersSchema = z.object({
@@ -108,6 +110,8 @@ export const imageCropSchema = z
 
 const shapeStyle = {
   fill: colorSchema,
+  /** Sombras adicionales detrás de la principal. */
+  shadows: z.array(textShadowSchema).max(3).optional(),
   /** Degradado de relleno. Si está, reemplaza al color sólido. */
   fillGradient: gradientFillSchema.optional(),
   stroke: colorSchema,
@@ -316,6 +320,7 @@ export type NodePatch = {
   naturalWidth?: number
   naturalHeight?: number
   shadow?: z.infer<typeof textShadowSchema> | null
+  shadows?: Array<z.infer<typeof textShadowSchema>>
   filters?: z.infer<typeof imageFiltersSchema>
   crop?: z.infer<typeof imageCropSchema>
   flipX?: boolean
@@ -329,31 +334,31 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
   ],
   ellipse: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow', 'shadows',
   ],
   star: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
   ],
   triangle: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
   ],
   heart: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
   ],
   diamond: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
   ],
   group: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
