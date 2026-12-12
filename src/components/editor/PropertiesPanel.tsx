@@ -96,7 +96,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             />
           </div>
         </div>
-        <p className="mt-1 text-[10px] text-slate-600">
+        <p className="mt-1 text-[10px] text-[#9b8ab0]">
           {node.type === 'image'
             ? 'Arrastrá una esquina del lienzo para agrandar sin deformar.'
             : 'Píxeles de la página.'}
@@ -134,7 +134,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             value={node.color ?? '#111827'}
             onChange={(color) => patch({ color })}
           />
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-600">
+          <p className="mt-1 text-[10px] leading-relaxed text-[#9b8ab0]">
             Recolorea los rellenos del SVG. Sin color elegido se ve el original.
           </p>
         </section>
@@ -368,7 +368,7 @@ function AlignSection() {
           </ChipButton>
         </div>
       )}
-      <p className="mt-1 text-[10px] text-slate-600">
+      <p className="mt-1 text-[10px] text-[#9b8ab0]">
         Con uno solo alinea a la página; con varios, contra el grupo.
       </p>
     </section>
@@ -384,10 +384,10 @@ function MultiPanel({ count, onPreview }: { count: number; onPreview?: () => voi
     <div className="space-y-5">
       <section>
         <SectionTitle>Selección múltiple</SectionTitle>
-        <p className="text-sm text-slate-200">
+        <p className="text-sm text-violet-950">
           {count} elementos seleccionados
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[11px] leading-relaxed text-[#7d6b91]">
           Se mueven, alinean y borran juntos. Para editar uno solo, hacé clic sobre él.
           Mantené Shift para sumar o quitar elementos.
         </p>
@@ -421,7 +421,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
       <select
         value={node.fontFamily}
         onChange={(event) => patch({ fontFamily: event.target.value })}
-        className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+        className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       >
         {FONTS.map((font) => (
           <option key={font.value} value={font.value}>
@@ -550,9 +550,9 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             onChange={(event) => patch({ text: event.target.value })}
             rows={2}
             aria-label="Texto curvo a editar"
-            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
           />
-          <p className="text-[10px] leading-relaxed text-slate-600">
+          <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
             El texto curvo se edita acá arriba; el doble clic no funciona sobre el arco.
           </p>
         </>
@@ -569,7 +569,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             <button
               type="button"
               onClick={() => patch({ textDecorationColor: null })}
-              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
             >
               Línea del mismo color que el texto
             </button>
@@ -608,7 +608,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             <button
               type="button"
               onClick={() => patch({ textBackground: null })}
-              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
             >
               Quitar resaltado
             </button>
@@ -617,14 +617,14 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
           <button
             type="button"
             onClick={() => patch({ textBackground: '#c6ff00' })}
-            className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+            className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
           >
             Agregar resaltado
           </button>
         )}
       </div>
       <TextEffects node={node} />
-      <p className="text-[10px] leading-relaxed text-slate-600">
+      <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
         Doble clic en el lienzo para editar el texto.
       </p>
     </section>
@@ -657,8 +657,8 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
               onClick={() => patch({ strokeWidth: width })}
               className={`h-8 min-w-10 rounded-lg border px-2 text-xs transition ${
                 outline === width
-                  ? 'border-accent/60 bg-accent/15 text-white'
-                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+                  ? 'border-accent/60 bg-accent/25 text-violet-950'
+                  : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
               }`}
             >
               {width === 0 ? 'Sin' : width}
@@ -715,8 +715,8 @@ function ShadowPresets({
               }
               className={`h-8 rounded-lg border px-2.5 text-xs transition ${
                 active
-                  ? 'border-accent/60 bg-accent/15 text-white'
-                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+                  ? 'border-accent/60 bg-accent/25 text-violet-950'
+                  : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
               }`}
             >
               {preset.label}
@@ -761,7 +761,7 @@ function ShadowPresets({
 
       {shadows !== undefined && (
         <div className="space-y-2 border-t border-line pt-2">
-          <span className="text-xs text-slate-400">Sombras adicionales</span>
+          <span className="text-xs text-violet-900/60">Sombras adicionales</span>
           {(shadows ?? []).map((extra, index) => (
             <div key={index} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
@@ -883,24 +883,24 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-white"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
       >
         <ImagePlus size={20} />
         <span className="text-[11px] leading-tight">
           Cambiar imagen
-          <span className="block text-slate-500">Mantiene el lugar y el tamaño</span>
+          <span className="block text-[#7d6b91]">Mantiene el lugar y el tamaño</span>
         </span>
       </button>
       <button
         type="button"
         onClick={() => void saveToLibrary()}
-        className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+        className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
       >
         {savedToLibrary ? 'Guardada en Mis imágenes ✓' : 'Guardar en Mis imágenes'}
       </button>
 
       <SectionTitle>Forma de la imagen</SectionTitle>
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-[11px] leading-relaxed text-[#7d6b91]">
         Doble clic en la foto para reencuadrarla dentro del marco: mové el mouse y
         hacé clic para soltar.
       </p>
@@ -916,21 +916,21 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         <button
           type="button"
           onClick={() => patch({ radius: 0, frameShape: 'rect' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
         >
           Recta
         </button>
         <button
           type="button"
           onClick={() => patch({ radius: Math.round(Math.min(node.width, node.height) * 0.08), frameShape: 'rect' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
         >
           Suave
         </button>
         <button
           type="button"
           onClick={() => patch({ radius: maxRadius, frameShape: 'circle' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
         >
           Círculo
         </button>
@@ -1051,8 +1051,8 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           onClick={() => patch({ filters: { ...values, grayscale: !values.grayscale } })}
           className={`h-8 rounded-lg border px-2.5 text-xs transition ${
             values.grayscale
-              ? 'border-accent/60 bg-accent/15 text-white'
-              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+              ? 'border-accent/60 bg-accent/25 text-violet-950'
+              : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
           }`}
         >
           Blanco y negro
@@ -1060,7 +1060,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         <button
           type="button"
           onClick={() => patch({ filters: {} })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900/60 transition hover:text-violet-950"
         >
           Restablecer
         </button>
@@ -1138,7 +1138,7 @@ function AnimationSection({
           </ChipButton>
         ))}
       </div>
-      <p className="text-[10px] text-slate-500">Que se repiten durante todo el video</p>
+      <p className="text-[10px] text-[#7d6b91]">Que se repiten durante todo el video</p>
       <div className="flex flex-wrap gap-1.5">
         {loops.map((preset) => (
           <ChipButton key={preset.id} active={current?.preset === preset.id} onClick={() => apply(preset.id)}>
@@ -1176,12 +1176,12 @@ function AnimationSection({
         <button
           type="button"
           onClick={onPreview}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
         >
           Reproducir animaciones
         </button>
       )}
-      <p className="text-[10px] leading-relaxed text-slate-600">
+      <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
         Las animaciones se ven en el video (Descargar → Video). La imagen que descargás
         queda con todo en su lugar.
       </p>
@@ -1283,14 +1283,14 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
     <div className="space-y-5">
       <section>
         <SectionTitle>Página</SectionTitle>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-violet-900/60">
           {page.width} × {page.height} px
         </p>
-        <p className="mt-1 text-[10px] text-slate-600">
+        <p className="mt-1 text-[10px] text-[#9b8ab0]">
           {page.nodes.length} {page.nodes.length === 1 ? 'elemento' : 'elementos'}
         </p>
         <div className="mt-3">
-          <label className="mb-1 block text-xs text-slate-400" htmlFor="page-size-select">
+          <label className="mb-1 block text-xs text-violet-900/60" htmlFor="page-size-select">
             Cambiar tamaño del diseño
           </label>
           <select
@@ -1300,7 +1300,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
               const preset = PRESETS.find((item) => item.id === event.target.value)
               if (preset) setPageSize(preset.width, preset.height)
             }}
-            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
           >
             <option value="">Tamaño actual</option>
             {PRESETS.map((preset) => (
@@ -1309,7 +1309,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[10px] text-slate-600">
+          <p className="mt-1 text-[10px] text-[#9b8ab0]">
             Los elementos se reescalan al nuevo tamaño. Se puede deshacer.
           </p>
         </div>
@@ -1322,24 +1322,24 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           onChange={(event) => setFindText(event.target.value)}
           placeholder="Texto a buscar"
           aria-label="Texto a buscar"
-          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
         />
         <input
           value={replaceWith}
           onChange={(event) => setReplaceWith(event.target.value)}
           placeholder="Texto nuevo"
           aria-label="Texto nuevo"
-          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
         />
         <button
           type="button"
           disabled={!findText}
           onClick={() => replaceText(findText, replaceWith)}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Reemplazar en todo el diseño
         </button>
-        <p className="text-[10px] leading-relaxed text-slate-600">
+        <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
           Cambia todas las apariciones en los textos. Se puede deshacer.
         </p>
       </section>
@@ -1350,12 +1350,12 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           type="button"
           disabled={snapBusy}
           onClick={() => void handleSaveSnapshot()}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {snapBusy ? 'Guardando versión…' : 'Guardar versión ahora'}
         </button>
         {snapshots.length === 0 ? (
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-[11px] leading-relaxed text-[#7d6b91]">
             Todavía no hay versiones. Guardá una antes de tocar algo importante.
           </p>
         ) : (
@@ -1366,8 +1366,8 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
                 className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/50 px-2.5 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs text-slate-200">{snapshot.name}</div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="truncate text-xs text-violet-950">{snapshot.name}</div>
+                  <div className="text-[10px] text-[#7d6b91]">
                     {new Date(snapshot.createdAt).toLocaleString('es-AR', {
                       day: '2-digit',
                       month: 'short',
@@ -1394,7 +1394,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
             ))}
           </div>
         )}
-        <p className="text-[10px] leading-relaxed text-slate-600">
+        <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
           Se guardan las últimas 8 versiones de este diseño, en este dispositivo.
         </p>
       </section>
@@ -1404,11 +1404,11 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         <button
           type="button"
           onClick={() => void handleSaveTemplate()}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
         >
           Guardar diseño como plantilla
         </button>
-        <p className="text-[10px] leading-relaxed text-slate-600">
+        <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
           Aparece en la galería de Plantillas, lista para reusar cuantas veces quieras.
         </p>
       </section>
@@ -1435,8 +1435,8 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           }}
           className={`h-8 w-full rounded-lg border px-2.5 text-xs transition ${
             gradient
-              ? 'border-accent/60 bg-accent/15 text-white'
-              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+              ? 'border-accent/60 bg-accent/25 text-violet-950'
+              : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
           }`}
         >
           {gradient ? 'Quitar degradado' : 'Agregar degradado'}
@@ -1499,13 +1499,13 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         <button
           type="button"
           onClick={onPreview}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
         >
           Reproducir animaciones
         </button>
       )}
 
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-[11px] leading-relaxed text-[#7d6b91]">
         Seleccioná un elemento para editar sus propiedades.
       </p>
     </div>

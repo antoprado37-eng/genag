@@ -131,6 +131,9 @@
 - **Rediseño de la interfaz**: tarjetas con sombra profunda y anillo luminoso,
   logo como marca de agua en el inicio, líneas degradé bajo los títulos y
   botones/píldoras con degradado de la marca.
+- **Editor estilo Genag claro**: paneles lavanda/blancos con texto ciruela,
+  barra superior y riel oscuros con logo y tagline, lienzo lavanda con puntos
+  violetas.
 
 ### Corregido
 

@@ -182,8 +182,16 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-3">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-[#1d1129] px-2 shadow-lg shadow-black/20 md:px-3">
       <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+      <div className="hidden shrink-0 leading-none sm:block">
+        <div className="text-[13px] font-extrabold tracking-wide text-white">
+          GENAG <span className="text-fuchsia-400">STUDIO</span>
+        </div>
+        <div className="mt-0.5 font-serif text-[10px] italic text-violet-200/70">
+          Imaginá. Creá. Inspiró.
+        </div>
+      </div>
       <button
         type="button"
         onClick={onExit}

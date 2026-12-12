@@ -182,7 +182,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
   if (!ready) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
+      <div className="flex h-full items-center justify-center text-[#7d6b91]">
         <Loader2 size={20} className="animate-spin" />
       </div>
     )
@@ -256,19 +256,19 @@ function PanelHeader({ onClose, hint = false }: { onClose: () => void; hint?: bo
   return (
     <>
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7d6b91]">
           Editar elemento
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-slate-300 hover:bg-surface-2"
+          className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-violet-900 hover:bg-surface-2"
         >
           <X size={14} /> Listo
         </button>
       </div>
       {hint && (
-        <p className="mb-3 text-[11px] leading-relaxed text-slate-500">
+        <p className="mb-3 text-[11px] leading-relaxed text-[#7d6b91]">
           El lienzo queda arriba: arrastrá los tiradores de las esquinas para cambiar el
           tamaño, o usá los campos de abajo.
         </p>

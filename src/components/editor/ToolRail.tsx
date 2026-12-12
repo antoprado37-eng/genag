@@ -17,7 +17,7 @@ type Props = {
 
 export default function ToolRail({ tool, onChange }: Props) {
   return (
-    <nav className="flex shrink-0 gap-1 overflow-x-auto border-line bg-surface p-2 max-md:w-full max-md:border-b md:w-[80px] md:flex-col md:border-r">
+    <nav className="flex shrink-0 gap-1 overflow-x-auto border-line bg-[#241233] p-2 shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] max-md:w-full max-md:border-b md:w-[88px] md:flex-col md:border-r">
       {TOOLS.map(({ id, label, icon: Icon }) => {
         const active = id === tool
         return (

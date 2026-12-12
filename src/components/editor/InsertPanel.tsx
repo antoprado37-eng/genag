@@ -85,7 +85,7 @@ function TextOptions() {
             >
               {kind.label}
             </span>
-            <span className="mt-0.5 block text-[10px] text-slate-500">
+            <span className="mt-0.5 block text-[10px] text-[#7d6b91]">
               {kind.id === 'titulo' ? 'Grande y en negrita' : kind.id === 'subtitulo' ? 'Mediano' : 'Párrafo'}
             </span>
           </button>
@@ -347,13 +347,13 @@ function ShapeOptions() {
             key={layout}
             type="button"
             onClick={() => addCollage(layout)}
-            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
           >
             {label}
           </button>
         ))}
       </div>
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-[11px] leading-relaxed text-[#7d6b91]">
         Cada casillero es una foto independiente: tocá la imagen y cambiala, o
         soltá una foto nueva encima.
       </p>
@@ -378,12 +378,12 @@ function ShapeOptions() {
       <button
         type="button"
         onClick={addQr}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-white"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
       >
         <QrCode size={20} />
         <span className="text-[11px] leading-tight">
           Código QR
-          <span className="block text-slate-500">Para menú, WhatsApp o tu web</span>
+          <span className="block text-[#7d6b91]">Para menú, WhatsApp o tu web</span>
         </span>
       </button>
 
@@ -404,10 +404,10 @@ function ShapeOptions() {
         onChange={(event) => setAssetQuery(event.target.value)}
         placeholder="Buscar fondo, marco o adorno…"
         aria-label="Buscar en la biblioteca Genag"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
       {visibleAssets.length === 0 ? (
-        <p className="text-[11px] text-slate-500">Sin resultados para tu búsqueda.</p>
+        <p className="text-[11px] text-[#7d6b91]">Sin resultados para tu búsqueda.</p>
       ) : (
         <div className="grid grid-cols-4 gap-1.5">
           {visibleAssets.map((item) => (
@@ -430,7 +430,7 @@ function ShapeOptions() {
         </div>
       )}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-3 text-[11px] leading-relaxed text-[#7d6b91]">
         Después de insertar, cambiá color y tamaño en el panel de propiedades.
       </p>
     </section>
@@ -450,7 +450,7 @@ function ShapeButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-slate-300 transition hover:border-accent/60 hover:text-white"
+      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
     >
       <Icon size={22} />
       <span className="text-[11px]">{label}</span>
@@ -538,11 +538,11 @@ function UploadOptions() {
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-slate-400 transition hover:border-accent/60 hover:text-slate-200 disabled:opacity-50"
+        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-violet-900/60 transition hover:border-accent/60 hover:text-violet-950 disabled:opacity-50"
       >
         <ImagePlus size={26} />
         <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
-        <span className="text-[10px] text-slate-600">JPG, PNG, WebP o SVG · hasta 20 MB</span>
+        <span className="text-[10px] text-[#9b8ab0]">JPG, PNG, WebP o SVG · hasta 20 MB</span>
       </button>
       <input
         ref={inputRef}
@@ -553,7 +553,7 @@ function UploadOptions() {
         onChange={(event) => void handleFile(event.target.files?.[0])}
       />
       {error && <p className="mt-2 text-[11px] text-rose-400">{error}</p>}
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-3 text-[11px] leading-relaxed text-[#7d6b91]">
         Las imágenes se achican al importarlas para que el celular no se quede sin memoria.
         También quedan guardadas abajo, en tu librería.
       </p>
@@ -561,7 +561,7 @@ function UploadOptions() {
       <div className="mt-5 border-t border-line pt-4">
         <SectionTitle>Mis imágenes</SectionTitle>
         {library.length === 0 ? (
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-[11px] leading-relaxed text-[#7d6b91]">
             Todavía no guardaste ninguna. Las fotos que subas aparecen acá para usarlas
             en cualquier diseño.
           </p>
@@ -589,17 +589,17 @@ function UploadOptions() {
                     title="Borrar de la librería"
                     aria-label={`Borrar ${asset.name} de la librería`}
                     onClick={() => removeFromLibrary(asset)}
-                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 size={12} />
                   </button>
-                  <div className="truncate px-0.5 pt-1 text-[10px] text-slate-500" title={asset.name}>
+                  <div className="truncate px-0.5 pt-1 text-[10px] text-[#7d6b91]" title={asset.name}>
                     {asset.name}
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[11px] leading-relaxed text-[#7d6b91]">
               Tocá una imagen para agregarla al diseño. Borrarla de acá no toca los
               diseños que ya la usan.
             </p>
@@ -647,7 +647,7 @@ function LayersOptions() {
     <section className="min-w-[220px]">
       <SectionTitle>Capas</SectionTitle>
       {nodes.length === 0 && (
-        <p className="text-xs text-slate-500">Todavía no hay nada en el lienzo.</p>
+        <p className="text-xs text-[#7d6b91]">Todavía no hay nada en el lienzo.</p>
       )}
       <ul className="flex flex-col gap-1">
         {nodes.map((node) => {
@@ -662,7 +662,7 @@ function LayersOptions() {
               <button
                 type="button"
                 onClick={() => select([node.id])}
-                className="min-w-0 flex-1 truncate text-left text-xs text-slate-300"
+                className="min-w-0 flex-1 truncate text-left text-xs text-violet-900"
               >
                 {nodeLabel(node)}
               </button>
@@ -670,7 +670,7 @@ function LayersOptions() {
                 type="button"
                 title={node.visible ? 'Ocultar' : 'Mostrar'}
                 onClick={() => toggleVisible(node)}
-                className="rounded p-1 text-slate-500 hover:text-slate-200"
+                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
               >
                 {node.visible ? <Eye size={13} /> : <EyeOff size={13} />}
               </button>
@@ -678,7 +678,7 @@ function LayersOptions() {
                 type="button"
                 title="Subir capa"
                 onClick={() => move(node.id, 'forward')}
-                className="rounded p-1 text-slate-500 hover:text-slate-200"
+                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
               >
                 <ChevronUp size={13} />
               </button>
@@ -686,7 +686,7 @@ function LayersOptions() {
                 type="button"
                 title="Bajar capa"
                 onClick={() => move(node.id, 'backward')}
-                className="rounded p-1 text-slate-500 hover:text-slate-200"
+                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
               >
                 <ChevronDown size={13} />
               </button>
@@ -694,7 +694,7 @@ function LayersOptions() {
                 type="button"
                 title="Eliminar"
                 onClick={() => remove(node.id)}
-                className="rounded p-1 text-slate-500 hover:text-rose-400"
+                className="rounded p-1 text-[#7d6b91] hover:text-rose-400"
               >
                 <Trash2 size={13} />
               </button>

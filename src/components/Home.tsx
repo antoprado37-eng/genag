@@ -331,8 +331,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
               title={id === 'ia' ? 'Próximamente' : label}
               className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] transition ${
                 active
-                  ? 'bg-surface-2 text-white'
-                  : 'text-slate-500 hover:bg-surface-2/60 hover:text-slate-300'
+                  ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                  : 'text-[#7d6b91] hover:bg-surface-2/60 hover:text-violet-900'
               }`}
             >
               <Icon size={19} strokeWidth={1.8} />
@@ -353,8 +353,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 onClick={() => setView(item)}
                 className={`rounded-lg px-3 py-1.5 text-sm capitalize transition ${
                   view === item
-                    ? 'bg-surface-2 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                    : 'text-violet-900/60 hover:text-violet-950'
                 }`}
               >
                 {item}
@@ -364,7 +364,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
           <div className="ml-auto flex items-center gap-2">
             <label className="hidden items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 sm:flex">
-              <Search size={15} className="text-slate-500" />
+              <Search size={15} className="text-[#7d6b91]" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -373,13 +373,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 }}
                 placeholder="Buscar diseños y plantillas…"
                 aria-label="Buscar diseños y plantillas"
-                className="w-40 bg-transparent text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none lg:w-56"
+                className="w-40 bg-transparent text-sm text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none lg:w-56"
               />
             </label>
             <button
               type="button"
               title="Cuenta"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-slate-400 hover:text-slate-200"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-violet-900/60 hover:text-violet-950"
             >
               <User size={17} />
             </button>
@@ -394,10 +394,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
               aria-hidden
               className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
             />
-            <h1 className="text-2xl font-serif font-semibold tracking-tight text-white md:text-3xl">
+            <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
               {heading}
             </h1>
-            <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
+            <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
 
             {view === 'inicio' && (
               <>
@@ -410,7 +410,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         g === group
                           ? 'bg-white text-slate-900'
-                          : 'bg-surface-2 text-slate-300 hover:bg-surface-2/70'
+                          : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
                       {g}
@@ -432,7 +432,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <button
                         type="button"
                         onClick={() => setView('plantillas')}
-                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
+                        className="flex items-center gap-1 text-xs text-violet-900/60 hover:text-violet-950"
                       >
                         Ver todas <ArrowRight size={13} />
                       </button>
@@ -468,7 +468,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         item === category
                           ? 'bg-white text-slate-900'
-                          : 'bg-surface-2 text-slate-300 hover:bg-surface-2/70'
+                          : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
                       {item}
@@ -490,7 +490,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     type="button"
                     disabled={importingTemplate}
                     onClick={() => templateInputRef.current?.click()}
-                    className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importingTemplate ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -515,7 +515,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     type="button"
                     disabled={importingZip}
                     onClick={() => zipInputRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importingZip ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -544,7 +544,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 </div>
 
                 {visibleTemplates.length === 0 && (
-                  <p className="mt-8 text-sm text-slate-500">
+                  <p className="mt-8 text-sm text-[#7d6b91]">
                     Todavía no hay plantillas en esta categoría.
                   </p>
                 )}
@@ -582,7 +582,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                         type="button"
                         disabled={importing}
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {importing ? (
                           <Loader2 size={16} className="animate-spin" />
@@ -594,7 +594,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <button
                         type="button"
                         onClick={() => onPick(DEFAULT_PRESET)}
-                        className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent/90"
+                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-accent/25 hover:opacity-95"
                       >
                         <Plus size={16} /> Nuevo diseño
                       </button>
@@ -606,11 +606,11 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   <button
                     type="button"
                     onClick={() => onPick(DEFAULT_PRESET)}
-                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-slate-500 transition hover:border-accent/60 hover:text-slate-300"
+                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[#7d6b91] transition hover:border-accent/60 hover:text-violet-900"
                   >
                     <Plus size={22} />
                     <span className="text-sm">Crear diseño en blanco</span>
-                    <span className="text-[11px] text-slate-600">1080 × 1080</span>
+                    <span className="text-[11px] text-[#9b8ab0]">1080 × 1080</span>
                   </button>
 
                   {visibleProjects.map((project) => (
@@ -627,13 +627,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   ))}
 
                   {loading && (
-                    <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-slate-600">
+                    <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-[#9b8ab0]">
                       <Loader2 size={20} className="animate-spin" />
                     </div>
                   )}
 
                   {!loading && projects.length === 0 && (
-                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-slate-600">
+                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-[#9b8ab0]">
                       <FolderOpen size={22} />
                       Tus diseños se guardan acá y podés abrirlos cuando quieras.
                     </div>
@@ -660,9 +660,9 @@ function SectionHeading({
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
-        <h2 className="text-lg font-serif font-semibold text-white">{title}</h2>
+        <h2 className="text-lg font-serif font-semibold text-violet-950">{title}</h2>
         <div className="mt-1.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-accent to-accent-2" aria-hidden />
-        <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        <p className="mt-1 text-xs text-[#7d6b91]">{hint}</p>
       </div>
       {action}
     </div>
@@ -698,8 +698,8 @@ function ProjectCard({
           )}
         </div>
         <div className="min-w-0 px-3 py-2">
-          <div className="truncate text-sm font-medium text-slate-200">{project.name}</div>
-          <div className="text-[11px] text-slate-500">
+          <div className="truncate text-sm font-medium text-violet-950">{project.name}</div>
+          <div className="text-[11px] text-[#7d6b91]">
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
         </div>
@@ -748,7 +748,7 @@ function ProjectCard({
           event.stopPropagation()
           onDelete()
         }}
-        className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+        className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
       >
         <Trash2 size={14} />
       </button>
@@ -783,8 +783,8 @@ function TemplateCard({
           </span>
         </div>
         <div className="min-w-0 px-3 py-2">
-          <div className="truncate text-sm font-medium text-slate-200">{template.name}</div>
-          <div className="truncate text-[11px] text-slate-500">{template.category}</div>
+          <div className="truncate text-sm font-medium text-violet-950">{template.name}</div>
+          <div className="truncate text-[11px] text-[#7d6b91]">{template.category}</div>
         </div>
       </button>
       {onDelete && (
@@ -796,7 +796,7 @@ function TemplateCard({
             event.stopPropagation()
             onDelete()
           }}
-          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
         >
           <Trash2 size={14} />
         </button>
@@ -824,8 +824,8 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
         </span>
       </div>
       <div>
-        <div className="text-sm font-medium text-slate-200">{preset.label}</div>
-        <div className="text-xs text-slate-500">{preset.hint}</div>
+        <div className="text-sm font-medium text-violet-950">{preset.label}</div>
+        <div className="text-xs text-[#7d6b91]">{preset.hint}</div>
       </div>
     </button>
   )

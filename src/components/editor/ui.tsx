@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+    <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#7d6b91]">
       {children}
     </h2>
   )
@@ -11,14 +11,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex items-center justify-between gap-2">
-      <span className="text-xs text-slate-400">{label}</span>
+      <span className="text-xs text-violet-900/60">{label}</span>
       {children}
     </label>
   )
 }
 
 const inputClass =
-  'w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none'
+  'w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none'
 
 export function NumberField({
   label,
@@ -74,8 +74,8 @@ export function SliderField({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        <span className="text-xs text-slate-300">{format ? format(value) : value}</span>
+        <span className="text-xs text-violet-900/60">{label}</span>
+        <span className="text-xs text-violet-900">{format ? format(value) : value}</span>
       </div>
       <input
         type="range"
@@ -102,8 +102,8 @@ export function ColorField({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        <span className="font-mono text-[10px] uppercase text-slate-500">{value}</span>
+        <span className="text-xs text-violet-900/60">{label}</span>
+        <span className="font-mono text-[10px] uppercase text-[#7d6b91]">{value}</span>
       </div>
       <div className="flex items-center gap-2">
         <input
@@ -155,8 +155,8 @@ export function IconButton({
       onClick={onClick}
       className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
         active
-          ? 'border-accent/60 bg-accent/15 text-white'
-          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+          ? 'border-accent/60 bg-accent/25 text-violet-950'
+          : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
       } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
     >
       {children}
@@ -181,8 +181,8 @@ export function ChipButton({
       onClick={onClick}
       className={`h-8 rounded-lg border px-2.5 text-xs transition ${
         active
-          ? 'border-accent/60 bg-accent/15 text-white'
-          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+          ? 'border-accent/60 bg-accent/25 text-violet-950'
+          : 'border-line bg-surface-2 text-violet-900/60 hover:text-violet-950'
       }`}
     >
       {children}
