@@ -14,6 +14,7 @@ import {
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { downloadDesign, downloadJson, safeFileName, type ExportFormat } from '../../lib/export/download'
+import { downloadPdf } from '../../lib/export/pdf'
 import {
   defaultVideoQuality,
   downloadBlob,
@@ -105,6 +106,16 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       window.alert(
         'No se pudo exportar. Si usaste imágenes de otro sitio, puede ser un problema de permisos.',
       )
+    }
+  }
+
+  function handlePdf() {
+    const engine = engineRef.current
+    if (!engine) return
+    try {
+      downloadPdf(engine, doc.name)
+    } catch {
+      window.alert('No se pudo crear el PDF. Probá exportar una imagen en su lugar.')
     }
   }
 
@@ -252,6 +263,20 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               <span className="text-sm text-slate-200">Guardar copia (JSON)</span>
               <span className="text-[10px] text-slate-500">
                 Respaldo completo para importar en otro dispositivo
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                handlePdf()
+                const details = event.currentTarget.closest('details')
+                if (details instanceof HTMLDetailsElement) details.open = false
+              }}
+              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
+            >
+              <span className="text-sm text-slate-200">PDF para imprimir</span>
+              <span className="text-[10px] text-slate-500">
+                Una página lista para la imprenta
               </span>
             </button>
             {video && (

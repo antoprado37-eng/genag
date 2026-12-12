@@ -1,0 +1,151 @@
+import type { CanvasEngine } from '../editor/engine'
+import { safeFileName } from './download'
+import { downloadBlob } from './video'
+
+/** ~12 MP, igual que el resto de las exportaciones: seguro en equipos chicos. */
+const MAX_OUTPUT_PIXELS = 12_000_000
+
+const encoder = new TextEncoder()
+
+function concat(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const total = parts.reduce((sum, part) => sum + part.length, 0)
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+function decodeBase64(dataUrl: string): Uint8Array {
+  const payload = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl
+  const binary = atob(payload.replace(/\s/g, ''))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+/** Lee el ancho/alto reales de un JPEG desde su segmento SOF. */
+export function jpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+  const SOF_MARKERS = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf])
+
+  let i = 2
+  while (i < bytes.length - 1) {
+    if (bytes[i] !== 0xff) {
+      i += 1
+      continue
+    }
+    let marker = bytes[i + 1]!
+    while (marker === 0xff && i + 2 < bytes.length) {
+      i += 1
+      marker = bytes[i + 1]!
+    }
+    if (marker === 0xd9) break
+    if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+      i += 2
+      continue
+    }
+    if (i + 3 >= bytes.length) break
+    const length = (bytes[i + 2]! << 8) | bytes[i + 3]!
+    if (length < 2) break
+    if (SOF_MARKERS.has(marker) && i + 8 < bytes.length) {
+      const height = (bytes[i + 5]! << 8) | bytes[i + 6]!
+      const width = (bytes[i + 7]! << 8) | bytes[i + 8]!
+      if (width > 0 && height > 0) return { width, height }
+    }
+    i += 2 + length
+  }
+  return null
+}
+
+function num(value: number): string {
+  return Number(value.toFixed(2)).toString()
+}
+
+/**
+ * Arma un PDF de una sola página con la imagen JPEG adentro. Es un PDF mínimo
+ * pero válido: catálogo, página, imagen y flujo de dibujo, con referencias
+ * cruzadas calculadas. Sin librerías y sin costo.
+ */
+export function buildPdf(options: {
+  jpeg: Uint8Array
+  imageWidth: number
+  imageHeight: number
+  pageWidth: number
+  pageHeight: number
+}): Blob {
+  // Píxeles de pantalla a puntos de papel (150 ppp): el tamaño físico exacto
+  // lo ajusta quien imprime; el contenido queda completo en la página.
+  const pageW = Math.max(1, options.pageWidth * (72 / 150))
+  const pageH = Math.max(1, options.pageHeight * (72 / 150))
+  const content = `q\n0 0 ${num(pageW)} ${num(pageH)} cm\n/Im0 Do\nQ\n`
+
+  const objects: Uint8Array[] = [
+    encoder.encode('<< /Type /Catalog /Pages 2 0 R >>'),
+    encoder.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    encoder.encode(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageW)} ${num(pageH)}] ` +
+        `/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
+    ),
+    concat([
+      encoder.encode(
+        `<< /Type /XObject /Subtype /Image /Width ${options.imageWidth} /Height ${options.imageHeight} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${options.jpeg.length} >>\nstream\n`,
+      ),
+      options.jpeg,
+      encoder.encode('\nendstream'),
+    ]),
+    encoder.encode(`<< /Length ${content.length} >>\nstream\n${content}endstream`),
+  ]
+
+  const header = concat([
+    encoder.encode('%PDF-1.4\n%'),
+    Uint8Array.from([0xe2, 0xe3, 0xcf, 0xd3]),
+    encoder.encode('\n'),
+  ])
+
+  const chunks: Uint8Array[] = [header]
+  const offsets: number[] = []
+  let position = header.length
+  objects.forEach((body, index) => {
+    offsets.push(position)
+    const prefix = encoder.encode(`${index + 1} 0 obj\n`)
+    const suffix = encoder.encode('\nendobj\n')
+    chunks.push(prefix, body, suffix)
+    position += prefix.length + body.length + suffix.length
+  })
+
+  const xrefStart = position
+  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  for (const offset of offsets) xref += `${String(offset).padStart(10, '0')} 00000 n \n`
+  xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`
+  chunks.push(encoder.encode(xref))
+
+  return new Blob([concat(chunks)], { type: 'application/pdf' })
+}
+
+/** Exporta el diseño actual como PDF de una página, listo para imprimir. */
+export function downloadPdf(engine: CanvasEngine, fileName: string): void {
+  const page = engine.pageSize
+  if (!page.width || !page.height) throw new Error('No hay página para exportar el PDF.')
+  const cap = Math.sqrt(MAX_OUTPUT_PIXELS / (page.width * page.height))
+  const scale = Math.max(0.25, Math.min(2, cap))
+
+  const dataUrl = engine.exportDataUrl('jpeg', scale, 0.92)
+  const jpeg = decodeBase64(dataUrl)
+  const dims = jpegDimensions(jpeg) ?? {
+    width: Math.round(page.width * scale),
+    height: Math.round(page.height * scale),
+  }
+
+  const pdf = buildPdf({
+    jpeg,
+    imageWidth: dims.width,
+    imageHeight: dims.height,
+    pageWidth: page.width,
+    pageHeight: page.height,
+  })
+  downloadBlob(pdf, `${safeFileName(fileName)}.pdf`)
+}

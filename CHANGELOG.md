@@ -51,6 +51,7 @@
   para quitar el recorte.
 - Respaldo de diseños como archivo `.estudio.json`: se guarda desde el editor o
   desde cada proyecto y se vuelve a importar desde Proyectos.
+- Exportar a **PDF de una página** para imprimir flyers y menús.
 
 ### Corregido
 

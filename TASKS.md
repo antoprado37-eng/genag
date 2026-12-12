@@ -50,6 +50,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Distribuir la selección con espacios iguales.
 - [x] Recorte de imágenes por lado.
 - [x] Exportar/importar diseños como archivo JSON.
+- [x] Exportar a PDF de una página para imprimir.
 
 ## Pendiente — producto
 
