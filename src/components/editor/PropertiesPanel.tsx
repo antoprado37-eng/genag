@@ -106,6 +106,27 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
         </section>
       )}
+      {(node.type === 'rect' || node.type === 'ellipse') && (
+        <section className="space-y-3">
+          <SectionTitle>Borde</SectionTitle>
+          <SliderField
+            label="Grosor del borde"
+            value={node.strokeWidth}
+            min={0}
+            max={40}
+            step={1}
+            format={(value) => `${value} px`}
+            onChange={(strokeWidth) => patch({ strokeWidth })}
+          />
+          {node.strokeWidth > 0 && (
+            <ColorField
+              label="Color del borde"
+              value={node.stroke}
+              onChange={(stroke) => patch({ stroke })}
+            />
+          )}
+        </section>
+      )}
       {node.type === 'rect' && (
         <section>
           <SliderField
