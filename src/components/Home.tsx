@@ -388,12 +388,14 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
         <div className="scroll-thin flex-1 overflow-y-auto">
           <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
-            <img
-              src="/brand/genag-logo.jpg"
-              alt=""
-              aria-hidden
-              className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
-            />
+            {view === 'inicio' && (
+              <img
+                src="/brand/genag-logo.jpg"
+                alt=""
+                aria-hidden
+                className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
+              />
+            )}
             <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
               {heading}
             </h1>
@@ -409,7 +411,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onClick={() => setGroup(g)}
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         g === group
-                          ? 'bg-white text-slate-900'
+                          ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
                           : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
@@ -459,7 +461,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
             {view === 'plantillas' && (
               <>
-                <div className="mt-6 flex flex-wrap gap-1.5">
+                <div className="relative z-10 mt-6 flex flex-wrap gap-1.5">
                   {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
                     <button
                       key={item}
@@ -467,7 +469,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onClick={() => setCategory(item)}
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         item === category
-                          ? 'bg-white text-slate-900'
+                          ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
                           : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
