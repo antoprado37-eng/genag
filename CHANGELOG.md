@@ -85,6 +85,8 @@
   de Plantillas (se puede borrar de la propia tarjeta).
 - Importar una plantilla desde un archivo `.json` de Estudio, con nombre y
   categoría a elección.
+- Importar un **ZIP de plantillas** de una vez (todos los `.json` válidos que
+  vengan adentro, en una categoría).
 
 ### Corregido
 

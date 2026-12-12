@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "fabric": "^7.4.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",

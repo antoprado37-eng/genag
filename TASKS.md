@@ -75,6 +75,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Importar plantillas desde archivo JSON.
+- [x] Importar plantillas desde ZIP (varios diseños a la vez).
 
 ## Pendiente — producto
 

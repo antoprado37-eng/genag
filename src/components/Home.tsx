@@ -16,6 +16,7 @@ import {
   User,
 } from 'lucide-react'
 import { createId } from '../lib/document/factory'
+import { parseTemplateZip } from '../lib/assets/templatesZip'
 import { safeParseDocument, type DesignDocument } from '../lib/document/schema'
 import { downloadJson } from '../lib/export/download'
 import { DEFAULT_PRESET, PRESETS, fitInBox, type Preset } from '../lib/formats'
@@ -77,8 +78,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [query, setQuery] = useState('')
   const [importing, setImporting] = useState(false)
   const [importingTemplate, setImportingTemplate] = useState(false)
+  const [importingZip, setImportingZip] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const templateInputRef = useRef<HTMLInputElement | null>(null)
+  const zipInputRef = useRef<HTMLInputElement | null>(null)
 
   // Las miniaturas se arman una sola vez por visita, sin cargar el editor.
   const templatePreviews = useMemo(() => {
@@ -248,6 +251,39 @@ export default function Home({ onPick, onOpenProject }: Props) {
       window.alert('Ese archivo no es una plantilla válida de Estudio.')
     } finally {
       setImportingTemplate(false)
+    }
+  }
+
+  async function importTemplateZip(file: File) {
+    setImportingZip(true)
+    try {
+      const entries = await parseTemplateZip(file)
+      if (entries.length === 0) throw new Error('empty')
+      const categoryRaw = window
+        .prompt(
+          `Categoría para las ${entries.length} plantillas (${TEMPLATE_CATEGORIES.join(', ')}):`,
+          'Promos',
+        )
+        ?.trim()
+      const category =
+        TEMPLATE_CATEGORIES.find((item) => item.toLowerCase() === categoryRaw?.toLowerCase()) ??
+        'Promos'
+      for (const entry of entries) {
+        await saveCustomTemplate({
+          id: createId('ct'),
+          name: entry.doc.name,
+          category,
+          doc: { ...entry.doc, id: createId('d') },
+        })
+      }
+      setCustomTemplates(await listCustomTemplates())
+      window.alert(
+        `Se importaron ${entries.length} ${entries.length === 1 ? 'plantilla' : 'plantillas'}.`,
+      )
+    } catch {
+      window.alert('Ese ZIP no tiene plantillas válidas de Estudio.')
+    } finally {
+      setImportingZip(false)
     }
   }
 
@@ -446,6 +482,31 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <Upload size={15} />
                     )}
                     {importingTemplate ? 'Importando…' : 'Importar plantilla'}
+                  </button>
+                  <input
+                    ref={zipInputRef}
+                    type="file"
+                    accept=".zip,application/zip"
+                    className="hidden"
+                    aria-label="Importar ZIP de plantillas"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (file) void importTemplateZip(file)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={importingZip}
+                    onClick={() => zipInputRef.current?.click()}
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {importingZip ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Upload size={15} />
+                    )}
+                    {importingZip ? 'Importando…' : 'Importar ZIP'}
                   </button>
                 </div>
 
