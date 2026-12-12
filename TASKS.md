@@ -53,6 +53,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar a PDF de una página para imprimir.
 - [x] Subir/bajar capas con botones y atajos Ctrl+] / Ctrl+[.
 - [x] Duplicar proyectos desde la portada.
+- [x] Buscador de proyectos y plantillas en la portada.
 
 ## Pendiente — producto
 

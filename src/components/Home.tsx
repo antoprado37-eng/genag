@@ -52,6 +52,14 @@ const GROUPS = ['Redes', 'Impresión', 'Video'] as const
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short' })
 
+/** Busca sin importar mayúsculas ni acentos ("menu" encuentra "Menú"). */
+function matchesQuery(text: string, query: string): boolean {
+  const normalize = (value: string) =>
+    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const needle = normalize(query.trim())
+  return !needle || normalize(text).includes(needle)
+}
+
 export default function Home({ onPick, onOpenProject }: Props) {
   const [view, setView] = useState<View>('inicio')
   const [group, setGroup] = useState<(typeof GROUPS)[number]>('Redes')
@@ -59,6 +67,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const [importing, setImporting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -70,7 +79,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
   }, [])
 
   const visiblePresets = PRESETS.filter((preset) => preset.group === group)
-  const visibleTemplates = templatesByCategory(category)
+  const visibleTemplates = templatesByCategory(category).filter((template) =>
+    matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
+  )
+  const homeTemplates = TEMPLATES.filter((template) =>
+    matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
+  )
+  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query))
 
   function refreshProjects() {
     listProjects()
@@ -225,8 +240,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
             <label className="hidden items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 sm:flex">
               <Search size={15} className="text-slate-500" />
               <input
-                readOnly
-                placeholder="Buscar plantillas…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setQuery('')
+                }}
+                placeholder="Buscar diseños y plantillas…"
+                aria-label="Buscar diseños y plantillas"
                 className="w-40 bg-transparent text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none lg:w-56"
               />
             </label>
@@ -287,7 +307,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     }
                   />
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {TEMPLATES.slice(0, 4).map((template) => (
+                    {homeTemplates.slice(0, 4).map((template) => (
                       <TemplateCard
                         key={template.id}
                         template={template}
@@ -346,7 +366,9 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   hint={
                     loading
                       ? 'Buscando en este dispositivo…'
-                      : projects.length === 0
+                      : query.trim() && visibleProjects.length !== projects.length
+                        ? `${visibleProjects.length} de ${projects.length} diseños para tu búsqueda.`
+                        : projects.length === 0
                         ? 'Todavía no hay nada guardado.'
                         : `${projects.length} ${projects.length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`
                   }
@@ -399,7 +421,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     <span className="text-[11px] text-slate-600">1080 × 1080</span>
                   </button>
 
-                  {projects.map((project) => (
+                  {visibleProjects.map((project) => (
                     <ProjectCard
                       key={project.id}
                       project={project}
