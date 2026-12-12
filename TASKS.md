@@ -54,6 +54,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Subir/bajar capas con botones y atajos Ctrl+] / Ctrl+[.
 - [x] Duplicar proyectos desde la portada.
 - [x] Buscador de proyectos y plantillas en la portada.
+- [x] Renombrar proyectos desde la portada.
 
 ## Pendiente — producto
 

@@ -57,6 +57,7 @@
 - Duplicar un proyecto desde la portada, sin pisar el diseño actual.
 - Buscador en la portada: filtra tus proyectos y las plantillas por nombre o
   descripción, sin importar acentos ni mayúsculas.
+- Renombrar un proyecto desde su tarjeta en la portada, sin abrir el editor.
 
 ### Corregido
 

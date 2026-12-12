@@ -7,6 +7,7 @@ import {
   Home as HomeIcon,
   LayoutTemplate,
   Loader2,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -150,6 +151,22 @@ export default function Home({ onPick, onOpenProject }: Props) {
       refreshProjects()
     } catch {
       window.alert('No se pudo duplicar el diseño. Probá de nuevo.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function renameProject(project: ProjectSummary) {
+    const name = window.prompt('Nuevo nombre para el diseño:', project.name)?.trim()
+    if (!name || name === project.name) return
+    setBusyId(project.id)
+    try {
+      const doc = await loadProject(project.id)
+      if (!doc) throw new Error('missing')
+      await saveProject({ ...doc, name: name.slice(0, 120) })
+      refreshProjects()
+    } catch {
+      window.alert('No se pudo renombrar el diseño. Probá de nuevo.')
     } finally {
       setBusyId(null)
     }
@@ -429,6 +446,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onOpen={() => void openProject(project)}
                       onExport={() => void exportProject(project)}
                       onDuplicate={() => void duplicateProject(project)}
+                      onRename={() => void renameProject(project)}
                       onDelete={() => void removeProject(project)}
                     />
                   ))}
@@ -481,6 +499,7 @@ function ProjectCard({
   onOpen,
   onExport,
   onDuplicate,
+  onRename,
   onDelete,
 }: {
   project: ProjectSummary
@@ -488,6 +507,7 @@ function ProjectCard({
   onOpen: () => void
   onExport: () => void
   onDuplicate: () => void
+  onRename: () => void
   onDelete: () => void
 }) {
   return (
@@ -531,6 +551,18 @@ function ProjectCard({
         className="absolute left-11 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
       >
         <Copy size={14} />
+      </button>
+      <button
+        type="button"
+        title="Renombrar diseño"
+        aria-label={`Renombrar ${project.name}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          onRename()
+        }}
+        className="absolute left-20 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+      >
+        <Pencil size={14} />
       </button>
       <button
         type="button"
