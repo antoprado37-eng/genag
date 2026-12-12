@@ -73,6 +73,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Triángulo insertable.
 - [x] Forma Corazón insertable.
 - [x] Forma Rombo insertable.
+- [x] Línea superior y color de línea en el texto.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).

@@ -363,6 +363,15 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         >
           <Strikethrough size={15} />
         </IconButton>
+        <IconButton
+          label="Línea superior"
+          active={node.overline === true}
+          onClick={() => patch({ overline: node.overline !== true })}
+        >
+          <span className="text-[11px] font-bold leading-none" style={{ textDecoration: 'overline' }}>
+            A
+          </span>
+        </IconButton>
         <div className="mx-1 w-px bg-line" />
         <IconButton
           label="Alinear a la izquierda"
@@ -406,6 +415,25 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
           <span className="text-[11px] font-bold leading-none">aa</span>
         </IconButton>
       </div>
+
+      {(node.underline === true || node.linethrough === true || node.overline === true) && (
+        <div className="space-y-2">
+          <ColorField
+            label="Color de la línea"
+            value={node.textDecorationColor ?? node.fill}
+            onChange={(textDecorationColor) => patch({ textDecorationColor })}
+          />
+          {node.textDecorationColor && (
+            <button
+              type="button"
+              onClick={() => patch({ textDecorationColor: null })}
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+            >
+              Línea del mismo color que el texto
+            </button>
+          )}
+        </div>
+      )}
 
       <SliderField
         label="Interlineado"

@@ -52,6 +52,8 @@ type TextInput = {
   letterSpacing?: number
   underline?: boolean
   linethrough?: boolean
+  overline?: boolean
+  textDecorationColor?: string | null
   fill?: string
   opacity?: number
   rotation?: number

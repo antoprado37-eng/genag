@@ -81,6 +81,8 @@
 - Forma **Triángulo** para insertar, con color, borde, sombra y animación.
 - Forma **Corazón** para insertar, ideal para invitaciones y fechas especiales.
 - Forma **Rombo** para insertar, con color, borde, sombra y animación.
+- Línea superior de texto y **color propio para las líneas** de subrayado,
+  tachado y línea superior.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
