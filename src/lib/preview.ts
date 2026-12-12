@@ -1,7 +1,7 @@
 import type { DesignDocument, Page } from './document/schema'
 
 export type PreviewNode = {
-  type: 'text' | 'rect' | 'ellipse' | 'star' | 'image'
+  type: 'text' | 'rect' | 'ellipse' | 'star' | 'triangle' | 'image'
   x: number
   y: number
   width: number

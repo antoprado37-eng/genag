@@ -158,6 +158,15 @@ function starPoints(width: number, height: number): Array<{ x: number; y: number
   }))
 }
 
+/** Puntos de un triángulo con vértice arriba, centrados en el origen. */
+function trianglePoints(width: number, height: number): Array<{ x: number; y: number }> {
+  return [
+    { x: 0, y: -height / 2 },
+    { x: width / 2, y: height / 2 },
+    { x: -width / 2, y: height / 2 },
+  ]
+}
+
 /**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
  * Fabric y los gestos del usuario de vuelta a comandos. Fabric nunca se guarda.
@@ -807,6 +816,8 @@ export class CanvasEngine {
         return object instanceof Ellipse
       case 'star':
         return object instanceof Rect
+      case 'triangle':
+        return object instanceof Rect
       default:
         return object instanceof FabricImage
     }
@@ -852,6 +863,19 @@ export class CanvasEngine {
         })
       case 'star':
         // La estrella es un rectángulo recortado; el recorte va en applyShape.
+        return new Rect({
+          width: node.width * s,
+          height: node.height * s,
+          rx: 0,
+          ry: 0,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'triangle':
+        // El triángulo es un rectángulo recortado; el recorte va en applyShape.
         return new Rect({
           width: node.width * s,
           height: node.height * s,
@@ -960,6 +984,30 @@ export class CanvasEngine {
         // El recorte se achica medio borde para que el trazo no se corte.
         clipPath: new Polygon(
           starPoints(Math.max(1, node.width * s - stroke), Math.max(1, node.height * s - stroke)),
+          { originX: 'center', originY: 'center', left: 0, top: 0 },
+        ),
+      })
+      object.dirty = true
+      this.applyMotion(object, node)
+      return
+    }
+
+    if (node.type === 'triangle' && object instanceof Rect) {
+      const stroke = node.strokeWidth * s
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        width: node.width * s,
+        height: node.height * s,
+        rx: 0,
+        ry: 0,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: stroke,
+        shadow: makeShadow(node.shadow, s),
+        // El recorte se achica medio borde para que el trazo no se corte.
+        clipPath: new Polygon(
+          trianglePoints(Math.max(1, node.width * s - stroke), Math.max(1, node.height * s - stroke)),
           { originX: 'center', originY: 'center', left: 0, top: 0 },
         ),
       })

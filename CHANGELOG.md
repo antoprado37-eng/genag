@@ -78,6 +78,7 @@
 - Guardar en Mis imágenes la foto que está puesta en el diseño, con un nombre.
 - Subrayado y tachado de texto con un clic, junto a negrita y cursiva.
 - Forma **Estrella** para insertar, con color, borde, sombra y animación.
+- Forma **Triángulo** para insertar, con color, borde, sombra y animación.
 
 ### Corregido
 

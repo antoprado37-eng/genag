@@ -13,10 +13,11 @@ import {
   Square,
   Star,
   Trash2,
+  Triangle,
 } from 'lucide-react'
 import { prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, nodeLabel } from '../../lib/document/factory'
+import { createEllipseNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
 import type { SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
 import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
@@ -98,17 +99,19 @@ function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
 
-  function add(kind: 'rect' | 'ellipse' | 'star' | 'line' | 'frame' | 'pill') {
+  function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
-    if (kind === 'rect' || kind === 'ellipse' || kind === 'star') {
+    if (kind === 'rect' || kind === 'ellipse' || kind === 'star' || kind === 'triangle') {
       addNode(
         kind === 'rect'
           ? createRectNode(page)
           : kind === 'ellipse'
             ? createEllipseNode(page)
-            : createStarNode(page),
+            : kind === 'star'
+              ? createStarNode(page)
+              : createTriangleNode(page),
       )
       return
     }
@@ -189,6 +192,7 @@ function ShapeOptions() {
         <ShapeButton label="Rectángulo" icon={Square} onClick={() => add('rect')} />
         <ShapeButton label="Elipse" icon={Circle} onClick={() => add('ellipse')} />
         <ShapeButton label="Estrella" icon={Star} onClick={() => add('star')} />
+        <ShapeButton label="Triángulo" icon={Triangle} onClick={() => add('triangle')} />
         <ShapeButton label="Línea" icon={Minus} onClick={() => add('line')} />
         <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
         <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />

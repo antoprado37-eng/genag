@@ -65,7 +65,12 @@ export function PreviewThumb({
                 ? Math.max(0, (node.radius ?? 0) * scale)
                 : undefined,
           color: node.fill,
-          clipPath: node.type === 'star' ? starClipPath() : undefined,
+          clipPath:
+            node.type === 'star'
+              ? starClipPath()
+              : node.type === 'triangle'
+                ? 'polygon(50% 0%, 100% 100%, 0% 100%)'
+                : undefined,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
           lineHeight: 1.05,
         }

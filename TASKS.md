@@ -70,6 +70,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Guardar en la librería la imagen puesta en el diseño.
 - [x] Subrayado y tachado de texto.
 - [x] Forma Estrella insertable.
+- [x] Forma Triángulo insertable.
 
 ## Pendiente — producto
 
