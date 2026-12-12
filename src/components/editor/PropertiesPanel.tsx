@@ -4,6 +4,7 @@ import {
   AlignCenterVertical,
   AlignEndHorizontal,
   AlignEndVertical,
+  AlignJustify,
   AlignLeft,
   AlignRight,
   AlignStartHorizontal,
@@ -286,6 +287,13 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
           onClick={() => patch({ textAlign: 'right' })}
         >
           <AlignRight size={15} />
+        </IconButton>
+        <IconButton
+          label="Justificar"
+          active={node.textAlign === 'justify'}
+          onClick={() => patch({ textAlign: 'justify' })}
+        >
+          <AlignJustify size={15} />
         </IconButton>
         <div className="mx-1 w-px bg-line" />
         <IconButton

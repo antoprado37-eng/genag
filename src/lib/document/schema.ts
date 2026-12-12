@@ -52,7 +52,7 @@ const textStyle = {
   fontFamily: z.string().min(1).max(120),
   fontStyle: z.enum(['normal', 'italic']),
   fontWeight: z.union([z.literal(400), z.literal(700)]),
-  textAlign: z.enum(['left', 'center', 'right']),
+  textAlign: z.enum(['left', 'center', 'right', 'justify']),
   lineHeight: z.number().min(0.5).max(4),
   /** Espaciado entre letras en píxeles de la página. */
   letterSpacing: z.number().min(-200).max(400).optional(),
@@ -176,7 +176,7 @@ export type NodePatch = {
   fontFamily?: string
   fontStyle?: 'normal' | 'italic'
   fontWeight?: 400 | 700
-  textAlign?: 'left' | 'center' | 'right'
+  textAlign?: 'left' | 'center' | 'right' | 'justify'
   lineHeight?: number
   letterSpacing?: number
   textBackground?: string | null
