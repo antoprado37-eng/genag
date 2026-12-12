@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { cloneNode } from '../document/factory'
-import type { DesignDocument, NodePatch, SceneNode } from '../document/schema'
+import type { DesignDocument, NodePatch, PageGradient, SceneNode } from '../document/schema'
 import { applyCommand, invertCommand, type Command } from './commands'
 import { History } from './history'
 
@@ -26,7 +26,7 @@ type EditorState = {
   duplicateSelection: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
   alignSelection: (edge: AlignEdge) => void
-  setBackground: (color: string) => void
+  setBackground: (color: string, gradient?: PageGradient | null) => void
   setSaveState: (state: SaveState) => void
 }
 
@@ -193,10 +193,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setSaveState: (saveState) => set({ saveState }),
 
-  setBackground: (color) => {
+  setBackground: (color, gradient = null) => {
     const page = currentPage(get().doc)
     if (!page) return
-    get().run({ type: 'setBackground', pageId: page.id, background: color })
+    get().run({ type: 'setBackground', pageId: page.id, background: color, gradient })
   },
 }))
 

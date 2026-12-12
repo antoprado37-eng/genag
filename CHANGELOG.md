@@ -15,6 +15,14 @@
   (Genag, oferta flash, menú del día, invitación, recital, historia, tarjeta y reel),
   filtros por categoría y miniatura real de cada diseño. Se abren con un clic y se
   personalizan como cualquier proyecto.
+- Fondos con degradado: elegí dos colores, ángulo y presets (Genag, violeta, atardecer,
+  bosque, papel). Se ve igual en el lienzo, las miniaturas y la exportación.
+- Texto con contorno y sombra: grosores rápidos, color de contorno y presets de sombra
+  (suave, dura, brillo) con difuminado y desplazamiento.
+- Ajustes de imagen: brillo, contraste, saturación, desenfoque y blanco y negro, con
+  botón para restablecer. Todo se guarda en el documento.
+- Dos plantillas nuevas: **Genag · Neón** (degradado y texto con brillo) y
+  **Reel · Cierre** (placa final para reels). Ahora hay 10 plantillas.
 
 ### Corregido
 

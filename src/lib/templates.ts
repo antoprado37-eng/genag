@@ -1,5 +1,12 @@
 import { createDocument, createEllipseNode, createRectNode, createTextNode } from './document/factory'
-import type { DesignDocument, Page, RectNode, SceneNode, TextNode } from './document/schema'
+import type {
+  DesignDocument,
+  Page,
+  PageGradient,
+  RectNode,
+  SceneNode,
+  TextNode,
+} from './document/schema'
 import { DEFAULT_PRESET, PRESETS, type Preset } from './formats'
 
 const IMPACT = 'Impact, "Arial Black", sans-serif'
@@ -40,6 +47,9 @@ type TextInput = {
   opacity?: number
   rotation?: number
   height?: number
+  stroke?: string
+  strokeWidth?: number
+  shadow?: TextNode['shadow']
 }
 
 type RectInput = {
@@ -55,7 +65,11 @@ type RectInput = {
   opacity?: number
 }
 
-type Layout = (page: Page) => { background: string; nodes: SceneNode[] }
+type Layout = (page: Page) => {
+  background: string
+  gradient?: PageGradient
+  nodes: SceneNode[]
+}
 
 function text(page: Page, input: TextInput): TextNode {
   const base = createTextNode(page, input.text)
@@ -91,6 +105,7 @@ function defineTemplate(
       if (!page) return doc
       const result = layout(page)
       page.background = result.background
+      if (result.gradient) page.gradient = result.gradient
       page.nodes = result.nodes
       return doc
     },
@@ -111,6 +126,7 @@ const genagPost = defineTemplate(
     const H = page.height
     return {
       background: '#0b0b0d',
+      gradient: { from: '#163000', to: '#0b0b0d', angle: 135 },
       nodes: [
         ellipse(page, { x: -220, y: -260, width: 700, height: 700, fill: '#c6ff00' }),
         ellipse(page, { x: W - 210, y: 200, width: 160, height: 160, fill: '#7c5cff' }),
@@ -762,8 +778,198 @@ const reelHook = defineTemplate(
   },
 )
 
+const genagNeon = defineTemplate(
+  {
+    id: 'genag-neon',
+    name: 'Genag · Neón',
+    description: 'Degradado violeta, contorno lima y brillo. Para un anuncio que frene el scroll.',
+    category: 'Promos',
+    presetId: 'ig-post',
+    swatches: ['#08060f', '#c6ff00', '#7c5cff'],
+  },
+  (page) => ({
+    background: '#08060f',
+    gradient: { from: '#241046', to: '#05040a', angle: 160 },
+    nodes: [
+      ellipse(page, {
+        x: 610,
+        y: -170,
+        width: 600,
+        height: 600,
+        fill: '#7c5cff',
+        opacity: 0.55,
+      }),
+      text(page, {
+        text: 'HACEMOS',
+        x: 64,
+        y: 170,
+        width: 980,
+        fontSize: 160,
+        fontFamily: IMPACT,
+        lineHeight: 0.9,
+        fill: '#f8fafc',
+        stroke: '#7c5cff',
+        strokeWidth: 3,
+      }),
+      text(page, {
+        text: 'QUE TU',
+        x: 64,
+        y: 345,
+        width: 980,
+        fontSize: 160,
+        fontFamily: IMPACT,
+        lineHeight: 0.9,
+        fill: '#f8fafc',
+      }),
+      text(page, {
+        text: 'MARCA',
+        x: 58,
+        y: 520,
+        width: 1000,
+        fontSize: 200,
+        fontFamily: IMPACT,
+        lineHeight: 0.9,
+        fill: '#c6ff00',
+        shadow: { color: '#c6ff00', blur: 34, offsetX: 0, offsetY: 0 },
+      }),
+      text(page, {
+        text: 'VENDA',
+        x: 64,
+        y: 710,
+        width: 1000,
+        fontSize: 190,
+        fontFamily: IMPACT,
+        lineHeight: 0.9,
+        fill: '#f8fafc',
+        stroke: '#c6ff00',
+        strokeWidth: 3,
+      }),
+      text(page, {
+        text: 'Diseño estratégico para negocios reales.',
+        x: 68,
+        y: 930,
+        width: 900,
+        fontSize: 34,
+        fill: '#d4d4d8',
+      }),
+      rect(page, { x: 0, y: 1000, width: 1080, height: 80, fill: '#c6ff00' }),
+      text(page, {
+        text: 'GENAG.AR',
+        x: 64,
+        y: 1018,
+        width: 500,
+        height: 44,
+        fontSize: 36,
+        fontWeight: 700,
+        fill: '#0b0b0d',
+      }),
+      text(page, {
+        text: '@genag',
+        x: 700,
+        y: 1018,
+        width: 316,
+        height: 44,
+        fontSize: 32,
+        textAlign: 'right',
+        fill: '#0b0b0d',
+      }),
+    ],
+  }),
+)
+
+const reelCierre = defineTemplate(
+  {
+    id: 'reel-cierre',
+    name: 'Reel · Cierre',
+    description: 'Placa final para reels: llamado a seguir y guardar, con estilo Genag.',
+    category: 'Reels',
+    presetId: 'video-9-16',
+    swatches: ['#0a0a0a', '#c6ff00', '#f8fafc'],
+  },
+  (page) => {
+    const W = page.width
+    return {
+      background: '#0a0a0a',
+      gradient: { from: '#1a2b00', to: '#050505', angle: 160 },
+      nodes: [
+        ellipse(page, { x: W - 420, y: 1220, width: 620, height: 620, fill: '#c6ff00' }),
+        text(page, {
+          text: 'SEGUÍ',
+          x: 70,
+          y: 260,
+          width: 960,
+          fontSize: 260,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#c6ff00',
+          shadow: { color: '#c6ff00', blur: 30, offsetX: 0, offsetY: 0 },
+        }),
+        text(page, {
+          text: 'PARA',
+          x: 70,
+          y: 520,
+          width: 960,
+          fontSize: 220,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#f8fafc',
+        }),
+        text(page, {
+          text: 'MÁS',
+          x: 70,
+          y: 760,
+          width: 960,
+          fontSize: 260,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#c6ff00',
+        }),
+        text(page, {
+          text: 'TIPS',
+          x: 70,
+          y: 1020,
+          width: 960,
+          fontSize: 220,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#f8fafc',
+        }),
+        text(page, {
+          text: 'Guardá este reel y compartilo con alguien que diseña.',
+          x: 76,
+          y: 1360,
+          width: 820,
+          fontSize: 48,
+          fill: '#d4d4d8',
+        }),
+        rect(page, { x: 70, y: 1620, width: 780, height: 110, radius: 55, fill: '#c6ff00' }),
+        text(page, {
+          text: 'GENAG · DISEÑO QUE VENDE',
+          x: 70,
+          y: 1652,
+          width: 780,
+          height: 52,
+          fontSize: 30,
+          fontWeight: 700,
+          textAlign: 'center',
+          fill: '#0a0a0a',
+        }),
+        text(page, {
+          text: '© genag.ar',
+          x: 76,
+          y: 1800,
+          width: 400,
+          fontSize: 28,
+          fill: '#71717a',
+        }),
+      ],
+    }
+  },
+)
+
 export const TEMPLATES: Template[] = [
   genagPost,
+  genagNeon,
   ofertaFlash,
   menuDelDia,
   invitacion,
@@ -771,6 +977,7 @@ export const TEMPLATES: Template[] = [
   historiaTips,
   tarjetaGenag,
   reelHook,
+  reelCierre,
 ]
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [

@@ -3,12 +3,22 @@ import {
   Canvas,
   Ellipse,
   FabricImage,
+  Gradient,
   Rect,
+  Shadow,
   Textbox,
+  filters,
   util,
   type FabricObject,
 } from 'fabric'
-import type { DesignDocument, ImageNode, NodePatch, Page, SceneNode } from '../document/schema'
+import type {
+  DesignDocument,
+  ImageNode,
+  NodePatch,
+  Page,
+  PageGradient,
+  SceneNode,
+} from '../document/schema'
 import type { Command } from './commands'
 
 type EngineHandlers = {
@@ -27,6 +37,45 @@ const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
 /**
+ * Convierte un ángulo CSS (0 = abajo→arriba, 90 = izquierda→derecha) en los
+ * puntos del degradado de Fabric, cubriendo toda la caja.
+ */
+function gradientCoords(
+  angle: number,
+  width: number,
+  height: number,
+): { x1: number; y1: number; x2: number; y2: number } {
+  const radians = (angle * Math.PI) / 180
+  const dx = Math.sin(radians)
+  const dy = -Math.cos(radians)
+  const length = Math.abs(width * dx) + Math.abs(height * dy)
+  const cx = width / 2
+  const cy = height / 2
+  return {
+    x1: cx - (dx * length) / 2,
+    y1: cy - (dy * length) / 2,
+    x2: cx + (dx * length) / 2,
+    y2: cy + (dy * length) / 2,
+  }
+}
+
+function makeGradient(
+  gradient: PageGradient,
+  width: number,
+  height: number,
+): Gradient<'linear'> {
+  return new Gradient({
+    type: 'linear',
+    gradientUnits: 'pixels',
+    coords: gradientCoords(gradient.angle, width, height),
+    colorStops: [
+      { offset: 0, color: gradient.from },
+      { offset: 1, color: gradient.to },
+    ],
+  })
+}
+
+/**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
  * Fabric y los gestos del usuario de vuelta a comandos. Fabric nunca se guarda.
  *
@@ -39,6 +88,7 @@ export class CanvasEngine {
   private readonly objects = new Map<string, FabricObject>()
   private readonly ids = new WeakMap<FabricObject, string>()
   private readonly loadingImages = new Set<string>()
+  private readonly filterSignatures = new Map<string, string>()
 
   private page: Page | null = null
   private scale = 1
@@ -157,7 +207,9 @@ export class CanvasEngine {
     if (this.canvas.getWidth() !== displayWidth || this.canvas.getHeight() !== displayHeight) {
       this.canvas.setDimensions({ width: displayWidth, height: displayHeight })
     }
-    this.canvas.backgroundColor = page.background
+    this.canvas.backgroundColor = page.gradient
+      ? makeGradient(page.gradient, displayWidth, displayHeight)
+      : page.background
 
     // Si cambia el tamaño disponible (rotar el celular, abrir el panel), se
     // conserva el punto que el usuario estaba mirando y se recorta el paneo.
@@ -433,6 +485,17 @@ export class CanvasEngine {
         textAlign: node.textAlign,
         lineHeight: node.lineHeight,
         fill: node.fill,
+        stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
+        strokeWidth: (node.strokeWidth ?? 0) * s,
+        paintFirst: 'stroke',
+        shadow: node.shadow
+          ? new Shadow({
+              color: node.shadow.color,
+              blur: node.shadow.blur * s,
+              offsetX: node.shadow.offsetX * s,
+              offsetY: node.shadow.offsetY * s,
+            })
+          : null,
       })
       object.setCoords()
       return
@@ -478,7 +541,26 @@ export class CanvasEngine {
       scaleX: (node.width * s) / naturalWidth,
       scaleY: (node.height * s) / naturalHeight,
     })
+    this.applyImageFilters(object, node)
     object.setCoords()
+  }
+
+  private applyImageFilters(object: FabricObject, node: ImageNode): void {
+    if (!(object instanceof FabricImage)) return
+    const signature = JSON.stringify(node.filters ?? null)
+    if (this.filterSignatures.get(node.id) === signature) return
+    this.filterSignatures.set(node.id, signature)
+
+    const values = node.filters
+    const list: filters.BaseFilter<string>[] = []
+    if (values?.brightness) list.push(new filters.Brightness({ brightness: values.brightness }))
+    if (values?.contrast) list.push(new filters.Contrast({ contrast: values.contrast }))
+    if (values?.saturation) list.push(new filters.Saturation({ saturation: values.saturation }))
+    if (values?.blur) list.push(new filters.Blur({ blur: values.blur }))
+    if (values?.grayscale) list.push(new filters.Grayscale())
+
+    object.filters = list
+    object.applyFilters()
   }
 
   private ensureImage(node: ImageNode): void {

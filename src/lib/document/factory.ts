@@ -96,6 +96,9 @@ export function createTextNode(page: Page, text = 'Tu texto acá'): TextNode {
     textAlign: 'center',
     lineHeight: 1.2,
     fill: '#111827',
+    stroke: '#111827',
+    strokeWidth: 0,
+    shadow: null,
   }
 }
 

@@ -40,7 +40,8 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar PNG con fondo transparente (para logos y stickers).
 - [x] Varios diseños: portada con miniaturas, abrir, renombrar y borrar.
 - [x] Selección múltiple: Shift + clic, mover y alinear varios elementos.
-- [x] Galería de plantillas: 8 diseños editables, categorías y miniaturas reales.
+- [x] Galería de plantillas: 10 diseños editables, categorías y miniaturas reales.
+- [x] Fondos con degradado, texto con contorno/sombra y ajustes de imagen.
 
 ## Pendiente — producto
 

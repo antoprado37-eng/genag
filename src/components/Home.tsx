@@ -472,7 +472,13 @@ function PreviewThumb({
   return (
     <div
       className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
-      style={{ width, height, background: preview.background }}
+      style={{
+        width,
+        height,
+        background: preview.gradient
+          ? `linear-gradient(${preview.gradient.angle}deg, ${preview.gradient.from}, ${preview.gradient.to})`
+          : preview.background,
+      }}
       aria-hidden
     >
       {preview.nodes.map((node, index) => {

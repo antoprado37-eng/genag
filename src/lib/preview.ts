@@ -16,6 +16,7 @@ export type PreviewNode = {
 
 export type Preview = {
   background: string
+  gradient?: { from: string; to: string; angle: number }
   width: number
   height: number
   nodes: PreviewNode[]
@@ -26,6 +27,7 @@ export function previewOf(doc: DesignDocument): Preview {
   const page = doc.pages[0]
   return {
     background: page?.background ?? '#ffffff',
+    gradient: page?.gradient,
     width: page?.width ?? 1080,
     height: page?.height ?? 1080,
     nodes: (page?.nodes ?? []).slice(0, 40).map((node) => ({

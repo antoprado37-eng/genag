@@ -3,6 +3,7 @@ import {
   type DesignDocument,
   type NodePatch,
   type Page,
+  type PageGradient,
   type SceneNode,
 } from '../document/schema'
 
@@ -17,7 +18,13 @@ export type Command =
   | { type: 'removeNode'; pageId: string; nodeId: string }
   | { type: 'updateNode'; pageId: string; nodeId: string; patch: NodePatch }
   | { type: 'moveNode'; pageId: string; nodeId: string; toIndex: number }
-  | { type: 'setBackground'; pageId: string; background: string }
+  | {
+      type: 'setBackground'
+      pageId: string
+      background: string
+      /** null quita el degradado. */
+      gradient: PageGradient | null
+    }
 
 export function findPage(doc: DesignDocument, pageId: string): Page | undefined {
   return doc.pages.find((page) => page.id === pageId)
@@ -94,11 +101,18 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
       })
 
     case 'setBackground':
-      return mapPage(doc, command.pageId, (page) => ({
-        ...page,
-        background: command.background,
-      }))
+      return mapPage(doc, command.pageId, (page) => {
+        const { gradient: _previous, ...rest } = page
+        return command.gradient
+          ? { ...rest, background: command.background, gradient: command.gradient }
+          : { ...rest, background: command.background }
+      })
   }
+}
+
+function sameGradient(a: PageGradient | undefined, b: PageGradient | null): boolean {
+  if (!a || !b) return !a && !b
+  return a.from === b.from && a.to === b.to && a.angle === b.angle
 }
 
 /**
@@ -144,8 +158,18 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
     }
 
     case 'setBackground': {
-      if (page.background === command.background) return null
-      return { type: 'setBackground', pageId: command.pageId, background: page.background }
+      if (
+        page.background === command.background &&
+        sameGradient(page.gradient, command.gradient)
+      ) {
+        return null
+      }
+      return {
+        type: 'setBackground',
+        pageId: command.pageId,
+        background: page.background,
+        gradient: page.gradient ?? null,
+      }
     }
   }
 }

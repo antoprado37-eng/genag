@@ -17,7 +17,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
-import type { SceneNode } from '../../lib/document/schema'
+import type { PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import { ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
 
@@ -112,6 +112,7 @@ export default function PropertiesPanel() {
           />
         </section>
       )}
+      {node.type === 'image' && <ImageProperties node={node} />}
 
       <section className="flex flex-wrap gap-1.5">
         <IconButton label="Traer al frente" onClick={() => moveSelection('front')}>
@@ -282,6 +283,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         format={(value) => value.toFixed(2)}
         onChange={(lineHeight) => patch({ lineHeight })}
       />
+      <TextEffects node={node} />
       <p className="text-[10px] leading-relaxed text-slate-600">
         Doble clic en el lienzo para editar el texto.
       </p>
@@ -289,10 +291,199 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
   )
 }
 
+const OUTLINE_WIDTHS = [0, 2, 4, 8] as const
+
+const SHADOW_PRESETS: Array<{ label: string; value: TextShadow | null }> = [
+  { label: 'Sin sombra', value: null },
+  { label: 'Suave', value: { color: '#000000', blur: 16, offsetX: 0, offsetY: 6 } },
+  { label: 'Dura', value: { color: '#000000', blur: 0, offsetX: 8, offsetY: 8 } },
+  { label: 'Brillo', value: { color: '#7c5cff', blur: 28, offsetX: 0, offsetY: 0 } },
+]
+
+function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
+  const patch = useEditorStore((state) => state.patchSelection)
+  const outline = node.strokeWidth ?? 0
+  const shadow = node.shadow ?? null
+
+  return (
+    <div className="space-y-3 border-t border-line pt-3">
+      <div>
+        <SectionTitle>Contorno</SectionTitle>
+        <div className="flex flex-wrap gap-1.5">
+          {OUTLINE_WIDTHS.map((width) => (
+            <button
+              key={width}
+              type="button"
+              onClick={() => patch({ strokeWidth: width })}
+              className={`h-8 min-w-10 rounded-lg border px-2 text-xs transition ${
+                outline === width
+                  ? 'border-accent/60 bg-accent/15 text-white'
+                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {width === 0 ? 'Sin' : width}
+            </button>
+          ))}
+        </div>
+        {outline > 0 && (
+          <div className="mt-2">
+            <ColorField
+              label="Color del contorno"
+              value={node.stroke ?? '#000000'}
+              onChange={(stroke) => patch({ stroke })}
+            />
+          </div>
+        )}
+      </div>
+
+      <div>
+        <SectionTitle>Sombra</SectionTitle>
+        <div className="flex flex-wrap gap-1.5">
+          {SHADOW_PRESETS.map((preset) => {
+            const active = JSON.stringify(shadow) === JSON.stringify(preset.value)
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() =>
+                  patch({
+                    // El brillo toma el color del texto si todavía no hay sombra.
+                    shadow: preset.label === 'Brillo' && !shadow
+                      ? { ...preset.value!, color: node.fill }
+                      : preset.value,
+                  })
+                }
+                className={`h-8 rounded-lg border px-2.5 text-xs transition ${
+                  active
+                    ? 'border-accent/60 bg-accent/15 text-white'
+                    : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
+        </div>
+
+        {shadow && (
+          <div className="mt-2 space-y-3">
+            <ColorField
+              label="Color de la sombra"
+              value={shadow.color}
+              onChange={(color) => patch({ shadow: { ...shadow, color } })}
+            />
+            <SliderField
+              label="Difuminado"
+              value={shadow.blur}
+              min={0}
+              max={80}
+              step={1}
+              onChange={(blur) => patch({ shadow: { ...shadow, blur } })}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <NumberField
+                label="X"
+                value={shadow.offsetX}
+                min={-80}
+                max={80}
+                onChange={(offsetX) => patch({ shadow: { ...shadow, offsetX } })}
+              />
+              <NumberField
+                label="Y"
+                value={shadow.offsetY}
+                min={-80}
+                max={80}
+                onChange={(offsetY) => patch({ shadow: { ...shadow, offsetY } })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
+  const patch = useEditorStore((state) => state.patchSelection)
+  const values = node.filters ?? {}
+
+  return (
+    <section className="space-y-3 border-t border-line pt-3">
+      <SectionTitle>Ajustes de imagen</SectionTitle>
+      <SliderField
+        label="Brillo"
+        value={values.brightness ?? 0}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(brightness) => patch({ filters: { ...values, brightness } })}
+      />
+      <SliderField
+        label="Contraste"
+        value={values.contrast ?? 0}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(contrast) => patch({ filters: { ...values, contrast } })}
+      />
+      <SliderField
+        label="Saturación"
+        value={values.saturation ?? 0}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(saturation) => patch({ filters: { ...values, saturation } })}
+      />
+      <SliderField
+        label="Desenfoque"
+        value={values.blur ?? 0}
+        min={0}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(blur) => patch({ filters: { ...values, blur } })}
+      />
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => patch({ filters: { ...values, grayscale: !values.grayscale } })}
+          className={`h-8 rounded-lg border px-2.5 text-xs transition ${
+            values.grayscale
+              ? 'border-accent/60 bg-accent/15 text-white'
+              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          Blanco y negro
+        </button>
+        <button
+          type="button"
+          onClick={() => patch({ filters: {} })}
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+        >
+          Restablecer
+        </button>
+      </div>
+    </section>
+  )
+}
+
+const GRADIENT_PRESETS: Array<PageGradient & { label: string }> = [
+  { label: 'Genag', from: '#c6ff00', to: '#0b0b0d', angle: 135 },
+  { label: 'Violeta', from: '#7c5cff', to: '#22d3ee', angle: 135 },
+  { label: 'Atardecer', from: '#f43f5e', to: '#f59e0b', angle: 115 },
+  { label: 'Bosque', from: '#14532d', to: '#bef264', angle: 135 },
+  { label: 'Papel', from: '#f6ede2', to: '#c97b5a', angle: 120 },
+]
+
 function PagePanel() {
   const page = useEditorStore((state) => state.doc.pages[0])
   const setBackground = useEditorStore((state) => state.setBackground)
   if (!page) return null
+
+  const gradient = page.gradient
 
   return (
     <div className="space-y-5">
@@ -306,13 +497,87 @@ function PagePanel() {
         </p>
       </section>
 
-      <section>
+      <section className="space-y-2">
         <ColorField
           label="Fondo"
           value={page.background}
-          onChange={(background) => setBackground(background)}
+          onChange={(background) => setBackground(background, gradient ?? null)}
         />
+
+        <button
+          type="button"
+          onClick={() => {
+            if (gradient) {
+              setBackground(page.background)
+            } else {
+              setBackground(page.background, {
+                from: page.background,
+                to: '#7c5cff',
+                angle: 135,
+              })
+            }
+          }}
+          className={`h-8 w-full rounded-lg border px-2.5 text-xs transition ${
+            gradient
+              ? 'border-accent/60 bg-accent/15 text-white'
+              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          {gradient ? 'Quitar degradado' : 'Agregar degradado'}
+        </button>
       </section>
+
+      {gradient && (
+        <section className="space-y-3 border-t border-line pt-3">
+          <SectionTitle>Degradado</SectionTitle>
+          <ColorField
+            label="Desde"
+            value={gradient.from}
+            onChange={(from) => setBackground(page.background, { ...gradient, from })}
+          />
+          <ColorField
+            label="Hasta"
+            value={gradient.to}
+            onChange={(to) => setBackground(page.background, { ...gradient, to })}
+          />
+          <SliderField
+            label="Ángulo"
+            value={gradient.angle}
+            min={0}
+            max={360}
+            step={1}
+            format={(value) => `${value}°`}
+            onChange={(angle) => setBackground(page.background, { ...gradient, angle })}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {GRADIENT_PRESETS.map((preset) => {
+              const active =
+                gradient.from === preset.from &&
+                gradient.to === preset.to &&
+                gradient.angle === preset.angle
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  title={preset.label}
+                  aria-label={`Degradado ${preset.label}`}
+                  onClick={() => {
+                    const { label: _label, ...next } = preset
+                    setBackground(page.background, next)
+                  }}
+                  className={`h-7 rounded-md border transition hover:scale-105 ${
+                    active ? 'border-white/70' : 'border-white/15'
+                  }`}
+                  style={{
+                    width: 38,
+                    background: `linear-gradient(${preset.angle}deg, ${preset.from}, ${preset.to})`,
+                  }}
+                />
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       <p className="text-[11px] leading-relaxed text-slate-500">
         Seleccioná un elemento para editar sus propiedades.

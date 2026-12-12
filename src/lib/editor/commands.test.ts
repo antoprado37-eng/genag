@@ -95,7 +95,12 @@ describe('applyCommand', () => {
 
   it('cambia el fondo de la página', () => {
     const { doc, pageId } = setup()
-    const command = { type: 'setBackground', pageId, background: '#7c5cff' } as const
+    const command = {
+      type: 'setBackground',
+      pageId,
+      background: '#7c5cff',
+      gradient: null,
+    } as const
 
     const inverse = invertCommand(doc, command)
     expect(inverse).not.toBeNull()
@@ -110,8 +115,33 @@ describe('applyCommand', () => {
   it('no registra un fondo igual al actual', () => {
     const { doc, pageId } = setup()
     expect(
-      invertCommand(doc, { type: 'setBackground', pageId, background: '#ffffff' }),
+      invertCommand(doc, {
+        type: 'setBackground',
+        pageId,
+        background: '#ffffff',
+        gradient: null,
+      }),
     ).toBeNull()
+  })
+
+  it('agrega y quita un degradado', () => {
+    const { doc, pageId } = setup()
+    const gradient = { from: '#111827', to: '#7c5cff', angle: 135 }
+    const added = applyCommand(doc, {
+      type: 'setBackground',
+      pageId,
+      background: '#ffffff',
+      gradient,
+    })
+    expect(added.pages[0]!.gradient).toEqual(gradient)
+
+    const removed = applyCommand(added, {
+      type: 'setBackground',
+      pageId,
+      background: '#ffffff',
+      gradient: null,
+    })
+    expect(removed.pages[0]!.gradient).toBeUndefined()
   })
 })
 

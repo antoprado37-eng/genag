@@ -26,6 +26,13 @@ const baseShape = {
   visible: z.boolean(),
 }
 
+export const textShadowSchema = z.object({
+  color: colorSchema,
+  blur: z.number().min(0).max(200),
+  offsetX: z.number().min(-200).max(200),
+  offsetY: z.number().min(-200).max(200),
+})
+
 const textStyle = {
   text: z.string().max(5000),
   fontSize: z.number().min(4).max(500),
@@ -35,7 +42,19 @@ const textStyle = {
   textAlign: z.enum(['left', 'center', 'right']),
   lineHeight: z.number().min(0.5).max(4),
   fill: colorSchema,
+  /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
+  stroke: colorSchema.optional(),
+  strokeWidth: z.number().min(0).max(50).optional(),
+  shadow: textShadowSchema.nullable().optional(),
 }
+
+export const imageFiltersSchema = z.object({
+  brightness: z.number().min(-1).max(1).optional(),
+  contrast: z.number().min(-1).max(1).optional(),
+  saturation: z.number().min(-1).max(1).optional(),
+  blur: z.number().min(0).max(1).optional(),
+  grayscale: z.boolean().optional(),
+})
 
 const shapeStyle = {
   fill: colorSchema,
@@ -70,6 +89,8 @@ export const imageNodeSchema = z.object({
   /** Relación de aspecto original, para no deformar al restaurar. */
   naturalWidth: z.number().positive().max(20_000),
   naturalHeight: z.number().positive().max(20_000),
+  /** Ajustes de imagen opcionales, aplicados con filtros de Fabric. */
+  filters: imageFiltersSchema.optional(),
 })
 
 export const nodeSchema = z.discriminatedUnion('type', [
@@ -79,11 +100,20 @@ export const nodeSchema = z.discriminatedUnion('type', [
   imageNodeSchema,
 ])
 
+export const pageGradientSchema = z.object({
+  from: colorSchema,
+  to: colorSchema,
+  /** Ángulo en grados, igual que CSS: 90 = de izquierda a derecha. */
+  angle: z.number().min(0).max(360),
+})
+
 export const pageSchema = z.object({
   id: idSchema,
   width: z.number().positive().max(20_000),
   height: z.number().positive().max(20_000),
   background: colorSchema,
+  /** Degradado opcional sobre el color de fondo. */
+  gradient: pageGradientSchema.optional(),
   nodes: z.array(nodeSchema).max(500),
 })
 
@@ -101,6 +131,9 @@ export type ImageNode = z.infer<typeof imageNodeSchema>
 export type SceneNode = z.infer<typeof nodeSchema>
 export type Page = z.infer<typeof pageSchema>
 export type DesignDocument = z.infer<typeof documentSchema>
+export type TextShadow = z.infer<typeof textShadowSchema>
+export type ImageFilters = z.infer<typeof imageFiltersSchema>
+export type PageGradient = z.infer<typeof pageGradientSchema>
 
 export type NodeKind = SceneNode['type']
 
@@ -126,6 +159,8 @@ export type NodePatch = {
   strokeWidth?: number
   radius?: number
   src?: string
+  shadow?: z.infer<typeof textShadowSchema> | null
+  filters?: z.infer<typeof imageFiltersSchema>
 }
 
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
@@ -133,7 +168,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'fill',
+    'lineHeight', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
@@ -143,7 +178,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
     'fill', 'stroke', 'strokeWidth',
   ],
-  image: ['x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible'],
+  image: ['x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'filters'],
 }
 
 export function allowedPatchKeys(kind: NodeKind): ReadonlyArray<keyof NodePatch> {
