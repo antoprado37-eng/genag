@@ -134,6 +134,8 @@
 - **Editor estilo Genag claro**: paneles lavanda/blancos con texto ciruela,
   barra superior y riel oscuros con logo y tagline, lienzo lavanda con puntos
   violetas.
+- **Limpieza de galería**: fuera las plantillas de código repetidas; quedan
+  solo las de tus packs (ZIP del clan, Biblioteca y Nativo), 23 en total.
 
 ### Corregido
 
