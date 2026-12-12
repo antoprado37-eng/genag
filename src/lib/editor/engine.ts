@@ -216,6 +216,11 @@ export class CanvasEngine {
     return MAX_ZOOM
   }
 
+  /** Espera a que terminen de cargar las fotos del lienzo. */
+  async waitForImages(): Promise<void> {
+    await this.whenImagesReady()
+  }
+
   getViewport(): { zoom: number; x: number; y: number; width: number; height: number } {
     return {
       zoom: this.zoom,

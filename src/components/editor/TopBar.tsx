@@ -14,7 +14,7 @@ import {
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { downloadDesign, downloadJson, safeFileName, type ExportFormat } from '../../lib/export/download'
-import { downloadPdf } from '../../lib/export/pdf'
+import { downloadPdf, downloadPdfPages } from '../../lib/export/pdf'
 import {
   defaultVideoQuality,
   downloadBlob,
@@ -53,6 +53,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const saveState = useEditorStore((state) => state.saveState)
   const setName = useEditorStore((state) => state.setName)
   const [transparent, setTransparent] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
@@ -117,6 +118,19 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       downloadPdf(engine, doc.name)
     } catch {
       window.alert('No se pudo crear el PDF. Probá exportar una imagen en su lugar.')
+    }
+  }
+
+  async function handlePdfAll() {
+    const engine = engineRef.current
+    if (!engine || pdfBusy) return
+    setPdfBusy(true)
+    try {
+      await downloadPdfPages(engine, doc, doc.name, activePageIndex)
+    } catch {
+      window.alert('No se pudo crear el PDF de todas las páginas.')
+    } finally {
+      setPdfBusy(false)
     }
   }
 
@@ -278,6 +292,30 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               <span className="text-sm text-slate-200">PDF para imprimir</span>
               <span className="text-[10px] text-slate-500">
                 Una página lista para la imprenta
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={pdfBusy || doc.pages.length === 0}
+              onClick={(event) => {
+                void handlePdfAll()
+                const details = event.currentTarget.closest('details')
+                if (details instanceof HTMLDetailsElement) details.open = false
+              }}
+              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="flex items-center gap-1.5 text-sm text-slate-200">
+                {pdfBusy ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" /> Creando PDF…
+                  </>
+                ) : (
+                  'PDF de todas las páginas'
+                )}
+              </span>
+              <span className="text-[10px] text-slate-500">
+                Un solo archivo, una hoja por página ({doc.pages.length}{' '}
+                {doc.pages.length === 1 ? 'página' : 'páginas'})
               </span>
             </button>
             {video && (

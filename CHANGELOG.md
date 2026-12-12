@@ -71,6 +71,7 @@
 - Pestañas de páginas: agregar páginas en blanco, duplicar y borrar desde la
   barra inferior del lienzo, con miniatura de cada página. Cada página se edita
   y exporta por separado.
+- **PDF de todas las páginas**: un solo archivo con una hoja por página.
 
 ### Corregido
 

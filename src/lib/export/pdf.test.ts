@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPdf, jpegDimensions } from './pdf'
+import { buildPdf, buildPdfPages, jpegDimensions } from './pdf'
 
 describe('PDF', () => {
   it('lee el tamaño real de un JPEG desde su encabezado', () => {
@@ -31,6 +31,27 @@ describe('PDF', () => {
       const line = lines[object + 1]!
       expect(line).toHaveLength(19)
       const offset = Number(line.slice(0, 10))
+      expect(text.startsWith(`${object} 0 obj`, offset)).toBe(true)
+    }
+  })
+
+  it('arma un PDF de varias páginas con referencias correctas', async () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])
+    const blob = buildPdfPages([
+      { jpeg, imageWidth: 2, imageHeight: 2, pageWidth: 1080, pageHeight: 1080 },
+      { jpeg, imageWidth: 2, imageHeight: 2, pageWidth: 1080, pageHeight: 1920 },
+    ])
+    const text = new TextDecoder('iso-8859-1').decode(await blob.arrayBuffer())
+
+    expect(text).toContain('/Kids [3 0 R 6 0 R] /Count 2')
+    expect(text).toContain('/MediaBox [0 0 518.4 518.4]')
+    expect(text).toContain('/MediaBox [0 0 518.4 921.6]')
+
+    const xrefAt = text.indexOf('\nxref\n')
+    const lines = text.slice(xrefAt + 6).split('\n')
+    expect(lines[0]).toBe('0 9')
+    for (let object = 1; object <= 8; object += 1) {
+      const offset = Number(lines[object + 1]!.slice(0, 10))
       expect(text.startsWith(`${object} 0 obj`, offset)).toBe(true)
     }
   })

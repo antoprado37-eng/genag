@@ -1,3 +1,4 @@
+import type { DesignDocument } from '../document/schema'
 import type { CanvasEngine } from '../editor/engine'
 import { safeFileName } from './download'
 import { downloadBlob } from './video'
@@ -69,36 +70,54 @@ function num(value: number): string {
  * pero válido: catálogo, página, imagen y flujo de dibujo, con referencias
  * cruzadas calculadas. Sin librerías y sin costo.
  */
-export function buildPdf(options: {
+export type PdfPageImage = {
   jpeg: Uint8Array
   imageWidth: number
   imageHeight: number
   pageWidth: number
   pageHeight: number
-}): Blob {
-  // Píxeles de pantalla a puntos de papel (150 ppp): el tamaño físico exacto
-  // lo ajusta quien imprime; el contenido queda completo en la página.
-  const pageW = Math.max(1, options.pageWidth * (72 / 150))
-  const pageH = Math.max(1, options.pageHeight * (72 / 150))
-  const content = `q\n0 0 ${num(pageW)} ${num(pageH)} cm\n/Im0 Do\nQ\n`
+}
+
+/**
+ * Arma un PDF con una página por imagen. Es un PDF mínimo pero válido:
+ * catálogo, páginas, imágenes y flujos de dibujo, con referencias cruzadas
+ * calculadas. Sin librerías y sin costo.
+ */
+export function buildPdfPages(pages: PdfPageImage[]): Blob {
+  if (pages.length === 0) throw new Error('No hay páginas para el PDF.')
+  const kids = pages.map((_, index) => `${3 + index * 3} 0 R`).join(' ')
 
   const objects: Uint8Array[] = [
     encoder.encode('<< /Type /Catalog /Pages 2 0 R >>'),
-    encoder.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    encoder.encode(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageW)} ${num(pageH)}] ` +
-        `/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
-    ),
-    concat([
-      encoder.encode(
-        `<< /Type /XObject /Subtype /Image /Width ${options.imageWidth} /Height ${options.imageHeight} ` +
-          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${options.jpeg.length} >>\nstream\n`,
-      ),
-      options.jpeg,
-      encoder.encode('\nendstream'),
-    ]),
-    encoder.encode(`<< /Length ${content.length} >>\nstream\n${content}endstream`),
+    encoder.encode(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`),
   ]
+
+  pages.forEach((options, index) => {
+    const pageObject = 3 + index * 3
+    const imageObject = pageObject + 1
+    const contentObject = pageObject + 2
+    // Píxeles de pantalla a puntos de papel (150 ppp): el tamaño físico exacto
+    // lo ajusta quien imprime; el contenido queda completo en la página.
+    const pageW = Math.max(1, options.pageWidth * (72 / 150))
+    const pageH = Math.max(1, options.pageHeight * (72 / 150))
+    const content = `q\n0 0 ${num(pageW)} ${num(pageH)} cm\n/Im0 Do\nQ\n`
+
+    objects.push(
+      encoder.encode(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageW)} ${num(pageH)}] ` +
+          `/Resources << /XObject << /Im0 ${imageObject} 0 R >> >> /Contents ${contentObject} 0 R >>`,
+      ),
+      concat([
+        encoder.encode(
+          `<< /Type /XObject /Subtype /Image /Width ${options.imageWidth} /Height ${options.imageHeight} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${options.jpeg.length} >>\nstream\n`,
+        ),
+        options.jpeg,
+        encoder.encode('\nendstream'),
+      ]),
+      encoder.encode(`<< /Length ${content.length} >>\nstream\n${content}endstream`),
+    )
+  })
 
   const header = concat([
     encoder.encode('%PDF-1.4\n%'),
@@ -126,26 +145,69 @@ export function buildPdf(options: {
   return new Blob([concat(chunks)], { type: 'application/pdf' })
 }
 
-/** Exporta el diseño actual como PDF de una página, listo para imprimir. */
-export function downloadPdf(engine: CanvasEngine, fileName: string): void {
-  const page = engine.pageSize
-  if (!page.width || !page.height) throw new Error('No hay página para exportar el PDF.')
-  const cap = Math.sqrt(MAX_OUTPUT_PIXELS / (page.width * page.height))
+/** Arma un PDF de una sola página con la imagen JPEG adentro. */
+export function buildPdf(options: PdfPageImage): Blob {
+  return buildPdfPages([options])
+}
+
+/** Exporta la página que el lienzo está mostrando como imagen para el PDF. */
+function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHeight: number): PdfPageImage {
+  const cap = Math.sqrt(MAX_OUTPUT_PIXELS / (pageWidth * pageHeight))
   const scale = Math.max(0.25, Math.min(2, cap))
 
   const dataUrl = engine.exportDataUrl('jpeg', scale, 0.92)
   const jpeg = decodeBase64(dataUrl)
   const dims = jpegDimensions(jpeg) ?? {
-    width: Math.round(page.width * scale),
-    height: Math.round(page.height * scale),
+    width: Math.round(pageWidth * scale),
+    height: Math.round(pageHeight * scale),
   }
 
-  const pdf = buildPdf({
+  return {
     jpeg,
     imageWidth: dims.width,
     imageHeight: dims.height,
-    pageWidth: page.width,
-    pageHeight: page.height,
-  })
+    pageWidth,
+    pageHeight,
+  }
+}
+
+/** Exporta el diseño actual como PDF de una página, listo para imprimir. */
+export function downloadPdf(engine: CanvasEngine, fileName: string): void {
+  const page = engine.pageSize
+  if (!page.width || !page.height) throw new Error('No hay página para exportar el PDF.')
+  const pdf = buildPdf(renderedPageImage(engine, page.width, page.height))
   downloadBlob(pdf, `${safeFileName(fileName)}.pdf`)
+}
+
+/**
+ * Exporta todas las páginas en un solo PDF, una por hoja. El lienzo va
+ * mostrando cada página en orden y vuelve a la que estaba activa al terminar.
+ */
+export async function downloadPdfPages(
+  engine: CanvasEngine,
+  doc: DesignDocument,
+  fileName: string,
+  activePageIndex: number,
+): Promise<void> {
+  const view = engine.getViewport()
+  const display = { width: view.width, height: view.height }
+  if (!display.width || !display.height || doc.pages.length === 0) {
+    throw new Error('No hay páginas para exportar el PDF.')
+  }
+
+  const images: PdfPageImage[] = []
+  try {
+    for (const page of doc.pages) {
+      const viewDoc = { ...doc, pages: [page] }
+      engine.render(viewDoc, display.width, display.height)
+      await engine.waitForImages()
+      engine.render(viewDoc, display.width, display.height)
+      images.push(renderedPageImage(engine, page.width, page.height))
+    }
+  } finally {
+    const active = doc.pages[activePageIndex] ?? doc.pages[0]
+    if (active) engine.render({ ...doc, pages: [active] }, display.width, display.height)
+  }
+
+  downloadBlob(buildPdfPages(images), `${safeFileName(fileName)}.pdf`)
 }
