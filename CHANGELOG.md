@@ -97,6 +97,8 @@
   Análisis completo en `docs/canva-analisis.md`.
 - Las **10 plantillas del Estudio Nativo** en la galería (se cargan al abrir,
   sin pesar en la pantalla inicial). Ahora hay 51 plantillas.
+- **Biblioteca Genag** en Elementos: fondos, marcos y adornos de tus packs,
+  buscables e insertables con un clic.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).

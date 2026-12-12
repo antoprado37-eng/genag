@@ -97,9 +97,24 @@ function TextOptions() {
 
 const STICKERS = ['✦', '★', '●', '▲', '❤️', '🔥', '✅', '⚡', '💬', '📍']
 
+const GENAG_ASSETS = import.meta.glob('../../assets/genag/**/*.{png,jpg,svg}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>
+
+const BIBLIOTECA_ITEMS = Object.entries(GENAG_ASSETS)
+  .map(([path, url]) => {
+    const file = path.split('/').pop() ?? url
+    const name = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+    return { url, name, search: `${path} ${name}`.toLowerCase() }
+  })
+  .sort((a, b) => a.name.localeCompare(b.name))
+
 function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
+  const [assetQuery, setAssetQuery] = useState('')
 
   function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
@@ -191,6 +206,29 @@ function ShapeOptions() {
     addNode(node)
   }
 
+  async function addAsset(item: { url: string; name: string }) {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    const img = new Image()
+    img.src = item.url
+    try {
+      await img.decode()
+    } catch {
+      return
+    }
+    const node = createImageNode(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
+    const scale = Math.min((page.width * 0.4) / node.width, (page.height * 0.4) / node.height, 1)
+    node.width = Math.max(1, Math.round(node.width * scale))
+    node.height = Math.max(1, Math.round(node.height * scale))
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+  }
+
+  const visibleAssets = BIBLIOTECA_ITEMS.filter((item) =>
+    item.search.includes(assetQuery.trim().toLowerCase()),
+  )
+
   return (
     <section className="min-w-[200px]">
       <SectionTitle>Formas</SectionTitle>
@@ -234,6 +272,38 @@ function ShapeOptions() {
           <span className="block text-slate-500">Para menú, WhatsApp o tu web</span>
         </span>
       </button>
+
+      <SectionTitle>Biblioteca Genag</SectionTitle>
+      <input
+        value={assetQuery}
+        onChange={(event) => setAssetQuery(event.target.value)}
+        placeholder="Buscar fondo, marco o adorno…"
+        aria-label="Buscar en la biblioteca Genag"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+      />
+      {visibleAssets.length === 0 ? (
+        <p className="text-[11px] text-slate-500">Sin resultados para tu búsqueda.</p>
+      ) : (
+        <div className="grid grid-cols-4 gap-1.5">
+          {visibleAssets.map((item) => (
+            <button
+              key={item.url}
+              type="button"
+              title={item.name}
+              aria-label={`Agregar ${item.name}`}
+              onClick={() => void addAsset(item)}
+              className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
+            >
+              <img
+                src={item.url}
+                alt={item.name}
+                loading="lazy"
+                className="h-14 w-full object-contain"
+              />
+            </button>
+          ))}
+        </div>
+      )}
 
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
         Después de insertar, cambiá color y tamaño en el panel de propiedades.
