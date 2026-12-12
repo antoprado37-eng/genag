@@ -8,12 +8,15 @@ const CURRENT_KEY = 'actual'
 const PROJECT_PREFIX = 'proyecto:'
 const ASSET_PREFIX = 'activo:'
 const SNAPSHOT_PREFIX = 'snap:'
+const TEMPLATE_PREFIX = 'plantilla:'
 const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
   key: string
   updatedAt: number
   doc?: DesignDocument
+  template?: CustomTemplate
+  asset?: StoredAsset
 }
 
 export type ProjectSummary = {
@@ -315,6 +318,59 @@ export async function deleteSnapshot(key: string): Promise<void> {
     tx.objectStore(STORE).delete(key)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar la versión'))
+  })
+  db.close()
+}
+
+export type CustomTemplate = {
+  id: string
+  name: string
+  category: string
+  doc: DesignDocument
+  updatedAt: number
+}
+
+/** Guarda un diseño como plantilla personalizada, para reutilizarlo. */
+export async function saveCustomTemplate(
+  template: Omit<CustomTemplate, 'updatedAt'>,
+): Promise<CustomTemplate> {
+  const updatedAt = Date.now()
+  const stored: CustomTemplate = { ...template, updatedAt }
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key: `${TEMPLATE_PREFIX}${template.id}`, updatedAt, template: stored })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar la plantilla'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+  return stored
+}
+
+/** Lista las plantillas personalizadas, de la más nueva a la más vieja. */
+export async function listCustomTemplates(): Promise<CustomTemplate[]> {
+  const db = await openDb()
+  const records = await new Promise<StoredRecord[]>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).getAll()
+    request.onsuccess = () => resolve(request.result as StoredRecord[])
+    request.onerror = () => reject(request.error ?? new Error('No se pudieron leer las plantillas'))
+  })
+  db.close()
+  return records
+    .filter((record) => record.key.startsWith(TEMPLATE_PREFIX) && record.template)
+    .map((record) => record.template!)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+export async function deleteCustomTemplate(id: string): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(`${TEMPLATE_PREFIX}${id}`)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar la plantilla'))
   })
   db.close()
 }

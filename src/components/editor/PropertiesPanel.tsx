@@ -37,9 +37,11 @@ import {
   listSnapshots,
   loadSnapshot,
   saveAsset,
+  saveCustomTemplate,
   saveSnapshot,
   type SnapshotSummary,
 } from '../../lib/storage/local'
+import { TEMPLATE_CATEGORIES } from '../../lib/templates'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
 import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
 
@@ -1015,6 +1017,29 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
     }
   }
 
+  async function handleSaveTemplate() {
+    const current = useEditorStore.getState().doc
+    const name = window.prompt('Nombre de tu plantilla:', current.name)?.trim()
+    if (!name) return
+    const categoryRaw = window
+      .prompt(`Categoría (${TEMPLATE_CATEGORIES.join(', ')}):`, 'Promos')
+      ?.trim()
+    const category =
+      TEMPLATE_CATEGORIES.find((item) => item.toLowerCase() === categoryRaw?.toLowerCase()) ??
+      'Promos'
+    try {
+      await saveCustomTemplate({
+        id: createId('ct'),
+        name: name.slice(0, 120),
+        category,
+        doc: { ...structuredClone(current), id: createId('d') },
+      })
+      window.alert('Plantilla guardada. La encontrás en la galería de Plantillas.')
+    } catch {
+      window.alert('No se pudo guardar la plantilla. Probá de nuevo.')
+    }
+  }
+
   return (
     <div className="space-y-5">
       <section>
@@ -1132,6 +1157,20 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         )}
         <p className="text-[10px] leading-relaxed text-slate-600">
           Se guardan las últimas 8 versiones de este diseño, en este dispositivo.
+        </p>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-3">
+        <SectionTitle>Mis plantillas</SectionTitle>
+        <button
+          type="button"
+          onClick={() => void handleSaveTemplate()}
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+        >
+          Guardar diseño como plantilla
+        </button>
+        <p className="text-[10px] leading-relaxed text-slate-600">
+          Aparece en la galería de Plantillas, lista para reusar cuantas veces quieras.
         </p>
       </section>
 

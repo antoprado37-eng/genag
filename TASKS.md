@@ -73,6 +73,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Triángulo insertable.
 - [x] Forma Corazón insertable.
 - [x] Copiar imagen al portapapeles.
+- [x] Guardar diseños como plantillas personalizadas.
 
 ## Pendiente — producto
 

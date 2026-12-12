@@ -22,10 +22,13 @@ import { DEFAULT_PRESET, PRESETS, fitInBox, type Preset } from '../lib/formats'
 import { previewOf, type Preview } from '../lib/preview'
 import { PreviewThumb } from './PreviewThumb'
 import {
+  deleteCustomTemplate,
   deleteProject,
+  listCustomTemplates,
   listProjects,
   loadProject,
   saveProject,
+  type CustomTemplate,
   type ProjectSummary,
 } from '../lib/storage/local'
 import {
@@ -67,6 +70,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [group, setGroup] = useState<(typeof GROUPS)[number]>('Redes')
   const [category, setCategory] = useState<TemplateCategory | 'Todas'>('Todas')
   const [projects, setProjects] = useState<ProjectSummary[]>([])
+  const [customTemplates, setCustomTemplates] = useState<CustomTemplate[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -81,10 +85,21 @@ export default function Home({ onPick, onOpenProject }: Props) {
   }, [])
 
   const visiblePresets = PRESETS.filter((preset) => preset.group === group)
-  const visibleTemplates = templatesByCategory(category).filter((template) =>
+  const customList: Template[] = customTemplates.map((item) => ({
+    id: item.id,
+    name: item.name,
+    description: 'Tu plantilla guardada',
+    category: (TEMPLATE_CATEGORIES as readonly string[]).includes(item.category)
+      ? (item.category as TemplateCategory)
+      : 'Promos',
+    presetId: '',
+    swatches: [],
+    build: () => structuredClone(item.doc),
+  }))
+  const visibleTemplates = [...templatesByCategory(category), ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
-  const homeTemplates = TEMPLATES.filter((template) =>
+  const homeTemplates = [...TEMPLATES, ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
   const visibleProjects = projects.filter((project) => matchesQuery(project.name, query))
@@ -106,6 +121,11 @@ export default function Home({ onPick, onOpenProject }: Props) {
       .finally(() => {
         if (alive) setLoading(false)
       })
+    listCustomTemplates()
+      .then((list) => {
+        if (alive) setCustomTemplates(list)
+      })
+      .catch(() => {})
     return () => {
       alive = false
     }
@@ -130,6 +150,17 @@ export default function Home({ onPick, onOpenProject }: Props) {
       await deleteProject(project.id)
     } catch {
       refreshProjects()
+    }
+  }
+
+  async function removeCustomTemplate(id: string) {
+    setCustomTemplates((current) => current.filter((item) => item.id !== id))
+    try {
+      await deleteCustomTemplate(id)
+    } catch {
+      listCustomTemplates()
+        .then(setCustomTemplates)
+        .catch(() => {})
     }
   }
 
@@ -329,8 +360,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <TemplateCard
                         key={template.id}
                         template={template}
-                        preview={templatePreviews[template.id]!}
+                        preview={(templatePreviews[template.id] ?? previewOf(template.build()))}
                         onOpen={() => openTemplate(template)}
+                        onDelete={
+                          template.id.startsWith('ct_')
+                            ? () => void removeCustomTemplate(template.id)
+                            : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -362,8 +398,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     <TemplateCard
                       key={template.id}
                       template={template}
-                      preview={templatePreviews[template.id]!}
+                      preview={(templatePreviews[template.id] ?? previewOf(template.build()))}
                       onOpen={() => openTemplate(template)}
+                        onDelete={
+                          template.id.startsWith('ct_')
+                            ? () => void removeCustomTemplate(template.id)
+                            : undefined
+                        }
                       large
                     />
                   ))}
@@ -585,34 +626,48 @@ function TemplateCard({
   template,
   preview,
   onOpen,
+  onDelete,
   large = false,
 }: {
   template: Template
   preview: Preview
   onOpen: () => void
+  onDelete?: () => void
   large?: boolean
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent/60 hover:bg-surface-2/40"
-    >
-      <div
-        className={`relative flex items-center justify-center overflow-hidden bg-surface-2 ${
-          large ? 'h-52' : 'h-40'
-        }`}
-      >
-        <PreviewThumb preview={preview} maxWidth={large ? 200 : 150} maxHeight={large ? 180 : 136} />
-        <span className="absolute bottom-2 right-2 flex h-7 items-center gap-1 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-slate-900 opacity-0 transition group-hover:opacity-100">
-          Usar <ArrowRight size={12} />
-        </span>
-      </div>
-      <div className="min-w-0 px-3 py-2">
-        <div className="truncate text-sm font-medium text-slate-200">{template.name}</div>
-        <div className="truncate text-[11px] text-slate-500">{template.category}</div>
-      </div>
-    </button>
+    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/60 hover:bg-surface-2/40">
+      <button type="button" onClick={onOpen} className="flex w-full flex-col text-left">
+        <div
+          className={`relative flex items-center justify-center overflow-hidden bg-surface-2 ${
+            large ? 'h-52' : 'h-40'
+          }`}
+        >
+          <PreviewThumb preview={preview} maxWidth={large ? 200 : 150} maxHeight={large ? 180 : 136} />
+          <span className="absolute bottom-2 right-2 flex h-7 items-center gap-1 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-slate-900 opacity-0 transition group-hover:opacity-100">
+            Usar <ArrowRight size={12} />
+          </span>
+        </div>
+        <div className="min-w-0 px-3 py-2">
+          <div className="truncate text-sm font-medium text-slate-200">{template.name}</div>
+          <div className="truncate text-[11px] text-slate-500">{template.category}</div>
+        </div>
+      </button>
+      {onDelete && (
+        <button
+          type="button"
+          title="Borrar mi plantilla"
+          aria-label={`Borrar mi plantilla ${template.name}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            onDelete()
+          }}
+          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
+    </div>
   )
 }
 
