@@ -1,4 +1,4 @@
-import type { DesignDocument, Page } from './document/schema'
+import type { DesignDocument, GroupNode, Page, SceneNode } from './document/schema'
 
 export type PreviewNode = {
   type: 'text' | 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'image'
@@ -32,12 +32,20 @@ export function previewOf(doc: DesignDocument): Preview {
 
 /** Versión liviana de una sola página, para las miniaturas de páginas. */
 export function previewOfPage(page: Page): Preview {
+  const flat: Array<Exclude<SceneNode, GroupNode>> = []
+  const visit = (nodes: SceneNode[]) => {
+    for (const node of nodes) {
+      if (node.type === 'group') visit(node.children)
+      else flat.push(node)
+    }
+  }
+  visit(page.nodes as unknown as SceneNode[])
   return {
     background: page.background,
     gradient: page.gradient,
     width: page.width,
     height: page.height,
-    nodes: page.nodes.slice(0, 40).map((node) => ({
+    nodes: flat.slice(0, 40).map((node) => ({
       type: node.type,
       x: node.x,
       y: node.y,

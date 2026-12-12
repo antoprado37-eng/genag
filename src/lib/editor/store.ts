@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { cloneNode, createId, createPage } from '../document/factory'
-import type { DesignDocument, NodePatch, PageGradient, SceneNode } from '../document/schema'
+import type { DesignDocument, GroupNode, NodePatch, PageGradient, SceneNode } from '../document/schema'
 import { stylePatchOf } from '../document/schema'
 import { applyCommand, invertCommand, type Command } from './commands'
 import { History } from './history'
@@ -41,6 +41,8 @@ type EditorState = {
   duplicatePage: () => void
   deletePage: () => void
   moveActivePage: (direction: -1 | 1) => void
+  groupSelection: () => void
+  ungroupSelection: () => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
@@ -417,6 +419,55 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (to === from) return
     get().run({ type: 'movePage', pageId: current.id, toIndex: to })
     set({ activePageIndex: to })
+  },
+
+  groupSelection: () => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length < 2) return
+    const selected = page.nodes.filter((node) => selection.includes(node.id) && !node.locked)
+    if (selected.length < 2) return
+
+    const firstIndex = Math.min(...selected.map((node) => page.nodes.indexOf(node)))
+    const group: GroupNode = {
+      id: createId('g'),
+      type: 'group',
+      x: Math.min(...selected.map((node) => node.x)),
+      y: Math.min(...selected.map((node) => node.y)),
+      width: Math.max(...selected.map((node) => node.x + node.width)) - Math.min(...selected.map((node) => node.x)),
+      height: Math.max(...selected.map((node) => node.y + node.height)) - Math.min(...selected.map((node) => node.y)),
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      visible: true,
+      children: selected.map((node) => structuredClone(node)),
+    }
+
+    for (const node of selected) {
+      get().run({ type: 'removeNode', pageId: page.id, nodeId: node.id })
+    }
+    get().run({ type: 'addNode', pageId: page.id, node: group, index: firstIndex })
+    set({ selection: [group.id] })
+  },
+
+  ungroupSelection: () => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length !== 1) return
+    const group = page.nodes.find((node) => node.id === selection[0])
+    if (!group || group.type !== 'group') return
+    const index = page.nodes.indexOf(group)
+
+    group.children.forEach((child, childIndex) => {
+      get().run({
+        type: 'addNode',
+        pageId: page.id,
+        node: structuredClone(child),
+        index: index + childIndex,
+      })
+    })
+    get().run({ type: 'removeNode', pageId: page.id, nodeId: group.id })
+    set({ selection: group.children.map((child) => child.id) })
   },
 }))
 

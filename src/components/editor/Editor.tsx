@@ -99,6 +99,12 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         store.duplicateSelection()
         return
       }
+      if (mod && key === 'g') {
+        event.preventDefault()
+        if (event.shiftKey) store.ungroupSelection()
+        else store.groupSelection()
+        return
+      }
       if (mod && (key === ']' || key === '}')) {
         event.preventDefault()
         store.moveSelection(event.shiftKey ? 'front' : 'forward')

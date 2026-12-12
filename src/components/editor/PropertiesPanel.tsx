@@ -18,6 +18,7 @@ import {
   Copy,
   FlipHorizontal2,
   FlipVertical2,
+  Group,
   Italic,
   ImagePlus,
   Lock,
@@ -26,6 +27,7 @@ import {
   Strikethrough,
   Trash2,
   Underline,
+  Ungroup,
 } from 'lucide-react'
 import { createId, FONTS } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
@@ -57,6 +59,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
   const run = useEditorStore((state) => state.run)
   const selection = useEditorStore((state) => state.selection)
   const copyStyle = useEditorStore((state) => state.copyStyle)
+  const ungroupSelection = useEditorStore((state) => state.ungroupSelection)
   const applyStyle = useEditorStore((state) => state.applyStyle)
   const styleClipboard = useEditorStore((state) => state.styleClipboard)
 
@@ -273,6 +276,11 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             </IconButton>
           </>
         )}
+        {node.type === 'group' && (
+          <IconButton label="Desagrupar (Ctrl+Shift+G)" onClick={ungroupSelection}>
+            <Ungroup size={15} />
+          </IconButton>
+        )}
         <IconButton label="Copiar estilo" onClick={copyStyle}>
           <Paintbrush size={15} />
         </IconButton>
@@ -356,6 +364,7 @@ function AlignSection() {
 function MultiPanel({ count, onPreview }: { count: number; onPreview?: () => void }) {
   const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
   const deleteSelection = useEditorStore((state) => state.deleteSelection)
+  const groupSelection = useEditorStore((state) => state.groupSelection)
 
   return (
     <div className="space-y-5">
@@ -375,6 +384,9 @@ function MultiPanel({ count, onPreview }: { count: number; onPreview?: () => voi
       <AnimationSection onPreview={onPreview} />
 
       <section className="flex flex-wrap gap-1.5">
+        <IconButton label="Agrupar (Ctrl+G)" onClick={groupSelection}>
+          <Group size={15} />
+        </IconButton>
         <IconButton label="Duplicar (Ctrl+D)" onClick={duplicateSelection}>
           <Copy size={15} />
         </IconButton>

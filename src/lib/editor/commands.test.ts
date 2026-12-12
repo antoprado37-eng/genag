@@ -285,6 +285,40 @@ describe('invertCommand', () => {
     expect(invertCommand(state, { type: 'movePage', pageId: 'p2', toIndex: 1 })).toBeNull()
   })
 
+  it('mueve y escala los hijos al transformar un grupo', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const childA = { ...createRectNode(page), id: 'a', x: 100, y: 100, width: 100, height: 100 }
+    const childB = { ...createRectNode(page), id: 'b', x: 300, y: 100, width: 100, height: 100 }
+    const group = {
+      id: 'g1',
+      type: 'group' as const,
+      x: 100, y: 100, width: 300, height: 100, rotation: 0, opacity: 1,
+      locked: false, visible: true, children: [childA, childB],
+    }
+    let state = applyCommand(doc, { type: 'addNode', pageId, node: group })
+
+    const moved = applyCommand(state, {
+      type: 'updateNode', pageId, nodeId: 'g1', patch: { x: 200 },
+    })
+    const g2 = moved.pages[0]!.nodes[0]!
+    if (g2.type !== 'group') throw new Error('Se esperaba un grupo')
+    expect(g2.children.map((child) => child.x)).toEqual([200, 400])
+
+    const scalePatch = { type: 'updateNode', pageId, nodeId: 'g1', patch: { width: 600 } } as const
+    const scaled = applyCommand(moved, scalePatch)
+    const g3 = scaled.pages[0]!.nodes[0]!
+    if (g3.type !== 'group') throw new Error('Se esperaba un grupo')
+    expect(g3.children.map((child) => child.x)).toEqual([200, 600])
+    expect(g3.children.map((child) => child.width)).toEqual([200, 200])
+
+    const back = applyCommand(scaled, invertCommand(moved, scalePatch)!)
+    const g4 = back.pages[0]!.nodes[0]!
+    if (g4.type !== 'group') throw new Error('Se esperaba un grupo')
+    expect(g4.width).toBe(300)
+    expect(g4.children.map((child) => child.x)).toEqual([200, 400])
+  })
+
   it('no registra reordenamientos que no cambian nada', () => {
     const { doc, pageId } = setup()
     const node = createTextNode(doc.pages[0]!)

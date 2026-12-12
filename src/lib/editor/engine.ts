@@ -4,6 +4,7 @@ import {
   Ellipse,
   FabricImage,
   Gradient,
+  Group,
   Path,
   Polygon,
   Rect,
@@ -15,6 +16,7 @@ import {
 } from 'fabric'
 import type {
   DesignDocument,
+  GroupNode,
   ImageNode,
   NodePatch,
   Page,
@@ -231,6 +233,7 @@ export class CanvasEngine {
   private readonly loadingImages = new Set<string>()
   private readonly filterSignatures = new Map<string, string>()
   private readonly imageSources = new Map<string, string>()
+  private readonly elementCache = new Map<string, HTMLImageElement>()
 
   private page: Page | null = null
   private scale = 1
@@ -724,6 +727,23 @@ export class CanvasEngine {
         ? REST_MOTION
         : motionAt(node.animation ?? undefined, this.motionTime)
 
+    // El grupo se ubica por su centro (origen de Fabric Group) y sin rotación
+    // propia: los hijos ya llevan la rotación horneada en el documento.
+    if (node.type === 'group') {
+      object.set({
+        left: (node.x + node.width / 2 + state.dx * node.width) * s,
+        top: (node.y + node.height / 2 + state.dy * node.height) * s,
+        scaleX: state.scale,
+        scaleY: state.scale,
+        flipX: node.flipX === true,
+        flipY: node.flipY === true,
+        angle: state.angle,
+        opacity: state.opacity,
+      })
+      object.setCoords()
+      return
+    }
+
     // La imagen se estira al tamaño del nodo; las formas ya tienen su tamaño.
     let baseX = 1
     let baseY = 1
@@ -833,6 +853,11 @@ export class CanvasEngine {
   }
 
   private upsert(node: SceneNode): void {
+    if (node.type === 'group') {
+      this.upsertGroup(node)
+      return
+    }
+
     if (node.type === 'image') {
       this.ensureImage(node)
       const object = this.objects.get(node.id)
@@ -857,6 +882,114 @@ export class CanvasEngine {
     this.applyShape(object, node)
   }
 
+  /**
+   * Un grupo se reconstruye entero en cada render: Fabric no deja editar los
+   * hijos de un Group ya creado de forma confiable. Si el grupo estaba
+   * seleccionado, la selección se restaura sobre el objeto nuevo.
+   */
+  private upsertGroup(node: GroupNode): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const group = this.buildGroupObject(node)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    this.applyGroup(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
+  private buildGroupObject(node: GroupNode): Group {
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const kids: FabricObject[] = []
+
+    for (const child of node.children) {
+      if (child.type === 'group') {
+        const sub = this.buildGroupObject(child)
+        sub.set({
+          left: (child.x + child.width / 2) * s - centerX,
+          top: (child.y + child.height / 2) * s - centerY,
+          opacity: (sub.opacity ?? 1) * (node.opacity ?? 1),
+        })
+        kids.push(sub)
+        continue
+      }
+
+      if (child.type === 'image') {
+        const element = this.elementCache.get(child.id)
+        if (!element) {
+          // Todavía cargando: entra cuando termine (ver ensureImage).
+          this.ensureImage(child)
+          continue
+        }
+        const object = new FabricImage(element)
+        this.applyImage(object, child)
+        object.set({
+          left: (object.left ?? 0) - centerX,
+          top: (object.top ?? 0) - centerY,
+          opacity: (object.opacity ?? 1) * (node.opacity ?? 1),
+        })
+        kids.push(object)
+        continue
+      }
+
+      const object = this.createShape(child)
+      this.applyShape(object, child)
+      object.set({
+        left: (object.left ?? 0) - centerX,
+        top: (object.top ?? 0) - centerY,
+        opacity: (object.opacity ?? 1) * (node.opacity ?? 1),
+      })
+      kids.push(object)
+    }
+
+    return new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
+  }
+
+  private applyGroup(group: Group, node: GroupNode): void {
+    group.set({
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+      visible: node.visible,
+      selectable: !node.locked,
+      evented: true,
+      cornerSize: 12,
+      touchCornerSize: 32,
+      transparentCorners: false,
+      cornerColor: '#7c5cff',
+      cornerStrokeColor: '#ffffff',
+      borderColor: '#7c5cff',
+      borderScaleFactor: 1.5,
+    })
+    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+    this.applyMotion(group, node)
+  }
+
   private matches(object: FabricObject, node: SceneNode): boolean {
     switch (node.type) {
       case 'text':
@@ -873,6 +1006,8 @@ export class CanvasEngine {
         return object instanceof Rect
       case 'diamond':
         return object instanceof Rect
+      case 'group':
+        return object instanceof Group && !(object instanceof ActiveSelection)
       default:
         return object instanceof FabricImage
     }
@@ -1248,11 +1383,30 @@ export class CanvasEngine {
       .then((image) => {
         this.loadingImages.delete(node.id)
         if (this.disposed) return
-        const current = this.page?.nodes.find((n) => n.id === node.id)
+        this.elementCache.set(node.id, image.getElement() as HTMLImageElement)
+        const pageNow = this.page
+        if (!pageNow) return
+        const current = findNodeDeep(pageNow.nodes, node.id)
         if (!current || current.type !== 'image') return
         // La foto cambió mientras cargaba: se descarta esta y se pide la nueva.
         if (current.src !== node.src) {
           this.ensureImage(current)
+          return
+        }
+        // Foto dentro de un grupo: se reconstruye el grupo ya con la imagen.
+        if (!pageNow.nodes.some((n) => n.id === node.id)) {
+          const topGroup = pageNow.nodes.find(
+            (n) => n.type === 'group' && findNodeDeep([n], node.id),
+          )
+          if (topGroup && topGroup.type === 'group') {
+            this.applying = true
+            try {
+              this.upsertGroup(topGroup)
+            } finally {
+              this.applying = false
+            }
+            this.canvas.requestRenderAll()
+          }
           return
         }
 
@@ -1394,6 +1548,18 @@ async function sleepUntil(deadline: number): Promise<void> {
       setTimeout(finish, remaining)
     })
   }
+}
+
+/** Busca un nodo en la página, bajando a los hijos de los grupos. */
+function findNodeDeep(nodes: SceneNode[], id: string): SceneNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node
+    if (node.type === 'group') {
+      const found = findNodeDeep(node.children, id)
+      if (found) return found
+    }
+  }
+  return undefined
 }
 
 /** Devuelve solo las claves del patch que realmente cambian respecto del nodo. */function diffNode(node: SceneNode, patch: NodePatch): NodePatch {

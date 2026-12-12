@@ -2,6 +2,7 @@ import type {
   DesignDocument,
   DiamondNode,
   EllipseNode,
+  GroupNode,
   HeartNode,
   ImageNode,
   Page,
@@ -265,8 +266,18 @@ export function createImageNode(
   }
 }
 
-/** Copia un nodo desplazado, con id nuevo. */
+/** Copia un nodo desplazado, con id nuevo. Los grupos clonan a sus hijos. */
 export function cloneNode(node: SceneNode, offset = 24): SceneNode {
+  if (node.type === 'group') {
+    const group: GroupNode = {
+      ...node,
+      id: createId('g'),
+      x: node.x + offset,
+      y: node.y + offset,
+      children: node.children.map((child) => cloneNode(child, offset)),
+    }
+    return group
+  }
   return {
     ...node,
     id: createId(node.type.slice(0, 1)),
@@ -291,6 +302,8 @@ export function nodeLabel(node: SceneNode): string {
       return 'Corazón'
     case 'diamond':
       return 'Rombo'
+    case 'group':
+      return 'Grupo'
     case 'image':
       return 'Imagen'
   }

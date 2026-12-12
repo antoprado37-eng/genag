@@ -156,6 +156,12 @@ export const diamondNodeSchema = z.object({
   ...shapeStyle,
 })
 
+export const groupNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('group'),
+  children: z.array(z.lazy(() => nodeSchema)).max(200),
+})
+
 export const imageNodeSchema = z.object({
   ...baseShape,
   type: z.literal('image'),
@@ -177,7 +183,7 @@ export const imageNodeSchema = z.object({
   shadow: textShadowSchema.nullable().optional(),
 })
 
-export const nodeSchema = z.discriminatedUnion('type', [
+export const nodeSchema: z.ZodType<SceneNode> = z.discriminatedUnion('type', [
   textNodeSchema,
   rectNodeSchema,
   ellipseNodeSchema,
@@ -185,6 +191,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   triangleNodeSchema,
   heartNodeSchema,
   diamondNodeSchema,
+  groupNodeSchema,
   imageNodeSchema,
 ])
 
@@ -219,10 +226,35 @@ export type StarNode = z.infer<typeof starNodeSchema>
 export type TriangleNode = z.infer<typeof triangleNodeSchema>
 export type HeartNode = z.infer<typeof heartNodeSchema>
 export type DiamondNode = z.infer<typeof diamondNodeSchema>
+export type GroupNode = {
+  id: string
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation: number
+  opacity: number
+  locked: boolean
+  visible: boolean
+  flipX?: boolean
+  flipY?: boolean
+  animation?: NodeAnimation | null
+  type: 'group'
+  children: SceneNode[]
+}
 export type ImageNode = z.infer<typeof imageNodeSchema>
-export type SceneNode = z.infer<typeof nodeSchema>
-export type Page = z.infer<typeof pageSchema>
-export type DesignDocument = z.infer<typeof documentSchema>
+export type SceneNode =
+  | TextNode
+  | RectNode
+  | EllipseNode
+  | StarNode
+  | TriangleNode
+  | HeartNode
+  | DiamondNode
+  | GroupNode
+  | ImageNode
+export type Page = Omit<z.infer<typeof pageSchema>, 'nodes'> & { nodes: SceneNode[] }
+export type DesignDocument = Omit<z.infer<typeof documentSchema>, 'pages'> & { pages: Page[] }
 export type TextShadow = z.infer<typeof textShadowSchema>
 export type NodeAnimation = z.infer<typeof nodeAnimationSchema>
 export type ImageFilters = z.infer<typeof imageFiltersSchema>
@@ -304,6 +336,9 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
+  group: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+  ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
@@ -342,7 +377,7 @@ export function stylePatchOf(node: SceneNode): NodePatch {
 
 /** Valida un documento venido de disco o de red. Lanza si es inválido. */
 export function parseDocument(raw: unknown): DesignDocument {
-  return documentSchema.parse(migrate(raw))
+  return documentSchema.parse(migrate(raw)) as unknown as DesignDocument
 }
 
 export function safeParseDocument(raw: unknown):

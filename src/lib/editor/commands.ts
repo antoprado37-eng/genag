@@ -1,6 +1,7 @@
 import {
   sanitizePatch,
   type DesignDocument,
+  type GroupNode,
   type NodePatch,
   type Page,
   type PageGradient,
@@ -74,6 +75,10 @@ function scaleNode(node: SceneNode, sx: number, sy: number): SceneNode {
     height: Math.max(1, Math.round(node.height * sy)),
   } as SceneNode
 
+  if (scaled.type === 'group') {
+    return { ...scaled, children: scaled.children.map((child) => scaleNode(child, sx, sy)) }
+  }
+
   if (scaled.type === 'text') {
     scaled.fontSize = clamp(round2(scaled.fontSize * fontScale), 4, 500)
     if (scaled.letterSpacing !== undefined) {
@@ -98,6 +103,57 @@ function scaleNode(node: SceneNode, sx: number, sy: number): SceneNode {
     }
   }
   return scaled
+}
+
+/**
+ * Al mover, escalar, rotar o voltear un grupo, sus hijos se transforman con
+ * la misma matriz (alrededor del centro de la caja) para quedar en su lugar.
+ */
+function transformGroupChildren(group: GroupNode, patch: NodePatch): SceneNode[] {
+  const nextX = patch.x ?? group.x
+  const nextY = patch.y ?? group.y
+  const nextWidth = Math.max(1, patch.width ?? group.width)
+  const nextHeight = Math.max(1, patch.height ?? group.height)
+  const flipSx = patch.flipX !== undefined && patch.flipX !== group.flipX ? -1 : 1
+  const flipSy = patch.flipY !== undefined && patch.flipY !== group.flipY ? -1 : 1
+  const sx = (group.width ? nextWidth / group.width : 1) * flipSx
+  const sy = (group.height ? nextHeight / group.height : 1) * flipSy
+  const dAngle = (patch.rotation ?? group.rotation) - group.rotation
+  const radians = (dAngle * Math.PI) / 180
+  const cos = Math.cos(radians)
+  const sin = Math.sin(radians)
+  const oldCenter = { x: group.x + group.width / 2, y: group.y + group.height / 2 }
+  const newCenter = { x: nextX + nextWidth / 2, y: nextY + nextHeight / 2 }
+
+  const mapPoint = (x: number, y: number) => {
+    const rx = (x - oldCenter.x) * sx
+    const ry = (y - oldCenter.y) * sy
+    return { x: newCenter.x + rx * cos - ry * sin, y: newCenter.y + rx * sin + ry * cos }
+  }
+
+  const mapNode = (node: SceneNode): SceneNode => {
+    const point = mapPoint(node.x, node.y)
+    const moved = {
+      x: round2(point.x),
+      y: round2(point.y),
+      width: Math.max(1, round2(node.width * Math.abs(sx))),
+      height: Math.max(1, round2(node.height * Math.abs(sy))),
+      rotation: round2(node.rotation + dAngle),
+    }
+    if (node.type === 'group') {
+      return { ...node, ...moved, children: node.children.map(mapNode) }
+    }
+    if (node.type === 'text') {
+      return {
+        ...node,
+        ...moved,
+        fontSize: clamp(round2(node.fontSize * Math.sqrt(Math.abs(sx * sy))), 4, 500),
+      }
+    }
+    return { ...node, ...moved }
+  }
+
+  return group.children.map(mapNode)
 }
 
 /** Aplica un comando y devuelve un documento nuevo. Nunca muta el original. */
@@ -126,7 +182,13 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
           ...page,
           nodes: page.nodes.map((node) =>
             node.id === command.nodeId
-              ? ({ ...node, ...sanitizePatch(node, patch) } as SceneNode)
+              ? node.type === 'group'
+                ? {
+                    ...node,
+                    ...sanitizePatch(node, patch),
+                    children: transformGroupChildren(node, patch),
+                  }
+                : ({ ...node, ...sanitizePatch(node, patch) } as SceneNode)
               : node,
           ),
         }

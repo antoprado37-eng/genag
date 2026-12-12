@@ -71,6 +71,8 @@ describe('documento', () => {
     expect(allowedPatchKeys('heart')).toContain('shadow')
     expect(allowedPatchKeys('diamond')).toContain('fill')
     expect(allowedPatchKeys('diamond')).toContain('shadow')
+    expect(allowedPatchKeys('group')).toContain('flipX')
+    expect(allowedPatchKeys('group')).not.toContain('fill')
   })
 
   it('acepta degradados, contorno, sombra y ajustes de imagen', () => {
@@ -98,6 +100,17 @@ describe('documento', () => {
         id: 's1', type: 'star', x: 0, y: 0, width: 100, height: 100, rotation: 0,
         opacity: 1, locked: false, visible: true, fill: '#f59e0b',
         stroke: '#111827', strokeWidth: 2, radius: 0,
+      },
+      {
+        id: 'g1', type: 'group', x: 0, y: 0, width: 200, height: 100, rotation: 0,
+        opacity: 1, locked: false, visible: true,
+        children: [
+          {
+            id: 'r1', type: 'rect', x: 0, y: 0, width: 100, height: 100, rotation: 0,
+            opacity: 1, locked: false, visible: true, fill: '#ffffff',
+            stroke: '#111827', strokeWidth: 0, radius: 0,
+          },
+        ],
       },
     ]
     expect(safeParseDocument(doc).ok).toBe(true)

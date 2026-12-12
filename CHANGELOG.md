@@ -102,6 +102,9 @@
 - **Etapa 1 de herramientas**: degradados de varias paradas en texto y formas;
   soltar una foto sobre un marco para reemplazarla en su lugar; biblioteca por
   categorías (Fondos/Marcos/Elementos/Recursos). Ver `docs/canva-analisis.md`.
+- **Etapa 2 (grupos)**: agrupar/desagrupar elementos (Ctrl+G / Ctrl+Shift+G)
+  con grupo serializable en el `.estudio.json`; mover, escalar, rotar o voltear
+  el grupo transforma a sus hijos.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).
