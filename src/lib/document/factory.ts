@@ -13,6 +13,9 @@ import type {
 } from './schema'
 
 export const FONTS = [
+  { label: 'Montserrat', value: 'Montserrat, system-ui, sans-serif' },
+  { label: 'Anton', value: 'Anton, Impact, sans-serif' },
+  { label: 'Bebas Neue', value: "'Bebas Neue', Impact, sans-serif" },
   { label: 'Sistema', value: 'system-ui, sans-serif' },
   { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
   { label: 'Trebuchet', value: '"Trebuchet MS", sans-serif' },

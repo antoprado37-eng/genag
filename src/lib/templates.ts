@@ -11,11 +11,13 @@ import type {
 import type { MotionPreset } from './editor/motion'
 import { parseDocument } from './document/schema'
 import { DEFAULT_PRESET, PRESETS, type Preset } from './formats'
+import { sceneToDocument, type BibliotecaScene, type BibliotecaTextStyle } from './biblioteca'
 import aniversarioJson from './templates-json/aniversario.json'
+import bibliotecaJson from './templates-json/biblioteca.json'
 import colaboracionJson from './templates-json/colaboracion.json'
 import cumpleJson from './templates-json/cumple.json'
 
-const IMPACT = 'Impact, "Arial Black", sans-serif'
+const IMPACT = 'Anton, Impact, "Arial Black", sans-serif'
 const SERIF = 'Georgia, serif'
 
 export type TemplateCategory =
@@ -138,6 +140,47 @@ function templateFromJson(
 ): Template {
   return { ...base, build: () => parseDocument(json) }
 }
+
+const GENAG_ASSETS = import.meta.glob('../assets/genag/**/*.{png,jpg,svg}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>
+
+function genagAsset(rel: string): string {
+  const key = Object.keys(GENAG_ASSETS).find((item) => item.endsWith(`/${rel}`))
+  return key ? GENAG_ASSETS[key]! : rel
+}
+
+const bibliotecaManifest = bibliotecaJson as unknown as {
+  templates: BibliotecaScene[]
+  textStyles: Record<string, BibliotecaTextStyle>
+}
+
+function bibliotecaCategory(category?: string): TemplateCategory {
+  switch (category) {
+    case 'Cumpleaños':
+      return 'Invitaciones'
+    case 'Presentación':
+    case 'Tarjetas':
+      return 'Tarjetas'
+    case 'Portadas':
+      return 'Promos'
+    default:
+      return 'Eventos'
+  }
+}
+
+/** Las 10 escenas de la biblioteca Genag, listas en la galería. */
+const BIBLIOTECA_TEMPLATES: Template[] = bibliotecaManifest.templates.map((scene) => ({
+  id: `bib-${scene.id}`,
+  name: scene.title,
+  description: 'Plantilla gamer de la Biblioteca Genag.',
+  category: bibliotecaCategory(scene.category),
+  presetId: 'ig-post',
+  swatches: [],
+  build: () => sceneToDocument(scene, genagAsset, bibliotecaManifest.textStyles),
+}))
 
 const genagPost = defineTemplate(
   {
@@ -2932,6 +2975,7 @@ export const TEMPLATES: Template[] = [
   victoriaHistoria,
   enVivoHistoria,
   nuevoMapa,
+  ...BIBLIOTECA_TEMPLATES,
   genagMotion,
 ]
 

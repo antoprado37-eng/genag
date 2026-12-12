@@ -91,6 +91,10 @@
   (historia) y **Rank · Top jugadores**. Ahora hay 28 plantillas.
 - Gamer animadas: **Victoria · Partido ganado**, **En vivo · Transmisión** y
   **Nuevo mapa · Lanzamiento**, listas para video. Ahora hay 31 plantillas.
+- Fuentes gratuitas empaquetadas (**Anton**, **Bebas Neue**, **Montserrat**)
+  para títulos y textos, y las **10 escenas de la Biblioteca Genag** (fondos,
+  marcos, fotos con máscara y adornos) en la galería. Ahora hay 41 plantillas.
+  Análisis completo en `docs/canva-analisis.md`.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).

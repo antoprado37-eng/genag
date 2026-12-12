@@ -11,6 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
     "fabric": "^7.4.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
