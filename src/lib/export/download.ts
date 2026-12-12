@@ -1,3 +1,4 @@
+import JSZip from 'jszip'
 import type { DesignDocument } from '../document/schema'
 import type { CanvasEngine } from '../editor/engine'
 import { downloadBlob } from './video'
@@ -63,13 +64,16 @@ export function downloadDesign(
 }
 
 /**
- * Exporta cada página como una imagen PNG separada, en orden. Sirve para
- * carruseles: el lienzo va mostrando cada página y vuelve a la activa.
+ * Muestra cada página en el lienzo una por una, en orden, y vuelve a la
+ * página activa al terminar. Es lo que usan las exportaciones de todas las
+ * páginas.
  */
-export async function downloadPageImages(
+async function forEachRenderedPage(
   engine: CanvasEngine,
   doc: DesignDocument,
-  options: { fileName: string; activePageIndex: number; outputScale?: number },
+  activePageIndex: number,
+  outputScale: number,
+  callback: (dataUrl: string, index: number) => Promise<void> | void,
 ): Promise<void> {
   const view = engine.getViewport()
   const display = { width: view.width, height: view.height }
@@ -85,13 +89,42 @@ export async function downloadPageImages(
       engine.render(viewDoc, display.width, display.height)
       await engine.waitForImages()
       engine.render(viewDoc, display.width, display.height)
-      const dataUrl = engine.exportDataUrl('png', outputScaleFor(engine, options.outputScale ?? 2))
-      triggerDownload(dataUrl, `${safeFileName(options.fileName)}-pag${index}.png`)
+      const dataUrl = engine.exportDataUrl('png', outputScaleFor(engine, outputScale))
+      await callback(dataUrl, index)
     }
   } finally {
-    const active = doc.pages[options.activePageIndex] ?? doc.pages[0]
+    const active = doc.pages[activePageIndex] ?? doc.pages[0]
     if (active) engine.render({ ...doc, pages: [active] }, display.width, display.height)
   }
+}
+
+/**
+ * Exporta cada página como una imagen PNG separada, en orden. Sirve para
+ * carruseles: el lienzo va mostrando cada página y vuelve a la activa.
+ */
+export async function downloadPageImages(
+  engine: CanvasEngine,
+  doc: DesignDocument,
+  options: { fileName: string; activePageIndex: number; outputScale?: number },
+): Promise<void> {
+  await forEachRenderedPage(engine, doc, options.activePageIndex, options.outputScale ?? 2, (dataUrl, index) => {
+    triggerDownload(dataUrl, `${safeFileName(options.fileName)}-pag${index}.png`)
+  })
+}
+
+/** Exporta todas las páginas como PNG dentro de un único archivo ZIP. */
+export async function downloadPageImagesZip(
+  engine: CanvasEngine,
+  doc: DesignDocument,
+  options: { fileName: string; activePageIndex: number; outputScale?: number },
+): Promise<void> {
+  const zip = new JSZip()
+  await forEachRenderedPage(engine, doc, options.activePageIndex, options.outputScale ?? 2, async (dataUrl, index) => {
+    const blob = await (await fetch(dataUrl)).blob()
+    zip.file(`pag${index}.png`, blob)
+  })
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' })
+  downloadBlob(blob, `${safeFileName(options.fileName)}-paginas.zip`)
 }
 
 /**

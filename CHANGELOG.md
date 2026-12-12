@@ -93,6 +93,7 @@
 - Marcos con forma para fotos: círculo, estrella, corazón y triángulo, además
   de las esquinas redondeadas.
 - Adornos **SVG**: se suben como cualquier imagen y quedan como vector.
+- **Todas las páginas en ZIP**: un solo archivo con una imagen PNG por página.
 
 ### Corregido
 

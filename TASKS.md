@@ -76,6 +76,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).
 - [x] Adornos SVG subibles como imágenes.
+- [x] Exportar todas las páginas en un ZIP de PNGs.
 - [x] Importar plantillas desde archivo JSON.
 - [x] Importar plantillas desde ZIP (varios diseños a la vez).
 
