@@ -102,8 +102,16 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
 
       {node.type === 'text' && <TextProperties node={node} />}
       {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse') && (
-        <section>
+        <section className="space-y-2">
           <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
+          {(node.type === 'rect' || node.type === 'ellipse') && (
+            <ChipButton
+              active={node.fill === '#00000000'}
+              onClick={() => patch({ fill: '#00000000' })}
+            >
+              Sin relleno
+            </ChipButton>
+          )}
         </section>
       )}
       {(node.type === 'rect' || node.type === 'ellipse') && (
