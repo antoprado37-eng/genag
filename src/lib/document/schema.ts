@@ -35,6 +35,8 @@ const baseShape = {
   opacity: z.number().min(0).max(1),
   locked: z.boolean(),
   visible: z.boolean(),
+  flipX: z.boolean().optional(),
+  flipY: z.boolean().optional(),
   /** Animación opcional. Sin animación o en null, el elemento queda quieto. */
   animation: nodeAnimationSchema,
 }
@@ -258,36 +260,36 @@ export type NodePatch = {
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   ellipse: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   star: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   triangle: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   heart: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   diamond: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   image: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
   ],
 }

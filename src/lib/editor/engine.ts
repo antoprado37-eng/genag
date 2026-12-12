@@ -727,6 +727,8 @@ export class CanvasEngine {
       top: (node.y + state.dy * node.height) * s,
       scaleX: baseX * state.scale,
       scaleY: baseY * state.scale,
+      flipX: node.flipX === true,
+      flipY: node.flipY === true,
       angle: node.rotation + state.angle,
       opacity: node.opacity * state.opacity,
     })
@@ -1328,8 +1330,8 @@ export class CanvasEngine {
     // `calcTransformMatrix` incluye la transformación del grupo (selección
     // múltiple). Se descompone para obtener centro, escala y rotación reales.
     const matrix = util.qrDecompose(object.calcTransformMatrix())
-    const width = (object.width * matrix.scaleX) / s
-    const height = (object.height * matrix.scaleY) / s
+    const width = Math.abs((object.width * matrix.scaleX) / s)
+    const height = Math.abs((object.height * matrix.scaleY) / s)
 
     const patch: NodePatch = {
       x: round(matrix.translateX / s - width / 2),

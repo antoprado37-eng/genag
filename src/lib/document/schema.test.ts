@@ -51,6 +51,8 @@ describe('documento', () => {
   it('limita los campos editables según el tipo de nodo', () => {
     expect(allowedPatchKeys('text')).toContain('fontSize')
     expect(allowedPatchKeys('text')).toContain('letterSpacing')
+    expect(allowedPatchKeys('text')).toContain('flipX')
+    expect(allowedPatchKeys('rect')).toContain('flipY')
     expect(allowedPatchKeys('text')).not.toContain('radius')
     expect(allowedPatchKeys('image')).not.toContain('fill')
     expect(allowedPatchKeys('image')).toContain('radius')
@@ -80,7 +82,7 @@ describe('documento', () => {
         id: 't1', type: 'text', x: 0, y: 0, width: 100, height: 40, rotation: 0,
         opacity: 1, locked: false, visible: true, text: 'Hola', fontSize: 48,
         fontFamily: 'Arial', fontStyle: 'normal', fontWeight: 700,
-        textAlign: 'center', lineHeight: 1.2, letterSpacing: 12, underline: true, linethrough: true, overline: true, textDecorationColor: '#ff0000', fill: '#111827',
+        textAlign: 'center', lineHeight: 1.2, letterSpacing: 12, underline: true, linethrough: true, overline: true, textDecorationColor: '#ff0000', flipX: true, flipY: true, fill: '#111827',
         stroke: '#c6ff00', strokeWidth: 3,
         shadow: { color: '#c6ff00', blur: 20, offsetX: 0, offsetY: 0 },
       },

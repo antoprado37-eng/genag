@@ -74,6 +74,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Corazón insertable.
 - [x] Forma Rombo insertable.
 - [x] Línea superior y color de línea en el texto.
+- [x] Voltear cualquier elemento en horizontal/vertical.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).
