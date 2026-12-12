@@ -220,10 +220,12 @@ const ALIGN_BUTTONS: Array<{ edge: AlignEdge; label: string; icon: typeof AlignL
 
 function AlignSection() {
   const alignSelection = useEditorStore((state) => state.alignSelection)
+  const distributeSelection = useEditorStore((state) => state.distributeSelection)
+  const selectionCount = useEditorStore((state) => state.selection.length)
 
   return (
     <section>
-      <SectionTitle>Alinear a la página</SectionTitle>
+      <SectionTitle>Alinear</SectionTitle>
       <div className="grid grid-cols-3 gap-1.5">
         {ALIGN_BUTTONS.map(({ edge, label, icon: Icon }) => (
           <IconButton key={edge} label={label} onClick={() => alignSelection(edge)}>
@@ -231,6 +233,19 @@ function AlignSection() {
           </IconButton>
         ))}
       </div>
+      {selectionCount >= 3 && (
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <ChipButton onClick={() => distributeSelection('horizontal')}>
+            Distribuir ↔
+          </ChipButton>
+          <ChipButton onClick={() => distributeSelection('vertical')}>
+            Distribuir ↕
+          </ChipButton>
+        </div>
+      )}
+      <p className="mt-1 text-[10px] text-slate-600">
+        Con uno solo alinea a la página; con varios, contra el grupo.
+      </p>
     </section>
   )
 }

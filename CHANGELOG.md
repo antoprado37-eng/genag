@@ -46,6 +46,7 @@
   ajustes de imagen), sin tocar posición ni tamaño.
 - Cambiar el tamaño del diseño desde el panel de página (por ejemplo, de historia
   a publicación), reescalando los elementos.
+- Distribuir tres o más elementos con espacios iguales, en horizontal o vertical.
 
 ### Corregido
 

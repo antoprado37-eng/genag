@@ -9,6 +9,8 @@ export type SaveState = 'inactivo' | 'guardando' | 'guardado' | 'error'
 
 export type AlignEdge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
 
+export type DistributeAxis = 'horizontal' | 'vertical'
+
 type EditorState = {
   doc: DesignDocument
   selection: string[]
@@ -30,6 +32,7 @@ type EditorState = {
   selectAll: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
   alignSelection: (edge: AlignEdge) => void
+  distributeSelection: (axis: DistributeAxis) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
@@ -50,6 +53,35 @@ let pasteCount = 0
 
 function currentPage(doc: DesignDocument) {
   return doc.pages[0]
+}
+
+/**
+ * Calcula posiciones para repartir los nodos con espacios iguales entre el
+ * primero y el último. Los bloqueados no se mueven ni se cuentan.
+ */
+export function distributePatches(
+  nodes: SceneNode[],
+  axis: DistributeAxis,
+): Array<{ nodeId: string; patch: NodePatch }> {
+  const movable = nodes.filter((node) => !node.locked)
+  if (movable.length < 3) return []
+
+  const horizontal = axis === 'horizontal'
+  const sorted = [...movable].sort((a, b) => (horizontal ? a.x - b.x : a.y - b.y))
+  const start = Math.min(...sorted.map((node) => (horizontal ? node.x : node.y)))
+  const end = Math.max(
+    ...sorted.map((node) => (horizontal ? node.x + node.width : node.y + node.height)),
+  )
+  const total = sorted.reduce((sum, node) => sum + (horizontal ? node.width : node.height), 0)
+  const gap = (end - start - total) / (sorted.length - 1)
+
+  let cursor = start
+  return sorted.map((node, index) => {
+    const size = horizontal ? node.width : node.height
+    const position = index === sorted.length - 1 ? end - size : Math.round(cursor)
+    cursor += size + gap
+    return { nodeId: node.id, patch: horizontal ? { x: position } : { y: position } }
+  })
 }
 
 /** Estado global del editor. El documento vive acá; Fabric solo lo dibuja. */
@@ -271,6 +303,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
                   : { y: box.bottom - node.height }
 
       get().run({ type: 'updateNode', pageId: page.id, nodeId: node.id, patch })
+    }
+  },
+
+  distributeSelection: (axis) => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length < 3) return
+    const selected = page.nodes.filter((node) => selection.includes(node.id))
+    for (const { nodeId, patch } of distributePatches(selected, axis)) {
+      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
     }
   },
 
