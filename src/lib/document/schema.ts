@@ -132,6 +132,12 @@ export const heartNodeSchema = z.object({
   ...shapeStyle,
 })
 
+export const diamondNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('diamond'),
+  ...shapeStyle,
+})
+
 export const imageNodeSchema = z.object({
   ...baseShape,
   type: z.literal('image'),
@@ -160,6 +166,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   starNodeSchema,
   triangleNodeSchema,
   heartNodeSchema,
+  diamondNodeSchema,
   imageNodeSchema,
 ])
 
@@ -193,6 +200,7 @@ export type EllipseNode = z.infer<typeof ellipseNodeSchema>
 export type StarNode = z.infer<typeof starNodeSchema>
 export type TriangleNode = z.infer<typeof triangleNodeSchema>
 export type HeartNode = z.infer<typeof heartNodeSchema>
+export type DiamondNode = z.infer<typeof diamondNodeSchema>
 export type ImageNode = z.infer<typeof imageNodeSchema>
 export type SceneNode = z.infer<typeof nodeSchema>
 export type Page = z.infer<typeof pageSchema>
@@ -267,6 +275,10 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   heart: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
+    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+  ],
+  diamond: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],

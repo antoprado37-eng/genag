@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Circle,
+  Diamond,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react'
 import { prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
 import type { SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
 import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
@@ -100,11 +101,11 @@ function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
 
-  function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'line' | 'frame' | 'pill') {
+  function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
-    if (kind === 'rect' || kind === 'ellipse' || kind === 'star' || kind === 'triangle' || kind === 'heart') {
+    if (kind === 'rect' || kind === 'ellipse' || kind === 'star' || kind === 'triangle' || kind === 'heart' || kind === 'diamond') {
       addNode(
         kind === 'rect'
           ? createRectNode(page)
@@ -114,7 +115,9 @@ function ShapeOptions() {
               ? createStarNode(page)
               : kind === 'triangle'
                 ? createTriangleNode(page)
-                : createHeartNode(page),
+                : kind === 'heart'
+                  ? createHeartNode(page)
+                  : createDiamondNode(page),
       )
       return
     }
@@ -197,6 +200,7 @@ function ShapeOptions() {
         <ShapeButton label="Estrella" icon={Star} onClick={() => add('star')} />
         <ShapeButton label="Triángulo" icon={Triangle} onClick={() => add('triangle')} />
         <ShapeButton label="Corazón" icon={Heart} onClick={() => add('heart')} />
+        <ShapeButton label="Rombo" icon={Diamond} onClick={() => add('diamond')} />
         <ShapeButton label="Línea" icon={Minus} onClick={() => add('line')} />
         <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
         <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />

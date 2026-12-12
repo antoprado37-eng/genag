@@ -72,6 +72,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Estrella insertable.
 - [x] Forma Triángulo insertable.
 - [x] Forma Corazón insertable.
+- [x] Forma Rombo insertable.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
 - [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).

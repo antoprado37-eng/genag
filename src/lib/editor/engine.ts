@@ -194,6 +194,16 @@ function makeFrameClip(
   }
 }
 
+/** Puntos de un rombo centrado en el origen. */
+function diamondPoints(width: number, height: number): Array<{ x: number; y: number }> {
+  return [
+    { x: 0, y: -height / 2 },
+    { x: width / 2, y: 0 },
+    { x: 0, y: height / 2 },
+    { x: -width / 2, y: 0 },
+  ]
+}
+
 /**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
  * Fabric y los gestos del usuario de vuelta a comandos. Fabric nunca se guarda.
@@ -847,6 +857,8 @@ export class CanvasEngine {
         return object instanceof Rect
       case 'heart':
         return object instanceof Rect
+      case 'diamond':
+        return object instanceof Rect
       default:
         return object instanceof FabricImage
     }
@@ -918,6 +930,19 @@ export class CanvasEngine {
         })
       case 'heart':
         // El corazón es un rectángulo recortado; el recorte va en applyShape.
+        return new Rect({
+          width: node.width * s,
+          height: node.height * s,
+          rx: 0,
+          ry: 0,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'diamond':
+        // El rombo es un rectángulo recortado; el recorte va en applyShape.
         return new Rect({
           width: node.width * s,
           height: node.height * s,
@@ -1080,6 +1105,30 @@ export class CanvasEngine {
           scaleX: Math.max(1, node.width * s - stroke) / 100,
           scaleY: Math.max(1, node.height * s - stroke) / 100,
         }),
+      })
+      object.dirty = true
+      this.applyMotion(object, node)
+      return
+    }
+
+    if (node.type === 'diamond' && object instanceof Rect) {
+      const stroke = node.strokeWidth * s
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        width: node.width * s,
+        height: node.height * s,
+        rx: 0,
+        ry: 0,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: stroke,
+        shadow: makeShadow(node.shadow, s),
+        // El recorte se achica medio borde para que el trazo no se corte.
+        clipPath: new Polygon(
+          diamondPoints(Math.max(1, node.width * s - stroke), Math.max(1, node.height * s - stroke)),
+          { originX: 'center', originY: 'center', left: 0, top: 0 },
+        ),
       })
       object.dirty = true
       this.applyMotion(object, node)

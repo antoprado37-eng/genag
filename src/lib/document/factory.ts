@@ -1,5 +1,6 @@
 import type {
   DesignDocument,
+  DiamondNode,
   EllipseNode,
   HeartNode,
   ImageNode,
@@ -210,6 +211,27 @@ export function createHeartNode(page: Page): HeartNode {
   }
 }
 
+export function createDiamondNode(page: Page): DiamondNode {
+  const size = Math.round(Math.min(page.width, page.height) * 0.3)
+
+  return {
+    id: createId('d'),
+    type: 'diamond',
+    x: Math.round((page.width - size) / 2),
+    y: Math.round((page.height - size) / 2),
+    width: size,
+    height: size,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    fill: '#22d3ee',
+    stroke: '#111827',
+    strokeWidth: 0,
+    radius: 0,
+  }
+}
+
 /** Escala la imagen para que entre en el 70 % de la página, centrada. */
 export function createImageNode(
   page: Page,
@@ -264,6 +286,8 @@ export function nodeLabel(node: SceneNode): string {
       return 'Triángulo'
     case 'heart':
       return 'Corazón'
+    case 'diamond':
+      return 'Rombo'
     case 'image':
       return 'Imagen'
   }

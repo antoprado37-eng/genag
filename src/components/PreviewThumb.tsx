@@ -87,7 +87,9 @@ export function PreviewThumb({
                         ? 'polygon(50% 0%, 100% 100%, 0% 100%)'
                         : node.type === 'heart'
                           ? 'url(#estudio-corazon)'
-                          : undefined,
+                          : node.type === 'diamond'
+                            ? 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)'
+                            : undefined,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
           lineHeight: 1.05,
         }
