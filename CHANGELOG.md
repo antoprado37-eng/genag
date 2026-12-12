@@ -39,7 +39,9 @@
   flotar y balanceo) con espera y duración. Se previsualizan en el lienzo y se
   exportan como video MP4/WebM desde Descargar, con duración y calidad elegibles.
 - Plantilla nueva **Reel · Animado** y animaciones de entrada en **Reel · Gancho**
-  y **Reel · Cierre**. Ahora hay 16 plantillas.
+  y **Reel · Cierre**.
+- Tres plantillas nuevas: **Promo 2×1**, **Turnos · Belleza** y **Menú QR**.
+  Ahora hay 19 plantillas.
 
 ### Corregido
 
