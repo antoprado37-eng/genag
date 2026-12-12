@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Minus, Plus, Smartphone } from 'lucide-react'
+import { LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 
@@ -27,6 +27,8 @@ export default function CanvasStage({ engineRef }: Props) {
   const [zoom, setZoom] = useState(1)
   const [guides, setGuides] = useState<Guide[]>([])
   const [safeZones, setSafeZones] = useState(false)
+  const [showGrid, setShowGrid] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
     const element = canvasRef.current
@@ -66,6 +68,12 @@ export default function CanvasStage({ engineRef }: Props) {
     })
     observer.observe(element)
     return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
   // Pellizco para acercar/alejar y arrastre con dos dedos para moverse por el
@@ -217,6 +225,14 @@ export default function CanvasStage({ engineRef }: Props) {
   const canZoomIn = zoom < MAX_ZOOM - 0.001
   const isPortrait = Boolean(page && page.height > page.width * 1.2)
 
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {})
+    } else {
+      void containerRef.current?.requestFullscreen().catch(() => {})
+    }
+  }
+
   return (
     <div
       ref={containerRef}
@@ -231,6 +247,16 @@ export default function CanvasStage({ engineRef }: Props) {
               <div className="absolute inset-x-0 bottom-0 h-[17%] border-t border-dashed border-cyan-300/70 bg-cyan-400/5" />
               <div className="absolute bottom-[17%] right-0 top-[13%] w-[8%] border-l border-dashed border-cyan-300/70 bg-cyan-400/5" />
             </>
+          )}
+          {showGrid && (
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(124, 92, 255, 0.20) 1px, transparent 1px), linear-gradient(to bottom, rgba(124, 92, 255, 0.20) 1px, transparent 1px)',
+                backgroundSize: '10% 10%',
+              }}
+            />
           )}
           {guides.map((guide, index) =>
             guide.orientation === 'vertical' ? (
@@ -299,6 +325,35 @@ export default function CanvasStage({ engineRef }: Props) {
             </button>
           </>
         )}
+        <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+        <button
+          type="button"
+          title="Mostrar rejilla"
+          aria-label="Mostrar rejilla"
+          aria-pressed={showGrid}
+          onClick={() => setShowGrid((value) => !value)}
+          className={`rounded-full p-1.5 transition ${
+            showGrid
+              ? 'bg-accent/20 text-white'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+          }`}
+        >
+          <LayoutGrid size={15} />
+        </button>
+        <button
+          type="button"
+          title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          aria-pressed={isFullscreen}
+          onClick={toggleFullscreen}
+          className={`rounded-full p-1.5 transition ${
+            isFullscreen
+              ? 'bg-accent/20 text-white'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+          }`}
+        >
+          {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+        </button>
       </div>
     </div>
   )

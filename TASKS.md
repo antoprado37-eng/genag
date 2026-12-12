@@ -60,6 +60,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Librería de imágenes guardadas en el dispositivo.
 - [x] Buscar y reemplazar texto en todo el diseño.
 - [x] Versiones guardadas con restauración.
+- [x] Pantalla completa y rejilla en el lienzo.
 
 ## Pendiente — producto
 

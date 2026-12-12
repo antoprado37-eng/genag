@@ -67,6 +67,7 @@
 - Buscar y reemplazar texto en todo el diseño, ideal para cambiar marca,
   teléfono o dirección en una plantilla.
 - Versiones guardadas del diseño (últimas 8) para restaurar si algo sale mal.
+- Vista del lienzo en pantalla completa y rejilla de referencia del 10 %.
 
 ### Corregido
 
