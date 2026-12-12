@@ -8,11 +8,13 @@ import {
   Frame,
   ImagePlus,
   Minus,
+  QrCode,
   RectangleHorizontal,
   Square,
   Trash2,
 } from 'lucide-react'
 import { prepareImage } from '../../lib/assets/image'
+import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createImageNode, createRectNode, createTextNode, nodeLabel } from '../../lib/document/factory'
 import type { SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
@@ -154,6 +156,24 @@ function ShapeOptions() {
     addNode(node)
   }
 
+  function addQr() {
+    const page = doc.pages[0]
+    if (!page) return
+    const url = window.prompt(
+      'Pegá el link del QR (menú, WhatsApp, tu web o un texto):',
+      'https://',
+    )
+    if (!url || !url.trim() || url.trim() === 'https://') return
+    const qr = makeQrImage(url.trim())
+    if (!qr.src) return
+    const node = createImageNode(page, qr.src, qr.width, qr.height)
+    node.width = Math.round(page.width * 0.5)
+    node.height = node.width
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+  }
+
   return (
     <section className="min-w-[200px]">
       <SectionTitle>Formas</SectionTitle>
@@ -180,6 +200,19 @@ function ShapeOptions() {
           </button>
         ))}
       </div>
+
+      <SectionTitle>Extras</SectionTitle>
+      <button
+        type="button"
+        onClick={addQr}
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-white"
+      >
+        <QrCode size={20} />
+        <span className="text-[11px] leading-tight">
+          Código QR
+          <span className="block text-slate-500">Para menú, WhatsApp o tu web</span>
+        </span>
+      </button>
 
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
         Después de insertar, cambiá color y tamaño en el panel de propiedades.

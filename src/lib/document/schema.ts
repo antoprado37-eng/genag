@@ -43,6 +43,8 @@ const textStyle = {
   lineHeight: z.number().min(0.5).max(4),
   /** Espaciado entre letras en píxeles de la página. */
   letterSpacing: z.number().min(-200).max(400).optional(),
+  /** Color detrás de las letras (resaltado). null = sin fondo. */
+  textBackground: colorSchema.nullable().optional(),
   fill: colorSchema,
   /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
   stroke: colorSchema.optional(),
@@ -163,6 +165,7 @@ export type NodePatch = {
   textAlign?: 'left' | 'center' | 'right'
   lineHeight?: number
   letterSpacing?: number
+  textBackground?: string | null
   fill?: string
   stroke?: string
   strokeWidth?: number
@@ -179,7 +182,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',

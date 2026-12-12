@@ -31,6 +31,10 @@
   redondeadas o recorte circular en fotos.
 - Copiar y pegar elementos con Ctrl+C / Ctrl+V, seleccionar todo con Ctrl+A.
 - Más formas para insertar: línea, marco, botón y stickers rápidos.
+- Código QR sin internet: pegás un link y se inserta como imagen lista para
+  menús, promos y tarjetas.
+- Resaltado de texto (color de fondo detrás de las letras) y alineación múltiple
+  contra el grupo seleccionado, no solo contra la página.
 
 ### Corregido
 

@@ -43,6 +43,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Galería de plantillas: 10 diseños editables, categorías y miniaturas reales.
 - [x] Fondos con degradado, texto con contorno/sombra y ajustes de imagen.
 - [x] Guías magnéticas, zonas seguras, copiar/pegar, formas y stickers.
+- [x] QR local, resaltado de texto y alineación contra la selección.
 
 ## Pendiente — producto
 

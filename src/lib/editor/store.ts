@@ -212,24 +212,37 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc)
     if (!page || selection.length === 0) return
 
-    for (const nodeId of selection) {
-      const node = page.nodes.find((candidate) => candidate.id === nodeId)
-      if (!node || node.locked) continue
+    const selected = page.nodes.filter((node) => selection.includes(node.id))
+
+    // Con varios elementos, alineamos contra el grupo (como Canva). Con uno
+    // solo, contra la página.
+    const box =
+      selected.length > 1
+        ? {
+            x: Math.min(...selected.map((node) => node.x)),
+            y: Math.min(...selected.map((node) => node.y)),
+            right: Math.max(...selected.map((node) => node.x + node.width)),
+            bottom: Math.max(...selected.map((node) => node.y + node.height)),
+          }
+        : { x: 0, y: 0, right: page.width, bottom: page.height }
+
+    for (const node of selected) {
+      if (node.locked) continue
 
       const patch =
         edge === 'left'
-          ? { x: 0 }
+          ? { x: box.x }
           : edge === 'center'
-            ? { x: Math.round((page.width - node.width) / 2) }
+            ? { x: Math.round((box.x + box.right - node.width) / 2) }
             : edge === 'right'
-              ? { x: Math.round(page.width - node.width) }
+              ? { x: box.right - node.width }
               : edge === 'top'
-                ? { y: 0 }
+                ? { y: box.y }
                 : edge === 'middle'
-                  ? { y: Math.round((page.height - node.height) / 2) }
-                  : { y: Math.round(page.height - node.height) }
+                  ? { y: Math.round((box.y + box.bottom - node.height) / 2) }
+                  : { y: box.bottom - node.height }
 
-      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
+      get().run({ type: 'updateNode', pageId: page.id, nodeId: node.id, patch })
     }
   },
 

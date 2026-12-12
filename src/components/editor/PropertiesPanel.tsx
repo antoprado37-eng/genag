@@ -300,6 +300,34 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         format={(value) => `${value} px`}
         onChange={(letterSpacing) => patch({ letterSpacing })}
       />
+
+      <div className="space-y-2 border-t border-line pt-3">
+        <SectionTitle>Fondo del texto</SectionTitle>
+        {node.textBackground ? (
+          <>
+            <ColorField
+              label="Resaltado"
+              value={node.textBackground}
+              onChange={(textBackground) => patch({ textBackground })}
+            />
+            <button
+              type="button"
+              onClick={() => patch({ textBackground: null })}
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+            >
+              Quitar resaltado
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => patch({ textBackground: '#c6ff00' })}
+            className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+          >
+            Agregar resaltado
+          </button>
+        )}
+      </div>
       <TextEffects node={node} />
       <p className="text-[10px] leading-relaxed text-slate-600">
         Doble clic en el lienzo para editar el texto.

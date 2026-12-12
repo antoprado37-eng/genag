@@ -595,6 +595,7 @@ export class CanvasEngine {
         lineHeight: node.lineHeight,
         // Fabric mide el espaciado en milésimas del tamaño de fuente.
         charSpacing: ((node.letterSpacing ?? 0) / node.fontSize) * 1000,
+        textBackgroundColor: node.textBackground ?? '',
         fill: node.fill,
         stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
         strokeWidth: (node.strokeWidth ?? 0) * s,
