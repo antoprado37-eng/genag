@@ -23,7 +23,7 @@ import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode,
 import type { SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
 import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
-import { SectionTitle } from './ui'
+import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
 type Props = {
@@ -107,7 +107,16 @@ const BIBLIOTECA_ITEMS = Object.entries(GENAG_ASSETS)
   .map(([path, url]) => {
     const file = path.split('/').pop() ?? url
     const name = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
-    return { url, name, search: `${path} ${name}`.toLowerCase() }
+    const folder = path.includes('/fondos/')
+      ? 'Fondos'
+      : path.includes('/marcos/')
+        ? 'Marcos'
+        : path.includes('/elementos/')
+          ? 'Elementos'
+          : path.includes('/recursos/')
+            ? 'Recursos'
+            : 'Genag'
+    return { url, name, folder, search: `${path} ${name}`.toLowerCase() }
   })
   .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -115,6 +124,7 @@ function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
+  const [assetCategory, setAssetCategory] = useState('Todas')
 
   function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
@@ -225,8 +235,10 @@ function ShapeOptions() {
     addNode(node)
   }
 
-  const visibleAssets = BIBLIOTECA_ITEMS.filter((item) =>
-    item.search.includes(assetQuery.trim().toLowerCase()),
+  const visibleAssets = BIBLIOTECA_ITEMS.filter(
+    (item) =>
+      (assetCategory === 'Todas' || item.folder === assetCategory) &&
+      item.search.includes(assetQuery.trim().toLowerCase()),
   )
 
   return (
@@ -274,6 +286,17 @@ function ShapeOptions() {
       </button>
 
       <SectionTitle>Biblioteca Genag</SectionTitle>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {['Todas', 'Fondos', 'Marcos', 'Elementos', 'Recursos'].map((category) => (
+          <ChipButton
+            key={category}
+            active={assetCategory === category}
+            onClick={() => setAssetCategory(category)}
+          >
+            {category}
+          </ChipButton>
+        ))}
+      </div>
       <input
         value={assetQuery}
         onChange={(event) => setAssetQuery(event.target.value)}

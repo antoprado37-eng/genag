@@ -45,7 +45,12 @@ export function previewOfPage(page: Page): Preview {
       height: node.height,
       rotation: node.rotation,
       opacity: node.opacity,
-      fill: node.type === 'image' ? undefined : node.fill,
+      fill:
+        node.type === 'image'
+          ? undefined
+          : 'fillGradient' in node && node.fillGradient
+            ? node.fillGradient.stops[0]!.color
+            : node.fill,
       radius: node.type === 'rect' ? node.radius : undefined,
       frameShape: node.type === 'image' ? node.frameShape : undefined,
       text: node.type === 'text' ? node.text : undefined,

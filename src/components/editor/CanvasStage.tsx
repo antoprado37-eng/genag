@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
+import { prepareImage } from '../../lib/assets/image'
+import { createId, createImageNode } from '../../lib/document/factory'
+import { saveAsset } from '../../lib/storage/local'
 import { previewOfPage } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 
@@ -83,6 +86,101 @@ export default function CanvasStage({ engineRef }: Props) {
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
+
+  // Soltar una foto sobre el diseño: si cae sobre una imagen/marco, la
+  // reemplaza conservando su lugar, tamaño y forma de recorte. Si cae en un
+  // hueco, entra como imagen nueva ahí.
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const onDragOver = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+    }
+
+    const onDrop = async (event: DragEvent) => {
+      const file = event.dataTransfer?.files?.[0]
+      if (!file || !file.type.startsWith('image/')) return
+      event.preventDefault()
+
+      const engine = engineRef.current
+      const canvasEl = canvasRef.current
+      if (!engine || !canvasEl) return
+      const rect = canvasEl.getBoundingClientRect()
+      const view = engine.getViewport()
+      const scale = engine.currentScale
+      if (!rect.width || !rect.height || !scale) return
+
+      const cx = ((event.clientX - rect.left) * canvasEl.width) / rect.width
+      const cy = ((event.clientY - rect.top) * canvasEl.height) / rect.height
+      const pageX = (cx - view.x) / view.zoom / scale
+      const pageY = (cy - view.y) / view.zoom / scale
+
+      const store = useEditorStore.getState()
+      const page = store.doc.pages[store.activePageIndex] ?? store.doc.pages[0]
+      if (!page) return
+
+      const prepared = await prepareImage(file).catch(() => null)
+      if (!prepared) return
+      try {
+        await saveAsset({
+          id: createId('a'),
+          name: file.name,
+          src: prepared.src,
+          width: prepared.width,
+          height: prepared.height,
+        })
+      } catch {
+        // Sin librería esta vez; el diseño no se afecta.
+      }
+
+      const target = [...page.nodes]
+        .reverse()
+        .find(
+          (node) =>
+            node.type === 'image' &&
+            node.visible &&
+            pageX >= node.x &&
+            pageX <= node.x + node.width &&
+            pageY >= node.y &&
+            pageY <= node.y + node.height,
+        )
+
+      if (target) {
+        const fit = Math.min(target.width / prepared.width, target.height / prepared.height)
+        const width = Math.max(1, Math.round(prepared.width * fit))
+        const height = Math.max(1, Math.round(prepared.height * fit))
+        store.run({
+          type: 'updateNode',
+          pageId: page.id,
+          nodeId: target.id,
+          patch: {
+            src: prepared.src,
+            naturalWidth: prepared.width,
+            naturalHeight: prepared.height,
+            width,
+            height,
+            x: Math.round(target.x + target.width / 2 - width / 2),
+            y: Math.round(target.y + target.height / 2 - height / 2),
+            crop: { left: 0, top: 0, right: 0, bottom: 0 },
+          },
+        })
+        store.select([target.id])
+      } else {
+        const node = createImageNode(page, prepared.src, prepared.width, prepared.height)
+        node.x = Math.round(pageX - node.width / 2)
+        node.y = Math.round(pageY - node.height / 2)
+        store.addNode(node)
+      }
+    }
+
+    container.addEventListener('dragover', onDragOver)
+    container.addEventListener('drop', onDrop)
+    return () => {
+      container.removeEventListener('dragover', onDragOver)
+      container.removeEventListener('drop', onDrop)
+    }
+  }, [engineRef])
 
   // Pellizco para acercar/alejar y arrastre con dos dedos para moverse por el
   // lienzo. Se intercepta en fase de captura para que Fabric no tome el segundo

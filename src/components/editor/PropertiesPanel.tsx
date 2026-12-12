@@ -127,6 +127,68 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse' || node.type === 'star' || node.type === 'triangle' || node.type === 'heart' || node.type === 'diamond') && (
         <section className="space-y-2">
           <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
+          {node.fillGradient ? (
+            <>
+              <ColorField
+                label="Degradado desde"
+                value={node.fillGradient.stops[0]!.color}
+                onChange={(color) =>
+                  patch({
+                    fillGradient: {
+                      ...node.fillGradient!,
+                      stops: node.fillGradient!.stops.map((stop, index) =>
+                        index === 0 ? { ...stop, color } : stop,
+                      ),
+                    },
+                  })
+                }
+              />
+              <ColorField
+                label="Degradado hasta"
+                value={node.fillGradient.stops[node.fillGradient.stops.length - 1]!.color}
+                onChange={(color) =>
+                  patch({
+                    fillGradient: {
+                      ...node.fillGradient!,
+                      stops: node.fillGradient!.stops.map((stop, index, stops) =>
+                        index === stops.length - 1 ? { ...stop, color } : stop,
+                      ),
+                    },
+                  })
+                }
+              />
+              <SliderField
+                label="Ángulo del degradado"
+                value={node.fillGradient.angle}
+                min={0}
+                max={360}
+                step={1}
+                format={(value) => `${value}°`}
+                onChange={(angle) =>
+                  patch({ fillGradient: { ...node.fillGradient!, angle } })
+                }
+              />
+              <ChipButton onClick={() => patch({ fillGradient: null })}>
+                Quitar degradado
+              </ChipButton>
+            </>
+          ) : (
+            <ChipButton
+              onClick={() =>
+                patch({
+                  fillGradient: {
+                    stops: [
+                      { offset: 0, color: node.fill },
+                      { offset: 1, color: '#7c5cff' },
+                    ],
+                    angle: 135,
+                  },
+                })
+              }
+            >
+              Degradado en el relleno
+            </ChipButton>
+          )}
           {(node.type === 'rect' || node.type === 'ellipse' || node.type === 'star' || node.type === 'triangle' || node.type === 'heart' || node.type === 'diamond') && (
             <ChipButton
               active={node.fill === '#00000000'}

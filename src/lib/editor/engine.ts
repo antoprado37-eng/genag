@@ -19,6 +19,7 @@ import type {
   NodePatch,
   Page,
   PageGradient,
+  GradientFill,
   SceneNode,
   TextShadow,
 } from '../document/schema'
@@ -105,6 +106,17 @@ function makeGradient(
       { offset: 0, color: gradient.from },
       { offset: 1, color: gradient.to },
     ],
+  })
+}
+
+/** Relleno de un nodo: degradado si lo tiene, o su color sólido. */
+function fillOf(node: { fill: string; fillGradient?: GradientFill }): string | Gradient<'linear'> {
+  if (!node.fillGradient) return node.fill
+  return new Gradient({
+    type: 'linear',
+    gradientUnits: 'percentage',
+    coords: gradientCoords(node.fillGradient.angle, 100, 100),
+    colorStops: node.fillGradient.stops,
   })
 }
 
@@ -878,7 +890,7 @@ export class CanvasEngine {
           fontStyle: node.fontStyle,
           textAlign: node.textAlign,
           lineHeight: node.lineHeight,
-          fill: node.fill,
+          fill: fillOf(node),
           originX: 'left',
           originY: 'top',
         })
@@ -888,7 +900,7 @@ export class CanvasEngine {
           height: node.height * s,
           rx: node.radius * s,
           ry: node.radius * s,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -898,7 +910,7 @@ export class CanvasEngine {
         return new Ellipse({
           rx: (node.width * s) / 2,
           ry: (node.height * s) / 2,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -911,7 +923,7 @@ export class CanvasEngine {
           height: node.height * s,
           rx: 0,
           ry: 0,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -924,7 +936,7 @@ export class CanvasEngine {
           height: node.height * s,
           rx: 0,
           ry: 0,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -937,7 +949,7 @@ export class CanvasEngine {
           height: node.height * s,
           rx: 0,
           ry: 0,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -950,7 +962,7 @@ export class CanvasEngine {
           height: node.height * s,
           rx: 0,
           ry: 0,
-          fill: node.fill,
+          fill: fillOf(node),
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
           originX: 'left',
@@ -1012,7 +1024,7 @@ export class CanvasEngine {
         // Fabric mide el espaciado en milésimas del tamaño de fuente.
         charSpacing: ((node.letterSpacing ?? 0) / node.fontSize) * 1000,
         textBackgroundColor: node.textBackground ?? '',
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
         strokeWidth: (node.strokeWidth ?? 0) * s,
         paintFirst: 'stroke',
@@ -1030,7 +1042,7 @@ export class CanvasEngine {
         height: node.height * s,
         rx: node.radius * s,
         ry: node.radius * s,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
         shadow: makeShadow(node.shadow, s),
@@ -1048,7 +1060,7 @@ export class CanvasEngine {
         height: node.height * s,
         rx: 0,
         ry: 0,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: stroke,
         shadow: makeShadow(node.shadow, s),
@@ -1072,7 +1084,7 @@ export class CanvasEngine {
         height: node.height * s,
         rx: 0,
         ry: 0,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: stroke,
         shadow: makeShadow(node.shadow, s),
@@ -1096,7 +1108,7 @@ export class CanvasEngine {
         height: node.height * s,
         rx: 0,
         ry: 0,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: stroke,
         shadow: makeShadow(node.shadow, s),
@@ -1124,7 +1136,7 @@ export class CanvasEngine {
         height: node.height * s,
         rx: 0,
         ry: 0,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: stroke,
         shadow: makeShadow(node.shadow, s),
@@ -1145,7 +1157,7 @@ export class CanvasEngine {
         scaleY: 1,
         rx: (node.width * s) / 2,
         ry: (node.height * s) / 2,
-        fill: node.fill,
+        fill: fillOf(node),
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
         shadow: makeShadow(node.shadow, s),

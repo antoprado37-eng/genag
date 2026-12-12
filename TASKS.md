@@ -81,6 +81,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Fuentes Anton/Bebas/Montserrat y escenas de la Biblioteca Genag.
 - [x] Plantillas del Estudio Nativo en la galería (carga al abrir).
 - [x] Biblioteca Genag de elementos insertables en el editor.
+- [x] Degradados en texto/formas, soltar foto sobre marco y biblioteca por categorías.
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.

@@ -82,7 +82,7 @@ describe('documento', () => {
         id: 't1', type: 'text', x: 0, y: 0, width: 100, height: 40, rotation: 0,
         opacity: 1, locked: false, visible: true, text: 'Hola', fontSize: 48,
         fontFamily: 'Arial', fontStyle: 'normal', fontWeight: 700,
-        textAlign: 'center', lineHeight: 1.2, letterSpacing: 12, underline: true, linethrough: true, overline: true, textDecorationColor: '#ff0000', flipX: true, flipY: true, fill: '#111827',
+        textAlign: 'center', lineHeight: 1.2, letterSpacing: 12, underline: true, linethrough: true, overline: true, textDecorationColor: '#ff0000', flipX: true, flipY: true, fillGradient: { stops: [{ offset: 0, color: '#111827' }, { offset: 1, color: '#c6ff00' }], angle: 135 }, fill: '#111827',
         stroke: '#c6ff00', strokeWidth: 3,
         shadow: { color: '#c6ff00', blur: 20, offsetX: 0, offsetY: 0 },
       },

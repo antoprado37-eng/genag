@@ -48,6 +48,16 @@ export const textShadowSchema = z.object({
   offsetY: z.number().min(-200).max(200),
 })
 
+/** Degradado de relleno para texto y formas (varias paradas). */
+export const gradientFillSchema = z.object({
+  stops: z
+    .array(z.object({ offset: z.number().min(0).max(1), color: colorSchema }))
+    .min(2)
+    .max(8),
+  /** Ángulo en grados, igual que CSS: 90 = de izquierda a derecha. */
+  angle: z.number().min(0).max(360),
+})
+
 const textStyle = {
   text: z.string().max(5000),
   fontSize: z.number().min(4).max(500),
@@ -64,6 +74,8 @@ const textStyle = {
   textDecorationColor: colorSchema.nullable().optional(),
   /** Color detrás de las letras (resaltado). null = sin fondo. */
   textBackground: colorSchema.nullable().optional(),
+  /** Degradado de relleno. Si está, reemplaza al color sólido. */
+  fillGradient: gradientFillSchema.optional(),
   fill: colorSchema,
   /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
   stroke: colorSchema.optional(),
@@ -94,6 +106,8 @@ export const imageCropSchema = z
 
 const shapeStyle = {
   fill: colorSchema,
+  /** Degradado de relleno. Si está, reemplaza al color sólido. */
+  fillGradient: gradientFillSchema.optional(),
   stroke: colorSchema,
   strokeWidth: z.number().min(0).max(100),
   radius: z.number().min(0).max(2000),
@@ -214,6 +228,7 @@ export type NodeAnimation = z.infer<typeof nodeAnimationSchema>
 export type ImageFilters = z.infer<typeof imageFiltersSchema>
 export type ImageCrop = z.infer<typeof imageCropSchema>
 export type PageGradient = z.infer<typeof pageGradientSchema>
+export type GradientFill = z.infer<typeof gradientFillSchema>
 
 export type NodeKind = SceneNode['type']
 
@@ -240,6 +255,7 @@ export type NodePatch = {
   overline?: boolean
   textDecorationColor?: string | null
   textBackground?: string | null
+  fillGradient?: GradientFill | null
   fill?: string
   stroke?: string
   strokeWidth?: number
@@ -262,31 +278,31 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'fillGradient', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   ellipse: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   star: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   triangle: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   heart: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   diamond: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
