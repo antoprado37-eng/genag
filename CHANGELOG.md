@@ -44,6 +44,8 @@
   Ahora hay 19 plantillas.
 - Copiar y aplicar el estilo de un elemento a otro (fuente, colores, sombras,
   ajustes de imagen), sin tocar posición ni tamaño.
+- Cambiar el tamaño del diseño desde el panel de página (por ejemplo, de historia
+  a publicación), reescalando los elementos.
 
 ### Corregido
 

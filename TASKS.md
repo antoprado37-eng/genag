@@ -46,6 +46,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] QR local, resaltado de texto y alineación contra la selección.
 - [x] Animaciones por elemento y exportación a video MP4/WebM.
 - [x] Copiar/aplicar estilo entre elementos.
+- [x] Cambiar el tamaño de la página reescalando el diseño.
 
 ## Pendiente — producto
 

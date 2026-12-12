@@ -22,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
+import { PRESETS } from '../../lib/formats'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
@@ -762,6 +763,7 @@ function AnimationSection({
 function PagePanel({ onPreview }: { onPreview?: () => void }) {
   const page = useEditorStore((state) => state.doc.pages[0])
   const setBackground = useEditorStore((state) => state.setBackground)
+  const setPageSize = useEditorStore((state) => state.setPageSize)
   if (!page) return null
 
   const gradient = page.gradient
@@ -777,6 +779,30 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         <p className="mt-1 text-[10px] text-slate-600">
           {page.nodes.length} {page.nodes.length === 1 ? 'elemento' : 'elementos'}
         </p>
+        <div className="mt-3">
+          <label className="mb-1 block text-xs text-slate-400" htmlFor="page-size-select">
+            Cambiar tamaño del diseño
+          </label>
+          <select
+            id="page-size-select"
+            value={PRESETS.find((preset) => preset.width === page.width && preset.height === page.height)?.id ?? ''}
+            onChange={(event) => {
+              const preset = PRESETS.find((item) => item.id === event.target.value)
+              if (preset) setPageSize(preset.width, preset.height)
+            }}
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-200 focus:border-accent focus:outline-none"
+          >
+            <option value="">Tamaño actual</option>
+            {PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label} · {preset.hint}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-[10px] text-slate-600">
+            Los elementos se reescalan al nuevo tamaño. Se puede deshacer.
+          </p>
+        </div>
       </section>
 
       <section className="space-y-2">

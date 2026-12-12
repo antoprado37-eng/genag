@@ -18,6 +18,7 @@ export type Command =
   | { type: 'removeNode'; pageId: string; nodeId: string }
   | { type: 'updateNode'; pageId: string; nodeId: string; patch: NodePatch }
   | { type: 'moveNode'; pageId: string; nodeId: string; toIndex: number }
+  | { type: 'setPageSize'; pageId: string; width: number; height: number }
   | {
       type: 'setBackground'
       pageId: string
@@ -55,6 +56,45 @@ function withoutUndefined(patch: NodePatch): NodePatch {
     if (value !== undefined) result[key] = value
   }
   return result as NodePatch
+}
+
+const round2 = (value: number): number => Math.round(value * 100) / 100
+
+/** Reescala un nodo al cambiar el tamaño de la página. */
+function scaleNode(node: SceneNode, sx: number, sy: number): SceneNode {
+  const fontScale = Math.sqrt(sx * sy)
+  const scaled = {
+    ...node,
+    x: Math.round(node.x * sx),
+    y: Math.round(node.y * sy),
+    width: Math.max(1, Math.round(node.width * sx)),
+    height: Math.max(1, Math.round(node.height * sy)),
+  } as SceneNode
+
+  if (scaled.type === 'text') {
+    scaled.fontSize = clamp(round2(scaled.fontSize * fontScale), 4, 500)
+    if (scaled.letterSpacing !== undefined) {
+      scaled.letterSpacing = round2(scaled.letterSpacing * fontScale)
+    }
+    if (scaled.strokeWidth) scaled.strokeWidth = round2(scaled.strokeWidth * fontScale)
+  } else if (scaled.type === 'rect') {
+    scaled.radius = Math.round(scaled.radius * Math.min(sx, sy))
+    scaled.strokeWidth = round2(scaled.strokeWidth * fontScale)
+  } else if (scaled.type === 'ellipse') {
+    scaled.strokeWidth = round2(scaled.strokeWidth * fontScale)
+  } else if (scaled.type === 'image' && scaled.radius !== undefined) {
+    scaled.radius = Math.round(scaled.radius * Math.min(sx, sy))
+  }
+
+  if (scaled.shadow) {
+    scaled.shadow = {
+      color: scaled.shadow.color,
+      blur: round2(scaled.shadow.blur * fontScale),
+      offsetX: round2(scaled.shadow.offsetX * fontScale),
+      offsetY: round2(scaled.shadow.offsetY * fontScale),
+    }
+  }
+  return scaled
 }
 
 /** Aplica un comando y devuelve un documento nuevo. Nunca muta el original. */
@@ -98,6 +138,19 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
         if (!node) return page
         nodes.splice(clamp(command.toIndex, 0, nodes.length), 0, node)
         return { ...page, nodes }
+      })
+
+    case 'setPageSize':
+      return mapPage(doc, command.pageId, (page) => {
+        if (page.width === command.width && page.height === command.height) return page
+        const sx = command.width / page.width
+        const sy = command.height / page.height
+        return {
+          ...page,
+          width: command.width,
+          height: command.height,
+          nodes: page.nodes.map((node) => scaleNode(node, sx, sy)),
+        }
       })
 
     case 'setBackground':
@@ -155,6 +208,11 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
       if (from < 0) return null
       if (from === command.toIndex) return null
       return { type: 'moveNode', pageId: command.pageId, nodeId: command.nodeId, toIndex: from }
+    }
+
+    case 'setPageSize': {
+      if (page.width === command.width && page.height === command.height) return null
+      return { type: 'setPageSize', pageId: command.pageId, width: page.width, height: page.height }
     }
 
     case 'setBackground': {

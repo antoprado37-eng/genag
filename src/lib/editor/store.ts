@@ -31,6 +31,7 @@ type EditorState = {
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
   alignSelection: (edge: AlignEdge) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
+  setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
   /** Progreso del video que se está grabando (0 a 1), o null si no hay grabación. */
   videoJob: number | null
@@ -281,6 +282,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(get().doc)
     if (!page) return
     get().run({ type: 'setBackground', pageId: page.id, background: color, gradient })
+  },
+
+  setPageSize: (width, height) => {
+    const page = currentPage(get().doc)
+    if (!page) return
+    get().run({ type: 'setPageSize', pageId: page.id, width, height })
   },
 }))
 

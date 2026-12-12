@@ -203,6 +203,49 @@ describe('invertCommand', () => {
     expect(invertCommand(doc, { type: 'removeNode', pageId, nodeId: 'no-existe' })).toBeNull()
   })
 
+  it('reescala los nodos al cambiar el tamaño de la página y lo deshace', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const rect = { ...createRectNode(page), x: 100, y: 50, width: 200, height: 80 }
+    const text = {
+      ...createTextNode(page, 'Hola'),
+      x: 10, y: 20, width: 300, height: 60, fontSize: 50,
+    }
+
+    let state = doc
+    state = applyCommand(state, { type: 'addNode', pageId, node: rect })
+    state = applyCommand(state, { type: 'addNode', pageId, node: text })
+
+    const command = {
+      type: 'setPageSize',
+      pageId,
+      width: page.width * 2,
+      height: page.height,
+    } as const
+    const inverse = invertCommand(state, command)!
+    const after = applyCommand(state, command)
+    const afterPage = after.pages[0]!
+    expect(afterPage.width).toBe(page.width * 2)
+    expect(afterPage.height).toBe(page.height)
+
+    const afterRect = afterPage.nodes.find((node) => node.id === rect.id)!
+    expect(afterRect).toMatchObject({ x: 200, y: 50, width: 400, height: 80 })
+
+    const afterText = afterPage.nodes.find((node) => node.id === text.id)!
+    if (afterText.type !== 'text') throw new Error('Se esperaba un texto')
+    expect(afterText.fontSize).toBeCloseTo(50 * Math.SQRT2, 1)
+
+    const restored = applyCommand(after, inverse)
+    expect(restored.pages[0]!.width).toBe(page.width)
+    expect(restored.pages[0]!.nodes.find((node) => node.id === rect.id)).toMatchObject({
+      x: 100,
+      width: 200,
+    })
+    expect(
+      invertCommand(state, { type: 'setPageSize', pageId, width: page.width, height: page.height }),
+    ).toBeNull()
+  })
+
   it('no registra reordenamientos que no cambian nada', () => {
     const { doc, pageId } = setup()
     const node = createTextNode(doc.pages[0]!)
