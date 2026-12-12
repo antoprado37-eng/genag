@@ -86,7 +86,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
   // Las miniaturas se arman una sola vez por visita, sin cargar el editor.
   const templatePreviews = useMemo(() => {
     const result: Record<string, Preview> = {}
-    for (const template of TEMPLATES) result[template.id] = previewOf(template.build())
+    for (const template of TEMPLATES) {
+      // Las plantillas con miniatura lista o carga al abrir no se construyen acá.
+      if (template.preview) continue
+      const built = template.build()
+      if (built instanceof Promise) continue
+      result[template.id] = previewOf(built)
+    }
     return result
   }, [])
 
@@ -287,8 +293,12 @@ export default function Home({ onPick, onOpenProject }: Props) {
     }
   }
 
-  function openTemplate(template: Template) {
-    onOpenProject(template.build())
+  async function openTemplate(template: Template) {
+    try {
+      onOpenProject(await template.build())
+    } catch {
+      window.alert('No se pudo abrir la plantilla. Probá de nuevo.')
+    }
   }
 
   const heading =
@@ -427,7 +437,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <TemplateCard
                         key={template.id}
                         template={template}
-                        preview={(templatePreviews[template.id] ?? previewOf(template.build()))}
+                        preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
                         onOpen={() => openTemplate(template)}
                         onDelete={
                           template.id.startsWith('ct_')
@@ -515,7 +525,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     <TemplateCard
                       key={template.id}
                       template={template}
-                      preview={(templatePreviews[template.id] ?? previewOf(template.build()))}
+                      preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
                       onOpen={() => openTemplate(template)}
                         onDelete={
                           template.id.startsWith('ct_')

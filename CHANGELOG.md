@@ -95,6 +95,8 @@
   para títulos y textos, y las **10 escenas de la Biblioteca Genag** (fondos,
   marcos, fotos con máscara y adornos) en la galería. Ahora hay 41 plantillas.
   Análisis completo en `docs/canva-analisis.md`.
+- Las **10 plantillas del Estudio Nativo** en la galería (se cargan al abrir,
+  sin pesar en la pantalla inicial). Ahora hay 51 plantillas.
 - Copiar la imagen de la página al portapapeles desde el menú Descargar.
 - Guardar tu diseño como **plantilla personalizada** y reusarla desde la galería
   de Plantillas (se puede borrar de la propia tarjeta).

@@ -9,6 +9,7 @@ import type {
   TextNode,
 } from './document/schema'
 import type { MotionPreset } from './editor/motion'
+import type { Preview } from './preview'
 import { parseDocument } from './document/schema'
 import { DEFAULT_PRESET, PRESETS, type Preset } from './formats'
 import { sceneToDocument, type BibliotecaScene, type BibliotecaTextStyle } from './biblioteca'
@@ -16,6 +17,16 @@ import aniversarioJson from './templates-json/aniversario.json'
 import bibliotecaJson from './templates-json/biblioteca.json'
 import colaboracionJson from './templates-json/colaboracion.json'
 import cumpleJson from './templates-json/cumple.json'
+import aniversarioNativoPreview from './templates-json/nativo-previews/01-aniversario.preview.json'
+import alianzaNativoPreview from './templates-json/nativo-previews/02-alianza.preview.json'
+import eventoNativoPreview from './templates-json/nativo-previews/03-evento.preview.json'
+import collageNativoPreview from './templates-json/nativo-previews/04-collage.preview.json'
+import cumpleNativoPreview from './templates-json/nativo-previews/05-cumple.preview.json'
+import miembroNativoPreview from './templates-json/nativo-previews/06-miembro.preview.json'
+import servidorNativoPreview from './templates-json/nativo-previews/07-servidor.preview.json'
+import torneoNativoPreview from './templates-json/nativo-previews/08-torneo.preview.json'
+import tarjetaNativoPreview from './templates-json/nativo-previews/09-tarjeta.preview.json'
+import bannerNativoPreview from './templates-json/nativo-previews/10-banner.preview.json'
 
 const IMPACT = 'Anton, Impact, "Arial Black", sans-serif'
 const SERIF = 'Georgia, serif'
@@ -37,7 +48,9 @@ export type Template = {
   presetId: string
   /** Arranca con una paleta propia para que el estilo se note desde el inicio. */
   swatches: string[]
-  build: () => DesignDocument
+  /** Miniatura lista, para plantillas pesadas que se cargan al abrir. */
+  preview?: Preview
+  build: () => DesignDocument | Promise<DesignDocument>
 }
 
 type TextInput = {
@@ -181,6 +194,26 @@ const BIBLIOTECA_TEMPLATES: Template[] = bibliotecaManifest.templates.map((scene
   swatches: [],
   build: () => sceneToDocument(scene, genagAsset, bibliotecaManifest.textStyles),
 }))
+
+/**
+ * Plantilla pesada que vive como archivo público: la miniatura viene lista y
+ * el documento completo se baja recién al abrirla.
+ */
+function templateFromUrl(
+  base: Omit<Template, 'build' | 'preview' | 'swatches'> & { swatches: string[] },
+  url: string,
+  preview: Preview,
+): Template {
+  return {
+    ...base,
+    preview,
+    build: async () => {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`No se pudo cargar la plantilla (${response.status})`)
+      return parseDocument(await response.json())
+    },
+  }
+}
 
 const genagPost = defineTemplate(
   {
@@ -1980,6 +2013,39 @@ const menuQr = defineTemplate(
   }),
 )
 
+const nativo = (
+  id: string,
+  name: string,
+  category: TemplateCategory,
+  file: string,
+  preview: Preview,
+): Template =>
+  templateFromUrl(
+    {
+      id,
+      name,
+      description: 'Edición nativa Genag lista para cambiar fotos y textos.',
+      category,
+      presetId: 'ig-post',
+      swatches: [],
+    },
+    `${import.meta.env.BASE_URL}templates/nativo/${file}`,
+    preview,
+  )
+
+const NATIVO_TEMPLATES: Template[] = [
+  nativo('nat-aniversario', 'Aniversario • Imperio de fuego', 'Eventos', '01-aniversario.estudio.json', aniversarioNativoPreview as unknown as Preview),
+  nativo('nat-alianza', 'Colaboración • Reino de amatista', 'Eventos', '02-alianza.estudio.json', alianzaNativoPreview as unknown as Preview),
+  nativo('nat-evento', 'Evento • Distrito neón', 'Eventos', '03-evento.estudio.json', eventoNativoPreview as unknown as Preview),
+  nativo('nat-collage', 'Collage • Diario de aventuras', 'Eventos', '04-collage.estudio.json', collageNativoPreview as unknown as Preview),
+  nativo('nat-cumple', 'Cumpleaños • Cielo de sakura', 'Invitaciones', '05-cumple.estudio.json', cumpleNativoPreview as unknown as Preview),
+  nativo('nat-miembro', 'Presentación • Guardián del reino', 'Tarjetas', '06-miembro.estudio.json', miembroNativoPreview as unknown as Preview),
+  nativo('nat-servidor', 'Servidor • Islas flotantes', 'Eventos', '07-servidor.estudio.json', servidorNativoPreview as unknown as Preview),
+  nativo('nat-torneo', 'Torneo • Arena de campeones', 'Eventos', '08-torneo.estudio.json', torneoNativoPreview as unknown as Preview),
+  nativo('nat-tarjeta', 'Tarjeta • Identidad digital', 'Tarjetas', '09-tarjeta.estudio.json', tarjetaNativoPreview as unknown as Preview),
+  nativo('nat-banner', 'Banner • Comunidad legendaria', 'Promos', '10-banner.estudio.json', bannerNativoPreview as unknown as Preview),
+]
+
 const cumpleCollage = templateFromJson(
   {
     id: 'cumple-collage',
@@ -2976,6 +3042,7 @@ export const TEMPLATES: Template[] = [
   enVivoHistoria,
   nuevoMapa,
   ...BIBLIOTECA_TEMPLATES,
+  ...NATIVO_TEMPLATES,
   genagMotion,
 ]
 
