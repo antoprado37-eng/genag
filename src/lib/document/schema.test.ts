@@ -94,4 +94,34 @@ describe('documento', () => {
     const broken = { ...doc, pages: [{ ...doc.pages[0]!, nodes: [text] }] }
     expect(safeParseDocument(broken).ok).toBe(false)
   })
+
+  it('acepta animaciones y rechaza las que no existen', () => {
+    const doc = createDocument('Reel', { width: 1080, height: 1920 })
+    const text = {
+      id: 't1', type: 'text', x: 0, y: 0, width: 100, height: 40, rotation: 0,
+      opacity: 1, locked: false, visible: true, text: 'Hola', fontSize: 48,
+      fontFamily: 'Arial', fontStyle: 'normal', fontWeight: 700,
+      textAlign: 'center', lineHeight: 1.2, fill: '#111827',
+      animation: { preset: 'rise', delay: 0.5, duration: 0.8 },
+    }
+    expect(safeParseDocument({ ...doc, pages: [{ ...doc.pages[0]!, nodes: [text] }] }).ok).toBe(true)
+
+    const unknown = {
+      ...text,
+      animation: { preset: 'teletransportar', delay: 0, duration: 0.8 },
+    }
+    expect(safeParseDocument({ ...doc, pages: [{ ...doc.pages[0]!, nodes: [unknown] }] }).ok).toBe(false)
+
+    const negative = { ...text, animation: { preset: 'rise', delay: -1, duration: 0.8 } }
+    expect(safeParseDocument({ ...doc, pages: [{ ...doc.pages[0]!, nodes: [negative] }] }).ok).toBe(false)
+
+    // Sin animación (null) también es válido: es como borrarla.
+    expect(safeParseDocument({ ...doc, pages: [{ ...doc.pages[0]!, nodes: [{ ...text, animation: null }] }] }).ok).toBe(true)
+  })
+
+  it('permite animar cualquier tipo de elemento', () => {
+    for (const kind of ['text', 'rect', 'ellipse', 'image'] as const) {
+      expect(allowedPatchKeys(kind)).toContain('animation')
+    }
+  })
 })

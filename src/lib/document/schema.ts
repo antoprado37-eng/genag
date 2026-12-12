@@ -14,6 +14,17 @@ const colorSchema = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'Color hexadecimal inválido')
 
+export const nodeAnimationSchema = z
+  .object({
+    preset: z.enum(['fade', 'rise', 'drop', 'slide', 'pop', 'zoom', 'pulse', 'float', 'sway']),
+    /** Segundos que espera antes de arrancar. */
+    delay: z.number().min(0).max(10),
+    /** Duración de la entrada en segundos. */
+    duration: z.number().min(0.1).max(5),
+  })
+  .nullable()
+  .optional()
+
 const baseShape = {
   id: idSchema,
   x: z.number(),
@@ -24,6 +35,8 @@ const baseShape = {
   opacity: z.number().min(0).max(1),
   locked: z.boolean(),
   visible: z.boolean(),
+  /** Animación opcional. Sin animación o en null, el elemento queda quieto. */
+  animation: nodeAnimationSchema,
 }
 
 export const textShadowSchema = z.object({
@@ -142,6 +155,7 @@ export type SceneNode = z.infer<typeof nodeSchema>
 export type Page = z.infer<typeof pageSchema>
 export type DesignDocument = z.infer<typeof documentSchema>
 export type TextShadow = z.infer<typeof textShadowSchema>
+export type NodeAnimation = z.infer<typeof nodeAnimationSchema>
 export type ImageFilters = z.infer<typeof imageFiltersSchema>
 export type PageGradient = z.infer<typeof pageGradientSchema>
 
@@ -175,25 +189,27 @@ export type NodePatch = {
   filters?: z.infer<typeof imageFiltersSchema>
   flipX?: boolean
   flipY?: boolean
+  /** null quita la animación. */
+  animation?: NodeAnimation
 }
 
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'textBackground', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   ellipse: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   image: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
     'filters', 'flipX', 'flipY', 'radius', 'shadow',
   ],
 }

@@ -164,6 +164,32 @@ export function IconButton({
   )
 }
 
+/** Botón chico de opción: se usa para presets (sombras, animaciones, etc.). */
+export function ChipButton({
+  active = false,
+  onClick,
+  children,
+}: {
+  active?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`h-8 rounded-lg border px-2.5 text-xs transition ${
+        active
+          ? 'border-accent/60 bg-accent/15 text-white'
+          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
 /** Los input[type=color] solo aceptan #rrggbb. */
 function toHex6(value: string): string {
   if (/^#[0-9a-fA-F]{6}$/.test(value)) return value

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
@@ -31,6 +31,10 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
   const setSaveState = useEditorStore((state) => state.setSaveState)
+  const videoJob = useEditorStore((state) => state.videoJob)
+
+  // Reproduce las animaciones en el lienzo sin tocar el documento.
+  const previewMotion = useCallback(() => engineRef.current?.playMotion(), [])
 
   // Abre el proyecto elegido o arranca un diseño nuevo. Nunca reutiliza un
   // guardado por su tamaño: cada diseño es un proyecto independiente.
@@ -72,6 +76,12 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       const mod = event.ctrlKey || event.metaKey
       const key = event.key.toLowerCase()
       const store = useEditorStore.getState()
+
+      // Mientras se graba el video el diseño tiene que quedar quieto.
+      if (store.videoJob !== null) {
+        if (mod || event.key === 'Delete' || event.key === 'Backspace') event.preventDefault()
+        return
+      }
 
       if (mod && key === 'z') {
         event.preventDefault()
@@ -179,7 +189,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         </div>
         <CanvasStage engineRef={engineRef} />
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
-          <PropertiesPanel />
+          <PropertiesPanel onPreview={previewMotion} />
         </aside>
 
         {/* Tablet: el panel ocupa el lugar de la bandeja de inserción, así el
@@ -187,12 +197,25 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         {panelOpen && (
           <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 md:block lg:hidden">
             <PanelHeader onClose={() => setPanelOpen(false)} />
-            <PropertiesPanel />
+            <PropertiesPanel onPreview={previewMotion} />
           </aside>
         )}
       </div>
 
-      {selection.length > 0 && !panelOpen && (
+      {videoJob !== null && (
+        <div className="fixed inset-0 z-40" role="status" aria-live="polite">
+          {/* Capa transparente: bloquea los clics pero deja ver el diseño. */}
+          <div className="absolute inset-0" />
+          <div className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-surface/95 px-4 py-2.5 shadow-2xl">
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" />
+            <span className="text-sm text-white">
+              Grabando video… {Math.round(videoJob * 100)} %
+            </span>
+          </div>
+        </div>
+      )}
+
+      {selection.length > 0 && !panelOpen && videoJob === null && (
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -206,7 +229,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       {panelOpen && (
         <section className="max-h-[38vh] shrink-0 overflow-y-auto border-t border-line bg-surface p-4 md:hidden">
           <PanelHeader onClose={() => setPanelOpen(false)} hint />
-          <PropertiesPanel />
+          <PropertiesPanel onPreview={previewMotion} />
         </section>
       )}
     </div>

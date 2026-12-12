@@ -19,11 +19,14 @@ import {
   Trash2,
 } from 'lucide-react'
 import { FONTS } from '../../lib/document/factory'
-import type { PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
+import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
-import { ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
+import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
+import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
 
-export default function PropertiesPanel() {
+const MOTION_DURATION = 0.6
+
+export default function PropertiesPanel({ onPreview }: { onPreview?: () => void }) {
   const node = useSelectedNode()
   const page = useEditorStore((state) => state.doc.pages[0])
   const patchSelection = useEditorStore((state) => state.patchSelection)
@@ -34,8 +37,8 @@ export default function PropertiesPanel() {
   const selection = useEditorStore((state) => state.selection)
 
   if (!node || !page) {
-    if (selection.length > 1) return <MultiPanel count={selection.length} />
-    return <PagePanel />
+    if (selection.length > 1) return <MultiPanel count={selection.length} onPreview={onPreview} />
+    return <PagePanel onPreview={onPreview} />
   }
 
   const patch = patchSelection
@@ -122,6 +125,8 @@ export default function PropertiesPanel() {
       )}
       {node.type === 'image' && <ImageProperties node={node} />}
 
+      <AnimationSection animation={node.animation} onPreview={onPreview} />
+
       <section className="flex flex-wrap gap-1.5">
         <IconButton label="Traer al frente" onClick={() => moveSelection('front')}>
           <ArrowUpToLine size={15} />
@@ -184,7 +189,7 @@ function AlignSection() {
   )
 }
 
-function MultiPanel({ count }: { count: number }) {
+function MultiPanel({ count, onPreview }: { count: number; onPreview?: () => void }) {
   const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
   const deleteSelection = useEditorStore((state) => state.deleteSelection)
 
@@ -202,6 +207,8 @@ function MultiPanel({ count }: { count: number }) {
       </section>
 
       <AlignSection />
+
+      <AnimationSection onPreview={onPreview} />
 
       <section className="flex flex-wrap gap-1.5">
         <IconButton label="Duplicar (Ctrl+D)" onClick={duplicateSelection}>
@@ -592,12 +599,108 @@ const GRADIENT_PRESETS: Array<PageGradient & { label: string }> = [
   { label: 'Papel', from: '#f6ede2', to: '#c97b5a', angle: 120 },
 ]
 
-function PagePanel() {
+/**
+ * Animaciones de los elementos seleccionados. Al elegir un preset se aplica a
+ * toda la selección; la espera permite que los elementos entren uno por uno.
+ */
+function AnimationSection({
+  animation,
+  onPreview,
+}: {
+  animation?: NodeAnimation | null
+  onPreview?: () => void
+}) {
+  const patch = useEditorStore((state) => state.patchSelection)
+  const current = animation ?? null
+  const looping = current ? isLoopPreset(current.preset) : false
+
+  function apply(preset: MotionPreset | null) {
+    patch({
+      animation:
+        preset === null
+          ? null
+          : {
+              preset,
+              delay: current?.delay ?? 0,
+              duration: current?.duration ?? MOTION_DURATION,
+            },
+    })
+  }
+
+  const entrance = MOTION_PRESETS.filter((preset) => !preset.loop)
+  const loops = MOTION_PRESETS.filter((preset) => preset.loop)
+
+  return (
+    <section className="space-y-3 border-t border-line pt-3">
+      <SectionTitle>Animación</SectionTitle>
+      <div className="flex flex-wrap gap-1.5">
+        <ChipButton active={!current} onClick={() => apply(null)}>
+          Ninguna
+        </ChipButton>
+        {entrance.map((preset) => (
+          <ChipButton key={preset.id} active={current?.preset === preset.id} onClick={() => apply(preset.id)}>
+            {preset.label}
+          </ChipButton>
+        ))}
+      </div>
+      <p className="text-[10px] text-slate-500">Que se repiten durante todo el video</p>
+      <div className="flex flex-wrap gap-1.5">
+        {loops.map((preset) => (
+          <ChipButton key={preset.id} active={current?.preset === preset.id} onClick={() => apply(preset.id)}>
+            {preset.label}
+          </ChipButton>
+        ))}
+      </div>
+
+      {current && (
+        <div className="space-y-3">
+          <SliderField
+            label="Espera antes de entrar"
+            value={current.delay}
+            min={0}
+            max={3}
+            step={0.1}
+            format={(value) => `${value.toFixed(1)} s`}
+            onChange={(delay) => patch({ animation: { ...current, delay } })}
+          />
+          {!looping && (
+            <SliderField
+              label="Duración"
+              value={current.duration}
+              min={0.2}
+              max={2}
+              step={0.1}
+              format={(value) => `${value.toFixed(1)} s`}
+              onChange={(duration) => patch({ animation: { ...current, duration } })}
+            />
+          )}
+        </div>
+      )}
+
+      {onPreview && (
+        <button
+          type="button"
+          onClick={onPreview}
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+        >
+          Reproducir animaciones
+        </button>
+      )}
+      <p className="text-[10px] leading-relaxed text-slate-600">
+        Las animaciones se ven en el video (Descargar → Video). La imagen que descargás
+        queda con todo en su lugar.
+      </p>
+    </section>
+  )
+}
+
+function PagePanel({ onPreview }: { onPreview?: () => void }) {
   const page = useEditorStore((state) => state.doc.pages[0])
   const setBackground = useEditorStore((state) => state.setBackground)
   if (!page) return null
 
   const gradient = page.gradient
+  const animated = page.nodes.some((node) => node.animation && node.visible)
 
   return (
     <div className="space-y-5">
@@ -691,6 +794,16 @@ function PagePanel() {
             })}
           </div>
         </section>
+      )}
+
+      {onPreview && animated && (
+        <button
+          type="button"
+          onClick={onPreview}
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white"
+        >
+          Reproducir animaciones
+        </button>
       )}
 
       <p className="text-[11px] leading-relaxed text-slate-500">

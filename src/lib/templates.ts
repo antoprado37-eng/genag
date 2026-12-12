@@ -1,12 +1,14 @@
 import { createDocument, createEllipseNode, createRectNode, createTextNode } from './document/factory'
 import type {
   DesignDocument,
+  NodeAnimation,
   Page,
   PageGradient,
   RectNode,
   SceneNode,
   TextNode,
 } from './document/schema'
+import type { MotionPreset } from './editor/motion'
 import { DEFAULT_PRESET, PRESETS, type Preset } from './formats'
 
 const IMPACT = 'Impact, "Arial Black", sans-serif'
@@ -52,6 +54,7 @@ type TextInput = {
   strokeWidth?: number
   shadow?: TextNode['shadow']
   textBackground?: string | null
+  animation?: TextNode['animation']
 }
 
 type RectInput = {
@@ -65,12 +68,18 @@ type RectInput = {
   radius?: number
   rotation?: number
   opacity?: number
+  animation?: RectNode['animation']
 }
 
 type Layout = (page: Page) => {
   background: string
   gradient?: PageGradient
   nodes: SceneNode[]
+}
+
+/** Animación de entrada: qué hace, cuánto espera y cuánto dura. */
+function motion(preset: MotionPreset, delay = 0, duration = 0.6): NonNullable<NodeAnimation> {
+  return { preset, delay, duration }
 }
 
 function text(page: Page, input: TextInput): TextNode {
@@ -724,7 +733,14 @@ const reelHook = defineTemplate(
     return {
       background: '#0a0a0a',
       nodes: [
-        ellipse(page, { x: W - 320, y: 60, width: 260, height: 260, fill: '#7c5cff' }),
+        ellipse(page, {
+          x: W - 320,
+          y: 60,
+          width: 260,
+          height: 260,
+          fill: '#7c5cff',
+          animation: motion('pulse'),
+        }),
         text(page, {
           text: 'ESTO',
           x: 70,
@@ -734,6 +750,7 @@ const reelHook = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#fafafa',
+          animation: motion('rise', 0.1),
         }),
         text(page, {
           text: 'CAMBIA',
@@ -744,6 +761,7 @@ const reelHook = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#c6ff00',
+          animation: motion('pop', 0.45),
         }),
         text(page, {
           text: 'TODO',
@@ -754,6 +772,7 @@ const reelHook = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#fafafa',
+          animation: motion('rise', 0.8),
         }),
         text(page, {
           text: 'El error que casi todos cometen al diseñar su primer flyer.',
@@ -762,8 +781,17 @@ const reelHook = defineTemplate(
           width: 900,
           fontSize: 52,
           fill: '#d4d4d8',
+          animation: motion('fade', 1.3),
         }),
-        rect(page, { x: 80, y: 1500, width: 640, height: 112, radius: 56, fill: '#c6ff00' }),
+        rect(page, {
+          x: 80,
+          y: 1500,
+          width: 640,
+          height: 112,
+          radius: 56,
+          fill: '#c6ff00',
+          animation: motion('zoom', 1.7),
+        }),
         text(page, {
           text: 'MIRÁ HASTA EL FINAL',
           x: 80,
@@ -774,6 +802,7 @@ const reelHook = defineTemplate(
           fontWeight: 700,
           textAlign: 'center',
           fill: '#0a0a0a',
+          animation: motion('fade', 1.9),
         }),
       ],
     }
@@ -894,7 +923,14 @@ const reelCierre = defineTemplate(
       background: '#0a0a0a',
       gradient: { from: '#1a2b00', to: '#050505', angle: 160 },
       nodes: [
-        ellipse(page, { x: W - 420, y: 1220, width: 620, height: 620, fill: '#c6ff00' }),
+        ellipse(page, {
+          x: W - 420,
+          y: 1220,
+          width: 620,
+          height: 620,
+          fill: '#c6ff00',
+          animation: motion('pulse'),
+        }),
         text(page, {
           text: 'SEGUÍ',
           x: 70,
@@ -905,6 +941,7 @@ const reelCierre = defineTemplate(
           lineHeight: 0.9,
           fill: '#c6ff00',
           shadow: { color: '#c6ff00', blur: 30, offsetX: 0, offsetY: 0 },
+          animation: motion('pop', 0.1),
         }),
         text(page, {
           text: 'PARA',
@@ -915,6 +952,7 @@ const reelCierre = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#f8fafc',
+          animation: motion('pop', 0.35),
         }),
         text(page, {
           text: 'MÁS',
@@ -925,6 +963,7 @@ const reelCierre = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#c6ff00',
+          animation: motion('pop', 0.6),
         }),
         text(page, {
           text: 'TIPS',
@@ -935,6 +974,7 @@ const reelCierre = defineTemplate(
           fontFamily: IMPACT,
           lineHeight: 0.9,
           fill: '#f8fafc',
+          animation: motion('pop', 0.85),
         }),
         text(page, {
           text: 'Guardá este reel y compartilo con alguien que diseña.',
@@ -943,8 +983,17 @@ const reelCierre = defineTemplate(
           width: 820,
           fontSize: 48,
           fill: '#d4d4d8',
+          animation: motion('fade', 1.3),
         }),
-        rect(page, { x: 70, y: 1620, width: 780, height: 110, radius: 55, fill: '#c6ff00' }),
+        rect(page, {
+          x: 70,
+          y: 1620,
+          width: 780,
+          height: 110,
+          radius: 55,
+          fill: '#c6ff00',
+          animation: motion('zoom', 1.6),
+        }),
         text(page, {
           text: 'GENAG · DISEÑO QUE VENDE',
           x: 70,
@@ -955,6 +1004,7 @@ const reelCierre = defineTemplate(
           fontWeight: 700,
           textAlign: 'center',
           fill: '#0a0a0a',
+          animation: motion('fade', 1.75),
         }),
         text(page, {
           text: '© genag.ar',
@@ -963,6 +1013,7 @@ const reelCierre = defineTemplate(
           width: 400,
           fontSize: 28,
           fill: '#71717a',
+          animation: motion('fade', 2),
         }),
       ],
     }
@@ -1470,6 +1521,109 @@ const citaStory = defineTemplate(
   }),
 )
 
+const genagMotion = defineTemplate(
+  {
+    id: 'reel-animado',
+    name: 'Reel · Animado',
+    description:
+      'Historia animada lista para bajar como video: los textos entran de a uno y los botones laten.',
+    category: 'Reels',
+    presetId: 'video-9-16',
+    swatches: ['#0b0b0d', '#c6ff00', '#7c5cff'],
+  },
+  (page) => {
+    const W = page.width
+    return {
+      background: '#0b0b0d',
+      gradient: { from: '#163000', to: '#0b0b0d', angle: 160 },
+      nodes: [
+        ellipse(page, {
+          x: W - 380,
+          y: 1500,
+          width: 560,
+          height: 560,
+          fill: '#7c5cff',
+          opacity: 0.35,
+          animation: motion('float'),
+        }),
+        text(page, {
+          text: 'TU',
+          x: 70,
+          y: 300,
+          width: 960,
+          fontSize: 260,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#f8fafc',
+          animation: motion('pop', 0.1),
+        }),
+        text(page, {
+          text: 'MARCA',
+          x: 70,
+          y: 560,
+          width: 960,
+          fontSize: 240,
+          fontFamily: IMPACT,
+          lineHeight: 0.9,
+          fill: '#c6ff00',
+          animation: motion('rise', 0.4),
+        }),
+        text(page, {
+          text: 'EN MOVIMIENTO',
+          x: 70,
+          y: 830,
+          width: 960,
+          fontSize: 108,
+          fontFamily: IMPACT,
+          fill: '#f8fafc',
+          animation: motion('slide', 0.7),
+        }),
+        text(page, {
+          text: 'Diseños que se animan y se bajan como video, sin programas caros.',
+          x: 76,
+          y: 1020,
+          width: 860,
+          fontSize: 50,
+          lineHeight: 1.25,
+          fill: '#a1a1aa',
+          animation: motion('fade', 1.1),
+        }),
+        rect(page, {
+          x: 70,
+          y: 1300,
+          width: 660,
+          height: 124,
+          radius: 62,
+          fill: '#c6ff00',
+          animation: motion('zoom', 1.5),
+        }),
+        text(page, {
+          text: 'PEDÍ TU VIDEO',
+          x: 70,
+          y: 1334,
+          width: 660,
+          height: 56,
+          fontSize: 40,
+          fontWeight: 700,
+          textAlign: 'center',
+          fill: '#0b0b0d',
+          animation: motion('fade', 1.7),
+        }),
+        text(page, {
+          text: 'genag.ar',
+          x: 70,
+          y: 1760,
+          width: 600,
+          fontSize: 42,
+          fontWeight: 700,
+          fill: '#c6ff00',
+          animation: motion('float', 2.2),
+        }),
+      ],
+    }
+  },
+)
+
 export const TEMPLATES: Template[] = [
   genagPost,
   genagNeon,
@@ -1486,6 +1640,7 @@ export const TEMPLATES: Template[] = [
   tarjetaGenag,
   reelHook,
   reelCierre,
+  genagMotion,
 ]
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [

@@ -31,6 +31,9 @@ type EditorState = {
   alignSelection: (edge: AlignEdge) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setSaveState: (state: SaveState) => void
+  /** Progreso del video que se está grabando (0 a 1), o null si no hay grabación. */
+  videoJob: number | null
+  setVideoJob: (progress: number | null) => void
 }
 
 const history = new History()
@@ -50,6 +53,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canUndo: false,
   canRedo: false,
   saveState: 'inactivo',
+  videoJob: null,
 
   init: (doc) => {
     history.clear()
@@ -247,6 +251,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   setSaveState: (saveState) => set({ saveState }),
+
+  setVideoJob: (videoJob) => set({ videoJob }),
 
   setBackground: (color, gradient = null) => {
     const page = currentPage(get().doc)

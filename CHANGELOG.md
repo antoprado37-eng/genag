@@ -35,6 +35,11 @@
   menús, promos y tarjetas.
 - Resaltado de texto (color de fondo detrás de las letras) y alineación múltiple
   contra el grupo seleccionado, no solo contra la página.
+- Animaciones por elemento (aparecer, subir, bajar, de costado, pop, zoom, latido,
+  flotar y balanceo) con espera y duración. Se previsualizan en el lienzo y se
+  exportan como video MP4/WebM desde Descargar, con duración y calidad elegibles.
+- Plantilla nueva **Reel · Animado** y animaciones de entrada en **Reel · Gancho**
+  y **Reel · Cierre**. Ahora hay 16 plantillas.
 
 ### Corregido
 

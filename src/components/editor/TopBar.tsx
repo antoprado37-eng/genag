@@ -1,9 +1,10 @@
 import type { RefObject } from 'react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
   Download,
+  Film,
   Loader2,
   Redo2,
   RotateCcw,
@@ -12,7 +13,14 @@ import {
 } from 'lucide-react'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
-import { downloadDesign, type ExportFormat } from '../../lib/export/download'
+import { downloadDesign, safeFileName, type ExportFormat } from '../../lib/export/download'
+import {
+  defaultVideoQuality,
+  downloadBlob,
+  VIDEO_QUALITY_LABELS,
+  videoSupport,
+  type VideoQuality,
+} from '../../lib/export/video'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
@@ -46,6 +54,12 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const [transparent, setTransparent] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
+  const [videoSeconds, setVideoSeconds] = useState(5)
+  const [videoQuality, setVideoQuality] = useState<VideoQuality>(defaultVideoQuality)
+  const videoJob = useEditorStore((state) => state.videoJob)
+  const setVideoJob = useEditorStore((state) => state.setVideoJob)
+  // MP4 si el navegador lo permite (Chrome o Edge nuevos); si no, WebM.
+  const video = useMemo(() => videoSupport(), [])
 
   const page = doc.pages[0]
 
@@ -57,6 +71,24 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   function commitRename() {
     setName(draftName)
     setRenaming(false)
+  }
+
+  async function handleVideo() {
+    const engine = engineRef.current
+    if (!engine || videoJob !== null) return
+    setVideoJob(0)
+    try {
+      const recorded = await engine.recordMotion({
+        duration: videoSeconds,
+        quality: videoQuality,
+        onProgress: setVideoJob,
+      })
+      downloadBlob(recorded.blob, `${safeFileName(doc.name)}.${recorded.extension}`)
+    } catch {
+      window.alert('No se pudo grabar el video. Probá con una versión reciente de Chrome o Edge.')
+    } finally {
+      setVideoJob(null)
+    }
   }
 
   function handleExport(format: ExportFormat) {
@@ -207,6 +239,68 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 <span className="text-[10px] text-slate-500">{format.hint}</span>
               </button>
             ))}
+            {video && (
+              <>
+                <div className="my-1 h-px bg-line" />
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                  <span className="text-[11px] text-slate-400">Duración del video</span>
+                  <select
+                    value={videoSeconds}
+                    onChange={(event) => setVideoSeconds(Number(event.target.value))}
+                    aria-label="Duración del video"
+                    disabled={videoJob !== null}
+                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-slate-200 focus:border-accent focus:outline-none"
+                  >
+                    <option value={3}>3 segundos</option>
+                    <option value={5}>5 segundos</option>
+                    <option value={8}>8 segundos</option>
+                  </select>
+                </div>
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                  <span className="text-[11px] text-slate-400">Calidad</span>
+                  <select
+                    value={videoQuality}
+                    onChange={(event) => setVideoQuality(event.target.value as VideoQuality)}
+                    aria-label="Calidad del video"
+                    disabled={videoJob !== null}
+                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-slate-200 focus:border-accent focus:outline-none"
+                  >
+                    {VIDEO_QUALITY_LABELS.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label} · {item.hint}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  disabled={videoJob !== null}
+                  onClick={(event) => {
+                    void handleVideo()
+                    const details = event.currentTarget.closest('details')
+                    if (details instanceof HTMLDetailsElement) details.open = false
+                  }}
+                  className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-1.5 text-sm text-slate-200">
+                    {videoJob !== null ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        Grabando… {Math.round(videoJob * 100)} %
+                      </>
+                    ) : (
+                      <>
+                        <Film size={13} />
+                        Video {video.extension.toUpperCase()}
+                      </>
+                    )}
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    Con las animaciones, listo para reels y historias
+                  </span>
+                </button>
+              </>
+            )}
             <p className="px-3 py-1.5 text-[10px] text-slate-600">
               Se exporta al doble de resolución, con un tope de 12 MP.
             </p>

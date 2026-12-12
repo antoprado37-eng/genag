@@ -21,11 +21,18 @@ import type {
   TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
+import { motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
+import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
 
 export type Guide = {
   orientation: 'vertical' | 'horizontal'
   /** Posición en píxeles de pantalla, relativa al lienzo. */
   position: number
+}
+
+export type RecordedVideo = {
+  blob: Blob
+  extension: 'mp4' | 'webm'
 }
 
 type EngineHandlers = {
@@ -163,6 +170,13 @@ export class CanvasEngine {
   // Selección múltiple que hay que reconstruir después de reordenar el lienzo.
   private pendingSelection: string[] | null = null
 
+  // Reproducción de animaciones: segundo que se está mostrando (null = quieto).
+  private doc: DesignDocument | null = null
+  private motionTime: number | null = null
+  private motionFrame = 0
+  private suspended: string[] | null = null
+  private recording = false
+
   constructor(element: HTMLCanvasElement, handlers: EngineHandlers) {
     this.handlers = handlers
     this.canvas = new Canvas(element, {
@@ -255,6 +269,15 @@ export class CanvasEngine {
 
   render(doc: DesignDocument, displayWidth: number, displayHeight: number): void {
     if (this.disposed) return
+    this.doc = doc
+    // Durante la grabación el lienzo tiene el tamaño del video; un cambio de
+    // tamaño de ventana no lo puede agrandar o achicar en medio del video.
+    if (this.recording) return
+    this.internalRender(doc, displayWidth, displayHeight)
+  }
+
+  /** Dibujo real del documento. `render` decide si corresponde hacerlo ahora. */
+  private internalRender(doc: DesignDocument, displayWidth: number, displayHeight: number): void {
     this.emitGuides([])
     const page = doc.pages[0]
     if (!page || displayWidth <= 0 || displayHeight <= 0) return
@@ -322,6 +345,13 @@ export class CanvasEngine {
 
   setSelection(ids: string[]): void {
     if (this.disposed) return
+    // Con una animación en pantalla no se dibuja el recuadro de selección;
+    // se recuerda la selección para restaurarla cuando termina.
+    if (this.motionTime !== null) {
+      this.suspended = ids
+      return
+    }
+
     const active = this.canvas
       .getActiveObjects()
       .map((object) => this.ids.get(object))
@@ -374,8 +404,173 @@ export class CanvasEngine {
     this.canvas.requestRenderAll()
   }
 
+  /**
+   * Muestra las animaciones tal como están en el segundo `time`. Con `null`
+   * los elementos vuelven a su lugar: es lo que se ve y lo que se exporta
+   * como imagen.
+   */
+  setMotionTime(time: number | null): void {
+    if (this.disposed || !this.page) return
+    if (time === null) {
+      this.motionTime = null
+      this.applyMotionToAll()
+      this.resumeSelection()
+    } else {
+      this.motionTime = time
+      this.suspendSelection()
+      this.applyMotionToAll()
+    }
+    this.canvas.requestRenderAll()
+  }
+
+  /**
+   * Reproduce las animaciones en el lienzo. Devuelve una función para cortar
+   * la reproducción antes de que termine.
+   */
+  playMotion(duration?: number): () => void {
+    this.stopMotion()
+    const total =
+      duration ?? Math.max(2.5, motionEndTime(this.page?.nodes ?? []) + 1.2)
+    const started = performance.now()
+
+    const tick = () => {
+      const time = (performance.now() - started) / 1000
+      if (time >= total) {
+        this.motionFrame = 0
+        this.setMotionTime(null)
+        return
+      }
+      this.setMotionTime(time)
+      this.motionFrame = requestAnimationFrame(tick)
+    }
+
+    this.setMotionTime(0)
+    this.motionFrame = requestAnimationFrame(tick)
+    return () => this.stopMotion()
+  }
+
+  stopMotion(): void {
+    if (this.motionFrame) cancelAnimationFrame(this.motionFrame)
+    this.motionFrame = 0
+    if (this.motionTime !== null) this.setMotionTime(null)
+  }
+
+  /**
+   * Graba las animaciones como video, en el navegador y sin servicios
+   * externos. Mientras graba, el lienzo pasa al tamaño real de la página.
+   */
+  async recordMotion(options: {
+    duration: number
+    fps?: number
+    quality?: VideoQuality
+    onProgress?: (progress: number) => void
+  }): Promise<RecordedVideo> {
+    const doc = this.doc
+    const page = this.page
+    if (this.disposed || !doc || !page) throw new Error('No hay un diseño para grabar.')
+    if (typeof MediaRecorder === 'undefined') throw new Error('Este navegador no graba video.')
+
+    const mimeType = pickVideoMimeType()
+    if (!mimeType) throw new Error('Este navegador no graba video.')
+    // Las fotos que todavía están cargando no pueden faltar en el video.
+    await this.whenImagesReady()
+
+    const fps = options.fps ?? 30
+    const quality = options.quality ?? defaultVideoQuality()
+    const display = { width: this.viewWidth, height: this.viewHeight }
+    const fit = Math.min(1, VIDEO_MAX_SIDE[quality] / Math.max(page.width, page.height))
+    // Medidas pares: los reproductores de video las piden.
+    const width = Math.max(2, Math.round((page.width * fit) / 2) * 2)
+    const height = Math.max(2, Math.round((page.height * fit) / 2) * 2)
+
+    this.stopMotion()
+    this.recording = true
+    this.internalRender(doc, width, height)
+    this.fitWrapper(display.width, display.height)
+    // Además de llevar los elementos a su primer cuadro, guarda la selección
+    // del usuario para devolvérsela cuando termine la grabación.
+    this.setMotionTime(0)
+
+    // El video se captura desde un lienzo aparte, fuera de la pantalla. Si se
+    // capturara el lienzo visible, la grabación dependería de que el navegador
+    // esté redibujando la ventana y saldría entrecortada.
+    let stream: MediaStream | undefined
+    const chunks: Blob[] = []
+    // `renderCanvas` dibuja el fondo y los elementos sobre cualquier contexto.
+    // No está en los tipos públicos de Fabric, por eso el cast.
+    const renderer = this.canvas as unknown as {
+      renderCanvas: (context: CanvasRenderingContext2D, objects: FabricObject[]) => void
+      skipControlsDrawing: boolean
+    }
+
+    try {
+      const output = document.createElement('canvas')
+      output.width = width
+      output.height = height
+      const outputContext = output.getContext('2d')
+      if (!outputContext) throw new Error('No se pudo preparar el video.')
+      renderer.skipControlsDrawing = true
+      stream = output.captureStream(fps)
+      const capture = stream.getVideoTracks()[0] as
+        | (MediaStreamTrack & { requestFrame?: () => void })
+        | undefined
+      const bitrate = quality === 'alta' ? 6_000_000 : quality === 'media' ? 3_500_000 : 2_000_000
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate })
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data)
+      }
+      const stopped = new Promise<void>((resolve) => {
+        recorder.onstop = () => resolve()
+      })
+
+      recorder.start(500)
+      const started = performance.now()
+      const frameMs = 1000 / fps
+      let time = 0
+      let last = started
+      while (time < options.duration) {
+        // Ritmo fijo de cuadros por segundo, medido con el reloj: si el
+        // equipo es lento, el video tiene menos cuadros pero dura lo mismo.
+        await sleepUntil(last + frameMs)
+        last = performance.now()
+        time = Math.min(options.duration, (last - started) / 1000)
+        this.setMotionTime(time)
+        // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
+        // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
+        // hace falta que el cuadro ya esté pintado antes de pedir su captura.
+        renderer.renderCanvas(outputContext, this.canvas.getObjects())
+        // Pide capturar el cuadro recién dibujado. Sin esto, el navegador
+        // solo captura cuando redibuja la pantalla y el video queda entrecortado.
+        capture?.requestFrame?.()
+        options.onProgress?.(time / options.duration)
+      }
+      // Un instante más con el cuadro final, así el reproductor no corta la
+      // última animación.
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      recorder.stop()
+      await stopped
+    } finally {
+      if (stream) {
+        for (const streamTrack of stream.getTracks()) streamTrack.stop()
+      }
+      this.recording = false
+      this.motionTime = null
+      renderer.skipControlsDrawing = false
+      if (!this.disposed) {
+        this.internalRender(doc, display.width, display.height)
+        this.setMotionTime(null)
+      }
+    }
+
+    return {
+      blob: new Blob(chunks, { type: mimeType.split(';')[0]! }),
+      extension: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm',
+    }
+  }
+
   dispose(): void {
     this.disposed = true
+    this.stopMotion()
     this.emitGuides([])
     this.canvas.upperCanvasEl.removeEventListener('wheel', this.handleWheel)
     this.objects.clear()
@@ -425,6 +620,90 @@ export class CanvasEngine {
 
   private emitGuides(guides: Guide[]): void {
     this.handlers.onGuides?.(guides)
+  }
+
+  private applyMotionToAll(): void {
+    if (!this.page) return
+    for (const node of this.page.nodes) {
+      const object = this.objects.get(node.id)
+      if (object) this.applyMotion(object, node)
+    }
+  }
+
+  /**
+   * Aplica el instante de animación actual sobre la posición normal del nodo.
+   * Siempre parte del documento, así que se puede llamar cuadro por cuadro.
+   */
+  private applyMotion(object: FabricObject, node: SceneNode): void {
+    const s = this.scale
+    const state: MotionState =
+      this.motionTime === null
+        ? REST_MOTION
+        : motionAt(node.animation ?? undefined, this.motionTime)
+
+    // La imagen se estira al tamaño del nodo; las formas ya tienen su tamaño.
+    let baseX = 1
+    let baseY = 1
+    if (node.type === 'image') {
+      const naturalWidth = object.width || node.naturalWidth || 1
+      const naturalHeight = object.height || node.naturalHeight || 1
+      baseX = (node.width * s) / naturalWidth
+      baseY = (node.height * s) / naturalHeight
+    }
+
+    object.set({
+      left: (node.x + state.dx * node.width) * s,
+      top: (node.y + state.dy * node.height) * s,
+      scaleX: baseX * state.scale,
+      scaleY: baseY * state.scale,
+      angle: node.rotation + state.angle,
+      opacity: node.opacity * state.opacity,
+    })
+    object.setCoords()
+  }
+
+  /** Durante la animación no se dibuja el recuadro de selección. */
+  private suspendSelection(): void {
+    if (this.suspended) return
+    this.suspended = this.canvas
+      .getActiveObjects()
+      .map((object) => this.ids.get(object))
+      .filter((id): id is string => Boolean(id))
+    this.applying = true
+    try {
+      this.canvas.discardActiveObject()
+    } finally {
+      this.applying = false
+    }
+    // Un clic en el lienzo no cambia la selección mientras se reproduce.
+    this.canvas.skipTargetFind = true
+  }
+
+  private resumeSelection(): void {
+    if (!this.suspended) return
+    const ids = this.suspended
+    this.suspended = null
+    this.canvas.skipTargetFind = false
+    this.setSelection(ids)
+  }
+
+  /**
+   * Con el lienzo agrandado para grabar, se le devuelve en pantalla el tamaño
+   * que tenía: el usuario ve el diseño igual que siempre.
+   */
+  private fitWrapper(width: number, height: number): void {
+    const css = { width: `${width}px`, height: `${height}px` }
+    if (this.canvas.wrapperEl) Object.assign(this.canvas.wrapperEl.style, css)
+    Object.assign(this.canvas.lowerCanvasEl.style, css)
+    Object.assign(this.canvas.upperCanvasEl.style, css)
+  }
+
+  /** Espera a que terminen de cargar las fotos, con tope de 5 segundos. */
+  private async whenImagesReady(): Promise<void> {
+    const deadline = performance.now() + 5000
+    while (this.loadingImages.size > 0 && performance.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
   }
 
   /**
@@ -602,7 +881,7 @@ export class CanvasEngine {
         paintFirst: 'stroke',
         shadow: makeShadow(node.shadow, s),
       })
-      object.setCoords()
+      this.applyMotion(object, node)
       return
     }
 
@@ -619,7 +898,7 @@ export class CanvasEngine {
         strokeWidth: node.strokeWidth * s,
         shadow: makeShadow(node.shadow, s),
       })
-      object.setCoords()
+      this.applyMotion(object, node)
       return
     }
 
@@ -634,30 +913,26 @@ export class CanvasEngine {
         strokeWidth: node.strokeWidth * s,
         shadow: makeShadow(node.shadow, s),
       })
-      object.setCoords()
+      this.applyMotion(object, node)
     }
   }
 
   private applyImage(object: FabricObject, node: ImageNode): void {
-    const s = this.scale
     this.applyBase(object, node)
-    const naturalWidth = object.width || node.naturalWidth || 1
-    const naturalHeight = object.height || node.naturalHeight || 1
 
     object.set({
-      scaleX: (node.width * s) / naturalWidth,
-      scaleY: (node.height * s) / naturalHeight,
       flipX: node.flipX === true,
       flipY: node.flipY === true,
-      shadow: makeShadow(node.shadow, s),
+      shadow: makeShadow(node.shadow, this.scale),
       clipPath:
         node.radius && node.radius > 0
-          ? makeRoundedClip(node.radius, node.width, naturalWidth, naturalHeight)
+          ? makeRoundedClip(node.radius, node.width, object.width || node.naturalWidth, object.height || node.naturalHeight)
           : undefined,
     })
     object.dirty = true
     this.applyImageFilters(object, node)
-    object.setCoords()
+    // La escala y la posición finales (con animación, si la hay) salen de acá.
+    this.applyMotion(object, node)
   }
 
   private applyImageFilters(object: FabricObject, node: ImageNode): void {
@@ -710,6 +985,9 @@ export class CanvasEngine {
 
   private handleModified(target: FabricObject | undefined): void {
     if (this.applying || this.disposed || !target || !this.page) return
+    // Mientras se reproduce una animación los elementos están desplazados:
+    // un arrastre en ese momento guardaría una posición falsa.
+    if (this.motionTime !== null) return
 
     // Al mover, escalar o rotar varios objetos a la vez, Fabric entrega una
     // selección activa. Hay que leer la posición absoluta de cada hijo y
@@ -801,8 +1079,31 @@ export class CanvasEngine {
   }
 }
 
-/** Devuelve solo las claves del patch que realmente cambian respecto del nodo. */
-function diffNode(node: SceneNode, patch: NodePatch): NodePatch {
+/**
+ * Espera hasta el instante indicado (en milisegundos del reloj de la página).
+ * Se despierta en cada cuadro de pantalla para ser preciso, pero también con
+ * un temporizador de respaldo: en una pestaña que no se está redibujando,
+ * el espera seguiría igual.
+ */
+async function sleepUntil(deadline: number): Promise<void> {
+  for (;;) {
+    const remaining = deadline - performance.now()
+    if (remaining <= 2) return
+    await new Promise<void>((resolve) => {
+      let done = false
+      const finish = () => {
+        if (!done) {
+          done = true
+          resolve()
+        }
+      }
+      requestAnimationFrame(finish)
+      setTimeout(finish, remaining)
+    })
+  }
+}
+
+/** Devuelve solo las claves del patch que realmente cambian respecto del nodo. */function diffNode(node: SceneNode, patch: NodePatch): NodePatch {
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue
