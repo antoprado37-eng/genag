@@ -168,4 +168,56 @@ describe('documento', () => {
     expect(imagePatch).not.toHaveProperty('src')
     expect(imagePatch).not.toHaveProperty('height')
   })
+
+  it('acepta el formato simplificado de plantillas (sin ids ni defaults)', () => {
+    const doc = {
+      version: 1,
+      name: 'Aniversario de clan',
+      pages: [{
+        width: 1080,
+        height: 1080,
+        background: '#200305',
+        nodes: [
+          {
+            id: 'n1', type: 'rect', x: 378, y: 58, width: 324, height: 324, rotation: 0,
+            opacity: 1, locked: true, visible: true, fill: '#f2c35b', radius: 158,
+          },
+          {
+            id: 'n2', type: 'image', x: 390, y: 70, width: 300, height: 300, rotation: 0,
+            opacity: 1, locked: false, visible: true, radius: 150,
+            src: 'data:image/png;base64,aaa',
+          },
+          {
+            id: 'n3', type: 'text', x: 64, y: 500, width: 900, height: 80, rotation: 0,
+            opacity: 1, locked: false, visible: true, text: '1er ANIVERSARIO',
+            align: 'center', fontFamily: 'Impact, sans-serif', fontSize: 64,
+            fill: '#ffffff', strokeWidth: 0,
+          },
+          {
+            id: 'n4', type: 'star', x: 10, y: 10, width: 60, height: 60, rotation: 0,
+            opacity: 1, locked: true, visible: true, fill: '#f2c35b',
+          },
+        ],
+      }],
+    }
+
+    const parsed = safeParseDocument(doc)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) throw new Error(parsed.error)
+
+    expect(parsed.document.id).toBeTruthy()
+    const page = parsed.document.pages[0]!
+    expect(page.id).toBeTruthy()
+    const [rect, image, text, star] = page.nodes
+    expect(rect).toMatchObject({ locked: true, strokeWidth: 0 })
+    expect(image).toMatchObject({ naturalWidth: 300, naturalHeight: 300, radius: 150 })
+    expect(text).toMatchObject({
+      textAlign: 'center',
+      fontStyle: 'normal',
+      fontWeight: 700,
+      lineHeight: 1.2,
+    })
+    expect(text).not.toHaveProperty('align')
+    expect(star).toMatchObject({ strokeWidth: 0, radius: 0 })
+  })
 })

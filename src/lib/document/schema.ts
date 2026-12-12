@@ -321,10 +321,88 @@ export function safeParseDocument(raw: unknown):
 /**
  * Migraciones de versión. Hoy solo existe la v1; cuando cambie el formato,
  * acá se transforma el documento viejo al nuevo antes de validarlo.
+ *
+ * También completa lo que falta en archivos simplificados (sin ids de
+ * documento/página, textos con `align`, fotos sin tamaño natural, formas sin
+ * borde): esas plantillas se escriben a mano o desde otra herramienta.
  */
+function randomIdPart(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+    }
+  } catch {
+    // Sin crypto utilizable se cae al azar de abajo.
+  }
+  return Math.random().toString(36).slice(2, 10)
+}
+
+function normalizeNode(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw
+  const node = { ...(raw as Record<string, unknown>) }
+  const type = typeof node.type === 'string' ? node.type : 'rect'
+
+  if (typeof node.id !== 'string' || !node.id) node.id = `${type.slice(0, 1)}_${randomIdPart()}`
+  if (node.x === undefined) node.x = 0
+  if (node.y === undefined) node.y = 0
+  if (node.width === undefined) node.width = 100
+  if (node.height === undefined) node.height = 100
+  if (node.rotation === undefined) node.rotation = 0
+  if (node.opacity === undefined) node.opacity = 1
+  if (node.locked === undefined) node.locked = false
+  if (node.visible === undefined) node.visible = true
+
+  if (type === 'text') {
+    if (node.textAlign === undefined) {
+      const align = node.align
+      node.textAlign =
+        align === 'center' || align === 'right' || align === 'justify' || align === 'left'
+          ? align
+          : 'left'
+    }
+    delete node.align
+    if (node.fontStyle !== 'italic') node.fontStyle = 'normal'
+    if (node.fontWeight !== 400 && node.fontWeight !== 700) node.fontWeight = 700
+    if (node.lineHeight === undefined) node.lineHeight = 1.2
+    if (node.fontSize === undefined) node.fontSize = 48
+    if (node.fontFamily === undefined) node.fontFamily = 'Arial, Helvetica, sans-serif'
+    if (node.fill === undefined) node.fill = '#111827'
+    if (node.text === undefined) node.text = ''
+  } else if (type === 'image') {
+    if (node.naturalWidth === undefined) {
+      node.naturalWidth = typeof node.width === 'number' ? node.width : 100
+    }
+    if (node.naturalHeight === undefined) {
+      node.naturalHeight = typeof node.height === 'number' ? node.height : 100
+    }
+  } else if (type === 'rect' || type === 'ellipse' || type === 'star' || type === 'triangle' || type === 'heart') {
+    if (node.fill === undefined) node.fill = '#111827'
+    if (node.stroke === undefined) node.stroke = typeof node.fill === 'string' ? node.fill : '#111827'
+    if (node.strokeWidth === undefined) node.strokeWidth = 0
+    if (node.radius === undefined) node.radius = 0
+  }
+
+  return node
+}
+
 function migrate(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null) return raw
-  const version = (raw as { version?: unknown }).version
-  if (version === 1) return raw
-  return raw
+  const doc = { ...(raw as Record<string, unknown>) }
+
+  if (doc.version === undefined) doc.version = 1
+  if (typeof doc.id !== 'string' || !doc.id) doc.id = `d_${randomIdPart()}`
+  if (typeof doc.name !== 'string' || !doc.name) doc.name = 'Diseño sin nombre'
+
+  if (Array.isArray(doc.pages)) {
+    doc.pages = doc.pages.map((rawPage) => {
+      if (typeof rawPage !== 'object' || rawPage === null) return rawPage
+      const page = { ...(rawPage as Record<string, unknown>) }
+      if (typeof page.id !== 'string' || !page.id) page.id = `p_${randomIdPart()}`
+      if (page.background === undefined) page.background = '#ffffff'
+      if (Array.isArray(page.nodes)) page.nodes = page.nodes.map(normalizeNode)
+      return page
+    })
+  }
+
+  return doc
 }

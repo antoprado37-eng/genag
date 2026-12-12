@@ -87,6 +87,9 @@
   categoría a elección.
 - Importar un **ZIP de plantillas** de una vez (todos los `.json` válidos que
   vengan adentro, en una categoría).
+- Tres plantillas del ZIP incluidas en la galería: **Cumpleaños collage**,
+  **Aniversario de clan** y **Colaboración**, con marcos bloqueados y fotos
+  listas para cambiar. Ahora hay 22 plantillas.
 
 ### Corregido
 

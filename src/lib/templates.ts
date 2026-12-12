@@ -9,7 +9,11 @@ import type {
   TextNode,
 } from './document/schema'
 import type { MotionPreset } from './editor/motion'
+import { parseDocument } from './document/schema'
 import { DEFAULT_PRESET, PRESETS, type Preset } from './formats'
+import aniversarioJson from './templates-json/aniversario.json'
+import colaboracionJson from './templates-json/colaboracion.json'
+import cumpleJson from './templates-json/cumple.json'
 
 const IMPACT = 'Impact, "Arial Black", sans-serif'
 const SERIF = 'Georgia, serif'
@@ -123,6 +127,14 @@ function defineTemplate(
       return doc
     },
   }
+}
+
+/** Plantilla que viene de un JSON listo (capas con foto, marco, texto y adornos). */
+function templateFromJson(
+  base: Omit<Template, 'build' | 'swatches'> & { swatches: string[] },
+  json: unknown,
+): Template {
+  return { ...base, build: () => parseDocument(json) }
 }
 
 const genagPost = defineTemplate(
@@ -1923,6 +1935,42 @@ const menuQr = defineTemplate(
   }),
 )
 
+const cumpleCollage = templateFromJson(
+  {
+    id: 'cumple-collage',
+    name: 'Cumpleaños collage',
+    description: 'Collage de fotos con marcos listos para cambiar.',
+    category: 'Eventos',
+    presetId: 'ig-post',
+    swatches: ['#2a0b30', '#8a2a6e', '#ffffff'],
+  },
+  cumpleJson,
+)
+
+const aniversarioClan = templateFromJson(
+  {
+    id: 'aniversario-clan',
+    name: 'Aniversario de clan',
+    description: 'Foto circular con estrellas doradas para celebrar al clan.',
+    category: 'Eventos',
+    presetId: 'ig-post',
+    swatches: ['#200305', '#6b0b10', '#f2c35b'],
+  },
+  aniversarioJson,
+)
+
+const colaboracionClan = templateFromJson(
+  {
+    id: 'colaboracion-clan',
+    name: 'Colaboración',
+    description: 'Dos fotos circulares para anunciar una colaboración entre clanes.',
+    category: 'Eventos',
+    presetId: 'ig-post',
+    swatches: ['#14041f', '#5a0b14', '#ff3b30'],
+  },
+  colaboracionJson,
+)
+
 export const TEMPLATES: Template[] = [
   genagPost,
   genagNeon,
@@ -1942,6 +1990,9 @@ export const TEMPLATES: Template[] = [
   tarjetaGenag,
   reelHook,
   reelCierre,
+  cumpleCollage,
+  aniversarioClan,
+  colaboracionClan,
   genagMotion,
 ]
 
