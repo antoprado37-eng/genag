@@ -66,6 +66,7 @@
   para reutilizarla en otros diseños; borrarla no toca los diseños que la usan.
 - Buscar y reemplazar texto en todo el diseño, ideal para cambiar marca,
   teléfono o dirección en una plantilla.
+- Versiones guardadas del diseño (últimas 8) para restaurar si algo sale mal.
 
 ### Corregido
 

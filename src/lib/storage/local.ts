@@ -7,6 +7,8 @@ const STORE = 'documentos'
 const CURRENT_KEY = 'actual'
 const PROJECT_PREFIX = 'proyecto:'
 const ASSET_PREFIX = 'activo:'
+const SNAPSHOT_PREFIX = 'snap:'
+const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
   key: string
@@ -228,6 +230,91 @@ export async function deleteProject(id: string): Promise<void> {
     }
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar el proyecto'))
+  })
+  db.close()
+}
+
+export type SnapshotSummary = {
+  key: string
+  createdAt: number
+  name: string
+  width: number
+  height: number
+}
+
+/** Guarda una versión del diseño para poder volver atrás si hace falta. */
+export async function saveSnapshot(doc: DesignDocument): Promise<SnapshotSummary> {
+  const createdAt = Date.now()
+  const key = `${SNAPSHOT_PREFIX}${doc.id}:${createdAt}`
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key, updatedAt: createdAt, doc })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar la versión'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+
+  // Se quedan solo las últimas versiones de este diseño.
+  const existing = await listSnapshots(doc.id)
+  for (const extra of existing.slice(MAX_SNAPSHOTS_PER_DESIGN)) {
+    await deleteSnapshot(extra.key)
+  }
+
+  return {
+    key,
+    createdAt,
+    name: doc.name,
+    width: doc.pages[0]?.width ?? 0,
+    height: doc.pages[0]?.height ?? 0,
+  }
+}
+
+/** Lista las versiones guardadas de un diseño, de la más nueva a la más vieja. */
+export async function listSnapshots(docId: string): Promise<SnapshotSummary[]> {
+  const db = await openDb()
+  const records = await new Promise<StoredRecord[]>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).getAll()
+    request.onsuccess = () => resolve(request.result as StoredRecord[])
+    request.onerror = () => reject(request.error ?? new Error('No se pudieron leer las versiones'))
+  })
+  db.close()
+
+  const prefix = `${SNAPSHOT_PREFIX}${docId}:`
+  return records
+    .filter((record) => record.key.startsWith(prefix) && record.doc)
+    .map((record) => ({
+      key: record.key,
+      createdAt: record.updatedAt,
+      name: record.doc!.name,
+      width: record.doc!.pages[0]?.width ?? 0,
+      height: record.doc!.pages[0]?.height ?? 0,
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt)
+}
+
+/** Devuelve el documento completo de una versión guardada. */
+export async function loadSnapshot(key: string): Promise<DesignDocument | null> {
+  const db = await openDb()
+  const record = await new Promise<StoredRecord | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).get(key)
+    request.onsuccess = () => resolve(request.result as StoredRecord | undefined)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer la versión'))
+  })
+  db.close()
+  return record?.doc ?? null
+}
+
+export async function deleteSnapshot(key: string): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar la versión'))
   })
   db.close()
 }

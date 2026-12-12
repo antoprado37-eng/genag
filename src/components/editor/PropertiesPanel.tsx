@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -30,6 +30,13 @@ import { PRESETS } from '../../lib/formats'
 import { prepareImage } from '../../lib/assets/image'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
+import {
+  deleteSnapshot,
+  listSnapshots,
+  loadSnapshot,
+  saveSnapshot,
+  type SnapshotSummary,
+} from '../../lib/storage/local'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
 import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
 
@@ -883,12 +890,67 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
   const setBackground = useEditorStore((state) => state.setBackground)
   const setPageSize = useEditorStore((state) => state.setPageSize)
   const replaceText = useEditorStore((state) => state.replaceText)
+  const init = useEditorStore((state) => state.init)
+  const docId = useEditorStore((state) => state.doc.id)
   const [findText, setFindText] = useState('')
   const [replaceWith, setReplaceWith] = useState('')
+  const [snapshots, setSnapshots] = useState<SnapshotSummary[]>([])
+  const [snapBusy, setSnapBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    listSnapshots(docId)
+      .then((list) => {
+        if (alive) setSnapshots(list)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [docId])
+
   if (!page) return null
 
   const gradient = page.gradient
   const animated = page.nodes.some((node) => node.animation && node.visible)
+
+  async function handleSaveSnapshot() {
+    setSnapBusy(true)
+    try {
+      const current = useEditorStore.getState().doc
+      await saveSnapshot(current)
+      setSnapshots(await listSnapshots(current.id))
+    } catch {
+      window.alert('No se pudo guardar la versión. Probá de nuevo.')
+    } finally {
+      setSnapBusy(false)
+    }
+  }
+
+  async function handleRestoreSnapshot(snapshot: SnapshotSummary) {
+    const when = new Date(snapshot.createdAt).toLocaleString('es-AR', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    if (!window.confirm(`¿Volver a la versión del ${when}? Lo que no guardaste se pierde.`)) return
+    try {
+      const doc = await loadSnapshot(snapshot.key)
+      if (doc) init(doc)
+    } catch {
+      window.alert('No se pudo restaurar esa versión.')
+    }
+  }
+
+  async function handleDeleteSnapshot(snapshot: SnapshotSummary) {
+    setSnapshots((current) => current.filter((item) => item.key !== snapshot.key))
+    try {
+      await deleteSnapshot(snapshot.key)
+    } catch {
+      setSnapshots(await listSnapshots(docId).catch(() => []))
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -952,6 +1014,61 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         </button>
         <p className="text-[10px] leading-relaxed text-slate-600">
           Cambia todas las apariciones en los textos. Se puede deshacer.
+        </p>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-3">
+        <SectionTitle>Versiones guardadas</SectionTitle>
+        <button
+          type="button"
+          disabled={snapBusy}
+          onClick={() => void handleSaveSnapshot()}
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {snapBusy ? 'Guardando versión…' : 'Guardar versión ahora'}
+        </button>
+        {snapshots.length === 0 ? (
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Todavía no hay versiones. Guardá una antes de tocar algo importante.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {snapshots.map((snapshot) => (
+              <div
+                key={snapshot.key}
+                className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/50 px-2.5 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs text-slate-200">{snapshot.name}</div>
+                  <div className="text-[10px] text-slate-500">
+                    {new Date(snapshot.createdAt).toLocaleString('es-AR', {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}{' '}
+                    · {snapshot.width} × {snapshot.height}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleRestoreSnapshot(snapshot)}
+                  className="shrink-0 rounded-md px-1.5 py-1 text-[11px] font-medium text-accent transition hover:bg-accent/15"
+                >
+                  Restaurar
+                </button>
+                <IconButton
+                  label="Borrar versión"
+                  onClick={() => void handleDeleteSnapshot(snapshot)}
+                >
+                  <Trash2 size={13} />
+                </IconButton>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="text-[10px] leading-relaxed text-slate-600">
+          Se guardan las últimas 8 versiones de este diseño, en este dispositivo.
         </p>
       </section>
 

@@ -59,6 +59,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Cambiar la imagen manteniendo lugar y tamaño.
 - [x] Librería de imágenes guardadas en el dispositivo.
 - [x] Buscar y reemplazar texto en todo el diseño.
+- [x] Versiones guardadas con restauración.
 
 ## Pendiente — producto
 
