@@ -71,6 +71,7 @@ export const imageFiltersSchema = z.object({
   saturation: z.number().min(-1).max(1).optional(),
   blur: z.number().min(0).max(1).optional(),
   grayscale: z.boolean().optional(),
+  sepia: z.boolean().optional(),
 })
 
 /** Recorte como fracción de la imagen original (0 a 1 por lado). */

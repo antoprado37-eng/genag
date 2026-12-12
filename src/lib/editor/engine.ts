@@ -979,6 +979,7 @@ export class CanvasEngine {
     if (values?.saturation) list.push(new filters.Saturation({ saturation: values.saturation }))
     if (values?.blur) list.push(new filters.Blur({ blur: values.blur }))
     if (values?.grayscale) list.push(new filters.Grayscale())
+    if (values?.sepia) list.push(new filters.Sepia())
 
     object.filters = list
     object.applyFilters()

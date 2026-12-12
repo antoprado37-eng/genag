@@ -571,6 +571,15 @@ function ShadowPresets({
   )
 }
 
+const FILTER_PRESETS: Array<{ label: string; value: NonNullable<Extract<SceneNode, { type: 'image' }>['filters']> }> = [
+  { label: 'Original', value: {} },
+  { label: 'Vivo', value: { saturation: 0.35, contrast: 0.1 } },
+  { label: 'Suave', value: { brightness: 0.08, contrast: -0.05, saturation: -0.1 } },
+  { label: 'Apagado', value: { brightness: -0.08, saturation: -0.25 } },
+  { label: 'Retro', value: { sepia: true, contrast: 0.05 } },
+  { label: 'Blanco y negro', value: { grayscale: true } },
+]
+
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -705,6 +714,17 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       </ChipButton>
 
       <SectionTitle>Ajustes de imagen</SectionTitle>
+      <div className="flex flex-wrap gap-1.5">
+        {FILTER_PRESETS.map((preset) => (
+          <ChipButton
+            key={preset.label}
+            active={JSON.stringify(values) === JSON.stringify(preset.value)}
+            onClick={() => patch({ filters: preset.value })}
+          >
+            {preset.label}
+          </ChipButton>
+        ))}
+      </div>
       <SliderField
         label="Brillo"
         value={values.brightness ?? 0}

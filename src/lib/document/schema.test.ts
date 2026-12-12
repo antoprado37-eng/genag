@@ -80,7 +80,7 @@ describe('documento', () => {
         opacity: 1, locked: false, visible: true, src: 'data:image/png;base64,aaa',
         naturalWidth: 8, naturalHeight: 8, radius: 100, flipX: true,
         crop: { left: 0.1, top: 0.2, right: 0.1, bottom: 0.2 },
-        filters: { brightness: -0.2, grayscale: true },
+        filters: { brightness: -0.2, grayscale: true, sepia: true },
         shadow: { color: '#000000', blur: 12, offsetX: 2, offsetY: 4 },
       },
     ]

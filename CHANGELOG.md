@@ -74,6 +74,7 @@
 - **PDF de todas las páginas**: un solo archivo con una hoja por página.
 - **Todas las páginas en PNG**: una imagen por página, lista para carruseles.
 - Reordenar páginas con los botones ← → de la barra inferior.
+- Filtros rápidos de foto: Vivo, Suave, Apagado, Retro (sepia) y Blanco y negro.
 
 ### Corregido
 

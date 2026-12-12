@@ -66,6 +66,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar todas las páginas a un solo PDF.
 - [x] Exportar todas las páginas como imágenes PNG.
 - [x] Reordenar páginas desde la barra inferior.
+- [x] Filtros rápidos de imagen (Vivo, Suave, Apagado, Retro, B/N).
 
 ## Pendiente — producto
 
