@@ -89,6 +89,21 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         store.duplicateSelection()
         return
       }
+      if (mod && key === 'c') {
+        // No pisamos el copiado de texto cuando hay algo seleccionado en un input.
+        store.copySelection()
+        return
+      }
+      if (mod && key === 'v') {
+        event.preventDefault()
+        store.pasteClipboard()
+        return
+      }
+      if (mod && key === 'a') {
+        event.preventDefault()
+        store.selectAll()
+        return
+      }
 
       if (engineRef.current?.isEditingText()) return
 

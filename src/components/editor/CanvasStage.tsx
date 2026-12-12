@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Minus, Plus } from 'lucide-react'
-import { CanvasEngine, MAX_ZOOM, MIN_ZOOM } from '../../lib/editor/engine'
+import { Minus, Plus, Smartphone } from 'lucide-react'
+import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 
 type Props = {
@@ -25,6 +25,8 @@ export default function CanvasStage({ engineRef }: Props) {
   const selection = useEditorStore((state) => state.selection)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
+  const [guides, setGuides] = useState<Guide[]>([])
+  const [safeZones, setSafeZones] = useState(false)
 
   useEffect(() => {
     const element = canvasRef.current
@@ -34,6 +36,7 @@ export default function CanvasStage({ engineRef }: Props) {
       onChange: (command) => useEditorStore.getState().run(command),
       onSelection: (ids) => useEditorStore.getState().select(ids),
       onView: (value) => setZoom(value),
+      onGuides: (next) => setGuides(next),
     })
     engineRef.current = engine
     if (import.meta.env.DEV) {
@@ -212,14 +215,39 @@ export default function CanvasStage({ engineRef }: Props) {
 
   const canZoomOut = zoom > MIN_ZOOM + 0.001
   const canZoomIn = zoom < MAX_ZOOM - 0.001
+  const isPortrait = Boolean(page && page.height > page.width * 1.2)
 
   return (
     <div
       ref={containerRef}
       className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] bg-[size:18px_18px] p-2 md:p-6"
     >
-      <div className="rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
+      <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
+          {safeZones && isPortrait && (
+            <>
+              <div className="absolute inset-x-0 top-0 h-[13%] border-b border-dashed border-cyan-300/70 bg-cyan-400/5" />
+              <div className="absolute inset-x-0 bottom-0 h-[17%] border-t border-dashed border-cyan-300/70 bg-cyan-400/5" />
+              <div className="absolute bottom-[17%] right-0 top-[13%] w-[8%] border-l border-dashed border-cyan-300/70 bg-cyan-400/5" />
+            </>
+          )}
+          {guides.map((guide, index) =>
+            guide.orientation === 'vertical' ? (
+              <div
+                key={`v${index}`}
+                className="absolute top-0 h-full w-px bg-fuchsia-400 shadow-[0_0_4px_rgba(232,121,249,0.9)]"
+                style={{ left: guide.position }}
+              />
+            ) : (
+              <div
+                key={`h${index}`}
+                className="absolute left-0 h-px w-full bg-fuchsia-400 shadow-[0_0_4px_rgba(232,121,249,0.9)]"
+                style={{ top: guide.position }}
+              />
+            ),
+          )}
+        </div>
       </div>
 
       <div className="absolute left-2 top-2 z-10 flex items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:left-4 md:top-4">
@@ -252,6 +280,25 @@ export default function CanvasStage({ engineRef }: Props) {
         >
           <Plus size={15} />
         </button>
+        {isPortrait && (
+          <>
+            <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+            <button
+              type="button"
+              title="Zonas seguras de historia/reel"
+              aria-label="Mostrar zonas seguras"
+              aria-pressed={safeZones}
+              onClick={() => setSafeZones((value) => !value)}
+              className={`rounded-full p-1.5 transition ${
+                safeZones
+                  ? 'bg-accent/20 text-white'
+                  : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+              }`}
+            >
+              <Smartphone size={15} />
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

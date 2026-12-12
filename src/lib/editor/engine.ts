@@ -18,13 +18,21 @@ import type {
   Page,
   PageGradient,
   SceneNode,
+  TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
+
+export type Guide = {
+  orientation: 'vertical' | 'horizontal'
+  /** Posición en píxeles de pantalla, relativa al lienzo. */
+  position: number
+}
 
 type EngineHandlers = {
   onChange: (command: Command) => void
   onSelection: (ids: string[]) => void
   onView?: (zoom: number) => void
+  onGuides?: (guides: Guide[]) => void
 }
 
 /** El lienzo siempre entra completo al 100 %; el zoom solo acerca. */
@@ -59,6 +67,22 @@ function gradientCoords(
   }
 }
 
+function closestSnap(
+  edges: number[],
+  targets: number[],
+  threshold: number,
+): { delta: number; target: number } | null {
+  let best: { delta: number; target: number } | null = null
+  for (const edge of edges) {
+    for (const target of targets) {
+      const delta = target - edge
+      if (Math.abs(delta) > threshold) continue
+      if (!best || Math.abs(delta) < Math.abs(best.delta)) best = { delta, target }
+    }
+  }
+  return best
+}
+
 function makeGradient(
   gradient: PageGradient,
   width: number,
@@ -72,6 +96,39 @@ function makeGradient(
       { offset: 0, color: gradient.from },
       { offset: 1, color: gradient.to },
     ],
+  })
+}
+
+function makeShadow(shadow: TextShadow | null | undefined, scale: number): Shadow | null {
+  if (!shadow) return null
+  return new Shadow({
+    color: shadow.color,
+    blur: shadow.blur * scale,
+    offsetX: shadow.offsetX * scale,
+    offsetY: shadow.offsetY * scale,
+  })
+}
+
+/**
+ * Recorte redondeado para imágenes. Fabric dibuja el clipPath en coordenadas
+ * locales de la imagen (antes de su escala), así que el radio se convierte.
+ */
+function makeRoundedClip(
+  radius: number,
+  displayWidth: number,
+  naturalWidth: number,
+  naturalHeight: number,
+): Rect {
+  const localRadius = (radius * naturalWidth) / Math.max(1, displayWidth)
+  return new Rect({
+    width: naturalWidth,
+    height: naturalHeight,
+    rx: localRadius,
+    ry: localRadius,
+    originX: 'center',
+    originY: 'center',
+    left: 0,
+    top: 0,
   })
 }
 
@@ -118,8 +175,13 @@ export class CanvasEngine {
     this.canvas.selectionLineWidth = 1
     this.canvas.upperCanvasEl.addEventListener('wheel', this.handleWheel, { passive: false })
 
-    this.canvas.on('object:modified', ({ target }) => this.handleModified(target))
+    this.canvas.on('object:modified', ({ target }) => {
+      this.emitGuides([])
+      this.handleModified(target)
+    })
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
+    this.canvas.on('object:moving', ({ target }) => this.snapMoving(target))
+    this.canvas.on('mouse:up', () => this.emitGuides([]))
     this.canvas.on('selection:created', () => this.emitSelection())
     this.canvas.on('selection:updated', () => this.emitSelection())
     this.canvas.on('selection:cleared', () => {
@@ -193,6 +255,7 @@ export class CanvasEngine {
 
   render(doc: DesignDocument, displayWidth: number, displayHeight: number): void {
     if (this.disposed) return
+    this.emitGuides([])
     const page = doc.pages[0]
     if (!page || displayWidth <= 0 || displayHeight <= 0) return
 
@@ -313,6 +376,7 @@ export class CanvasEngine {
 
   dispose(): void {
     this.disposed = true
+    this.emitGuides([])
     this.canvas.upperCanvasEl.removeEventListener('wheel', this.handleWheel)
     this.objects.clear()
     this.canvas.dispose()
@@ -358,6 +422,51 @@ export class CanvasEngine {
     this.setZoomAt(point, this.zoom * factor)
   }
 
+
+  private emitGuides(guides: Guide[]): void {
+    this.handlers.onGuides?.(guides)
+  }
+
+  /**
+   * Imán del arrastre: acerca los bordes y centros del objeto a la página y a
+   * los demás elementos. Devuelve guías para dibujar en pantalla.
+   */
+  private snapMoving(target?: FabricObject): void {
+    if (!target || target instanceof ActiveSelection || !this.page) {
+      this.emitGuides([])
+      return
+    }
+
+    const rect = target.getBoundingRect()
+    const xTargets = [0, (this.page.width * this.scale) / 2, this.page.width * this.scale]
+    const yTargets = [0, (this.page.height * this.scale) / 2, this.page.height * this.scale]
+
+    for (const other of this.canvas.getObjects()) {
+      if (other === target || other.visible === false) continue
+      const bounds = other.getBoundingRect()
+      xTargets.push(bounds.left, bounds.left + bounds.width / 2, bounds.left + bounds.width)
+      yTargets.push(bounds.top, bounds.top + bounds.height / 2, bounds.top + bounds.height)
+    }
+
+    const xEdges = [rect.left, rect.left + rect.width / 2, rect.left + rect.width]
+    const yEdges = [rect.top, rect.top + rect.height / 2, rect.top + rect.height]
+    const threshold = 8 / this.zoom
+
+    const x = closestSnap(xEdges, xTargets, threshold)
+    const y = closestSnap(yEdges, yTargets, threshold)
+    const guides: Guide[] = []
+
+    if (x) {
+      target.set({ left: (target.left ?? 0) + x.delta })
+      guides.push({ orientation: 'vertical', position: this.viewX + x.target * this.zoom })
+    }
+    if (y) {
+      target.set({ top: (target.top ?? 0) + y.delta })
+      guides.push({ orientation: 'horizontal', position: this.viewY + y.target * this.zoom })
+    }
+    if (guides.length > 0) target.setCoords()
+    this.emitGuides(guides)
+  }
 
   private upsert(node: SceneNode): void {
     if (node.type === 'image') {
@@ -484,18 +593,13 @@ export class CanvasEngine {
         fontStyle: node.fontStyle,
         textAlign: node.textAlign,
         lineHeight: node.lineHeight,
+        // Fabric mide el espaciado en milésimas del tamaño de fuente.
+        charSpacing: ((node.letterSpacing ?? 0) / node.fontSize) * 1000,
         fill: node.fill,
         stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
         strokeWidth: (node.strokeWidth ?? 0) * s,
         paintFirst: 'stroke',
-        shadow: node.shadow
-          ? new Shadow({
-              color: node.shadow.color,
-              blur: node.shadow.blur * s,
-              offsetX: node.shadow.offsetX * s,
-              offsetY: node.shadow.offsetY * s,
-            })
-          : null,
+        shadow: makeShadow(node.shadow, s),
       })
       object.setCoords()
       return
@@ -512,6 +616,7 @@ export class CanvasEngine {
         fill: node.fill,
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
+        shadow: makeShadow(node.shadow, s),
       })
       object.setCoords()
       return
@@ -526,6 +631,7 @@ export class CanvasEngine {
         fill: node.fill,
         stroke: node.stroke,
         strokeWidth: node.strokeWidth * s,
+        shadow: makeShadow(node.shadow, s),
       })
       object.setCoords()
     }
@@ -540,7 +646,15 @@ export class CanvasEngine {
     object.set({
       scaleX: (node.width * s) / naturalWidth,
       scaleY: (node.height * s) / naturalHeight,
+      flipX: node.flipX === true,
+      flipY: node.flipY === true,
+      shadow: makeShadow(node.shadow, s),
+      clipPath:
+        node.radius && node.radius > 0
+          ? makeRoundedClip(node.radius, node.width, naturalWidth, naturalHeight)
+          : undefined,
     })
+    object.dirty = true
     this.applyImageFilters(object, node)
     object.setCoords()
   }

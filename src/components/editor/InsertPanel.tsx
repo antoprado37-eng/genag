@@ -5,7 +5,10 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  Frame,
   ImagePlus,
+  Minus,
+  RectangleHorizontal,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -85,41 +88,124 @@ function TextOptions() {
   )
 }
 
+const STICKERS = ['✦', '★', '●', '▲', '❤️', '🔥', '✅', '⚡', '💬', '📍']
+
 function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
 
-  function add(kind: 'rect' | 'ellipse') {
+  function add(kind: 'rect' | 'ellipse' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[0]
     if (!page) return
-    addNode(kind === 'rect' ? createRectNode(page) : createEllipseNode(page))
+
+    if (kind === 'rect' || kind === 'ellipse') {
+      addNode(kind === 'rect' ? createRectNode(page) : createEllipseNode(page))
+      return
+    }
+
+    const node = createRectNode(page)
+    if (kind === 'line') {
+      node.width = Math.round(page.width * 0.64)
+      node.height = Math.max(2, Math.round(page.width * 0.008))
+      node.radius = Math.round(node.height / 2)
+      node.fill = '#111827'
+      node.strokeWidth = 0
+    } else if (kind === 'frame') {
+      node.width = Math.round(page.width * 0.78)
+      node.height = Math.round(page.height * 0.78)
+      node.radius = Math.round(page.width * 0.02)
+      node.fill = page.background
+      node.stroke = '#7c5cff'
+      node.strokeWidth = Math.max(2, Math.round(page.width * 0.006))
+    } else {
+      node.width = Math.round(page.width * 0.46)
+      node.height = Math.round(page.height * 0.075)
+      node.radius = Math.round(node.height / 2)
+      node.fill = '#111827'
+      node.strokeWidth = 0
+    }
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+
+    if (kind === 'pill') {
+      const label = createTextNode(page, 'Tu botón')
+      label.width = Math.round(page.width * 0.46)
+      label.height = Math.round(page.height * 0.075)
+      label.fontSize = Math.round(page.height * 0.03)
+      label.fill = '#ffffff'
+      label.x = Math.round((page.width - label.width) / 2)
+      label.y = Math.round((page.height - label.height) / 2)
+      addNode(label)
+    }
+  }
+
+  function addSticker(symbol: string) {
+    const page = doc.pages[0]
+    if (!page) return
+    const node = createTextNode(page, symbol)
+    node.fontSize = Math.round(Math.min(page.width, page.height) * 0.2)
+    node.width = Math.round(node.fontSize * 1.4)
+    node.height = Math.round(node.fontSize * 1.4)
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    node.textAlign = 'center'
+    node.fill = '#111827'
+    addNode(node)
   }
 
   return (
     <section className="min-w-[200px]">
       <SectionTitle>Formas</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => add('rect')}
-          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-4 text-slate-300 transition hover:border-accent/60 hover:text-white"
-        >
-          <Square size={24} />
-          <span className="text-[11px]">Rectángulo</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => add('ellipse')}
-          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-4 text-slate-300 transition hover:border-accent/60 hover:text-white"
-        >
-          <Circle size={24} />
-          <span className="text-[11px]">Elipse</span>
-        </button>
+        <ShapeButton label="Rectángulo" icon={Square} onClick={() => add('rect')} />
+        <ShapeButton label="Elipse" icon={Circle} onClick={() => add('ellipse')} />
+        <ShapeButton label="Línea" icon={Minus} onClick={() => add('line')} />
+        <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
+        <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />
       </div>
+
+      <SectionTitle>Stickers</SectionTitle>
+      <div className="grid grid-cols-5 gap-1.5">
+        {STICKERS.map((symbol) => (
+          <button
+            key={symbol}
+            type="button"
+            title={`Agregar ${symbol}`}
+            aria-label={`Agregar ${symbol}`}
+            onClick={() => addSticker(symbol)}
+            className="flex h-9 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-lg transition hover:border-accent/60 hover:bg-surface-2"
+          >
+            {symbol}
+          </button>
+        ))}
+      </div>
+
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-        Después del insertar, cambiá color y tamaño en el panel de propiedades.
+        Después de insertar, cambiá color y tamaño en el panel de propiedades.
       </p>
     </section>
+  )
+}
+
+function ShapeButton({
+  label,
+  icon: Icon,
+  onClick,
+}: {
+  label: string
+  icon: typeof Square
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-slate-300 transition hover:border-accent/60 hover:text-white"
+    >
+      <Icon size={22} />
+      <span className="text-[11px]">{label}</span>
+    </button>
   )
 }
 

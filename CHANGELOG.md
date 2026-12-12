@@ -23,6 +23,14 @@
   botón para restablecer. Todo se guarda en el documento.
 - Dos plantillas nuevas: **Genag · Neón** (degradado y texto con brillo) y
   **Reel · Cierre** (placa final para reels). Ahora hay 10 plantillas.
+- Guías magnéticas al arrastrar: los bordes y centros se pegan a la página y a los
+  otros elementos, con líneas fucsia de referencia.
+- Zonas seguras para historias y reels: un botón en el zoom muestra dónde tapan
+  la interfaz de Instagram/TikTok.
+- Texto con espaciado entre letras; sombra para formas e imágenes; esquinas
+  redondeadas o recorte circular en fotos.
+- Copiar y pegar elementos con Ctrl+C / Ctrl+V, seleccionar todo con Ctrl+A.
+- Más formas para insertar: línea, marco, botón y stickers rápidos.
 
 ### Corregido
 

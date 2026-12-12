@@ -41,6 +41,8 @@ const textStyle = {
   fontWeight: z.union([z.literal(400), z.literal(700)]),
   textAlign: z.enum(['left', 'center', 'right']),
   lineHeight: z.number().min(0.5).max(4),
+  /** Espaciado entre letras en píxeles de la página. */
+  letterSpacing: z.number().min(-200).max(400).optional(),
   fill: colorSchema,
   /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
   stroke: colorSchema.optional(),
@@ -61,6 +63,7 @@ const shapeStyle = {
   stroke: colorSchema,
   strokeWidth: z.number().min(0).max(100),
   radius: z.number().min(0).max(2000),
+  shadow: textShadowSchema.nullable().optional(),
 }
 
 export const textNodeSchema = z.object({
@@ -91,6 +94,11 @@ export const imageNodeSchema = z.object({
   naturalHeight: z.number().positive().max(20_000),
   /** Ajustes de imagen opcionales, aplicados con filtros de Fabric. */
   filters: imageFiltersSchema.optional(),
+  flipX: z.boolean().optional(),
+  flipY: z.boolean().optional(),
+  /** Esquinas redondeadas / recorte circular de la imagen. */
+  radius: z.number().min(0).max(2000).optional(),
+  shadow: textShadowSchema.nullable().optional(),
 })
 
 export const nodeSchema = z.discriminatedUnion('type', [
@@ -154,6 +162,7 @@ export type NodePatch = {
   fontWeight?: 400 | 700
   textAlign?: 'left' | 'center' | 'right'
   lineHeight?: number
+  letterSpacing?: number
   fill?: string
   stroke?: string
   strokeWidth?: number
@@ -161,6 +170,8 @@ export type NodePatch = {
   src?: string
   shadow?: z.infer<typeof textShadowSchema> | null
   filters?: z.infer<typeof imageFiltersSchema>
+  flipX?: boolean
+  flipY?: boolean
 }
 
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
@@ -168,17 +179,20 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'fill', 'stroke', 'strokeWidth', 'shadow',
+    'lineHeight', 'letterSpacing', 'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
-    'fill', 'stroke', 'strokeWidth', 'radius',
+    'fill', 'stroke', 'strokeWidth', 'radius', 'shadow',
   ],
   ellipse: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
-    'fill', 'stroke', 'strokeWidth',
+    'fill', 'stroke', 'strokeWidth', 'shadow',
   ],
-  image: ['x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'filters'],
+  image: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible',
+    'filters', 'flipX', 'flipY', 'radius', 'shadow',
+  ],
 }
 
 export function allowedPatchKeys(kind: NodeKind): ReadonlyArray<keyof NodePatch> {

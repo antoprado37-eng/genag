@@ -42,6 +42,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Selección múltiple: Shift + clic, mover y alinear varios elementos.
 - [x] Galería de plantillas: 10 diseños editables, categorías y miniaturas reales.
 - [x] Fondos con degradado, texto con contorno/sombra y ajustes de imagen.
+- [x] Guías magnéticas, zonas seguras, copiar/pegar, formas y stickers.
 
 ## Pendiente — producto
 

@@ -24,6 +24,9 @@ type EditorState = {
   setName: (name: string) => void
   deleteSelection: () => void
   duplicateSelection: () => void
+  copySelection: () => void
+  pasteClipboard: () => void
+  selectAll: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
   alignSelection: (edge: AlignEdge) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
@@ -31,6 +34,10 @@ type EditorState = {
 }
 
 const history = new History()
+
+/** Portapapeles interno: guarda copias del documento, no referencias vivas. */
+let clipboard: SceneNode[] = []
+let pasteCount = 0
 
 function currentPage(doc: DesignDocument) {
   return doc.pages[0]
@@ -140,6 +147,41 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       created.push(copy.id)
     }
     if (created.length > 0) set({ selection: created })
+  },
+
+  copySelection: () => {
+    const { doc, selection } = get()
+    const page = currentPage(doc)
+    if (!page || selection.length === 0) return
+    clipboard = page.nodes
+      .filter((node) => selection.includes(node.id))
+      .map((node) => structuredClone(node))
+    pasteCount = 0
+  },
+
+  pasteClipboard: () => {
+    if (clipboard.length === 0) return
+    const { doc } = get()
+    const page = currentPage(doc)
+    if (!page) return
+
+    pasteCount += 1
+    const offset = 24 * pasteCount
+    const created: string[] = []
+    for (const source of clipboard) {
+      const copy = cloneNode(source, offset)
+      copy.x = Math.min(page.width - copy.width, Math.max(0, copy.x))
+      copy.y = Math.min(page.height - copy.height, Math.max(0, copy.y))
+      get().run({ type: 'addNode', pageId: page.id, node: copy })
+      created.push(copy.id)
+    }
+    if (created.length > 0) set({ selection: created })
+  },
+
+  selectAll: () => {
+    const page = currentPage(get().doc)
+    if (!page) return
+    set({ selection: page.nodes.filter((node) => node.visible).map((node) => node.id) })
   },
 
   moveSelection: (direction) => {

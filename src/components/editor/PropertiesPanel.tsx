@@ -12,6 +12,8 @@ import {
   ArrowUpToLine,
   Bold,
   Copy,
+  FlipHorizontal2,
+  FlipVertical2,
   Italic,
   Lock,
   Trash2,
@@ -110,6 +112,12 @@ export default function PropertiesPanel() {
             step={1}
             onChange={(radius) => patch({ radius })}
           />
+        </section>
+      )}
+      {(node.type === 'rect' || node.type === 'ellipse') && (
+        <section>
+          <SectionTitle>Sombra</SectionTitle>
+          <ShadowPresets shadow={node.shadow ?? null} glowColor={node.fill} />
         </section>
       )}
       {node.type === 'image' && <ImageProperties node={node} />}
@@ -283,6 +291,15 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         format={(value) => value.toFixed(2)}
         onChange={(lineHeight) => patch({ lineHeight })}
       />
+      <SliderField
+        label="Entre letras"
+        value={node.letterSpacing ?? 0}
+        min={-10}
+        max={80}
+        step={1}
+        format={(value) => `${value} px`}
+        onChange={(letterSpacing) => patch({ letterSpacing })}
+      />
       <TextEffects node={node} />
       <p className="text-[10px] leading-relaxed text-slate-600">
         Doble clic en el lienzo para editar el texto.
@@ -338,77 +355,129 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
 
       <div>
         <SectionTitle>Sombra</SectionTitle>
-        <div className="flex flex-wrap gap-1.5">
-          {SHADOW_PRESETS.map((preset) => {
-            const active = JSON.stringify(shadow) === JSON.stringify(preset.value)
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() =>
-                  patch({
-                    // El brillo toma el color del texto si todavía no hay sombra.
-                    shadow: preset.label === 'Brillo' && !shadow
-                      ? { ...preset.value!, color: node.fill }
-                      : preset.value,
-                  })
-                }
-                className={`h-8 rounded-lg border px-2.5 text-xs transition ${
-                  active
-                    ? 'border-accent/60 bg-accent/15 text-white'
-                    : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {preset.label}
-              </button>
-            )
-          })}
-        </div>
-
-        {shadow && (
-          <div className="mt-2 space-y-3">
-            <ColorField
-              label="Color de la sombra"
-              value={shadow.color}
-              onChange={(color) => patch({ shadow: { ...shadow, color } })}
-            />
-            <SliderField
-              label="Difuminado"
-              value={shadow.blur}
-              min={0}
-              max={80}
-              step={1}
-              onChange={(blur) => patch({ shadow: { ...shadow, blur } })}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <NumberField
-                label="X"
-                value={shadow.offsetX}
-                min={-80}
-                max={80}
-                onChange={(offsetX) => patch({ shadow: { ...shadow, offsetX } })}
-              />
-              <NumberField
-                label="Y"
-                value={shadow.offsetY}
-                min={-80}
-                max={80}
-                onChange={(offsetY) => patch({ shadow: { ...shadow, offsetY } })}
-              />
-            </div>
-          </div>
-        )}
+        <ShadowPresets shadow={shadow} glowColor={node.fill} />
       </div>
     </div>
+  )
+}
+
+function ShadowPresets({
+  shadow,
+  glowColor = '#7c5cff',
+}: {
+  shadow: TextShadow | null
+  glowColor?: string
+}) {
+  const patch = useEditorStore((state) => state.patchSelection)
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-1.5">
+        {SHADOW_PRESETS.map((preset) => {
+          const active = JSON.stringify(shadow) === JSON.stringify(preset.value)
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() =>
+                patch({
+                  // El brillo toma el color del elemento si todavía no hay sombra.
+                  shadow:
+                    preset.label === 'Brillo' && !shadow
+                      ? { ...preset.value!, color: glowColor }
+                      : preset.value,
+                })
+              }
+              className={`h-8 rounded-lg border px-2.5 text-xs transition ${
+                active
+                  ? 'border-accent/60 bg-accent/15 text-white'
+                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {shadow && (
+        <div className="mt-2 space-y-3">
+          <ColorField
+            label="Color de la sombra"
+            value={shadow.color}
+            onChange={(color) => patch({ shadow: { ...shadow, color } })}
+          />
+          <SliderField
+            label="Difuminado"
+            value={shadow.blur}
+            min={0}
+            max={80}
+            step={1}
+            onChange={(blur) => patch({ shadow: { ...shadow, blur } })}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              label="X"
+              value={shadow.offsetX}
+              min={-80}
+              max={80}
+              onChange={(offsetX) => patch({ shadow: { ...shadow, offsetX } })}
+            />
+            <NumberField
+              label="Y"
+              value={shadow.offsetY}
+              min={-80}
+              max={80}
+              onChange={(offsetY) => patch({ shadow: { ...shadow, offsetY } })}
+            />
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
   const values = node.filters ?? {}
+  const radius = node.radius ?? 0
+  const maxRadius = Math.round(Math.min(node.width, node.height) / 2)
 
   return (
     <section className="space-y-3 border-t border-line pt-3">
+      <SectionTitle>Forma de la imagen</SectionTitle>
+      <SliderField
+        label="Esquinas"
+        value={Math.min(radius, maxRadius)}
+        min={0}
+        max={maxRadius}
+        step={1}
+        onChange={(next) => patch({ radius: next })}
+      />
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => patch({ radius: 0 })}
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+        >
+          Recta
+        </button>
+        <button
+          type="button"
+          onClick={() => patch({ radius: Math.round(Math.min(node.width, node.height) * 0.08) })}
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+        >
+          Suave
+        </button>
+        <button
+          type="button"
+          onClick={() => patch({ radius: maxRadius })}
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
+        >
+          Círculo
+        </button>
+      </div>
+
       <SectionTitle>Ajustes de imagen</SectionTitle>
       <SliderField
         label="Brillo"
@@ -465,7 +534,24 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         >
           Restablecer
         </button>
+        <IconButton
+          label="Voltear horizontal"
+          active={node.flipX === true}
+          onClick={() => patch({ flipX: !node.flipX })}
+        >
+          <FlipHorizontal2 size={15} />
+        </IconButton>
+        <IconButton
+          label="Voltear vertical"
+          active={node.flipY === true}
+          onClick={() => patch({ flipY: !node.flipY })}
+        >
+          <FlipVertical2 size={15} />
+        </IconButton>
       </div>
+
+      <SectionTitle>Sombra</SectionTitle>
+      <ShadowPresets shadow={node.shadow ?? null} />
     </section>
   )
 }
