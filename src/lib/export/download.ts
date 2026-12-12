@@ -29,6 +29,23 @@ export function safeFileName(name: string): string {
   return base || 'diseno'
 }
 
+function triggerDownload(dataUrl: string, fileName: string): void {
+  const link = document.createElement('a')
+  link.href = dataUrl
+  link.download = fileName
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+function outputScaleFor(engine: CanvasEngine, requested: number): number {
+  const page = engine.pageSize
+  // Tope de píxeles para no agotar la memoria de celulares y equipos chicos.
+  const cap = page.width > 0 ? Math.sqrt(MAX_OUTPUT_PIXELS / (page.width * page.height)) : 1
+  return Math.max(0.25, Math.min(requested, cap))
+}
+
 /**
  * Exporta el lienzo. `outputScale` es cuántos píxeles de salida por píxel de
  * página: 2 exporta al doble de resolución.
@@ -37,23 +54,44 @@ export function downloadDesign(
   engine: CanvasEngine,
   options: { format: ExportFormat; outputScale: number; fileName: string; transparent?: boolean },
 ): void {
-  const page = engine.pageSize
-  // Tope de píxeles para no agotar la memoria de celulares y equipos chicos.
-  const cap = page.width > 0 ? Math.sqrt(MAX_OUTPUT_PIXELS / (page.width * page.height)) : 1
-  const scale = Math.max(0.25, Math.min(options.outputScale, cap))
-
-  const dataUrl = engine.exportDataUrl(options.format, scale, 0.92, {
+  const dataUrl = engine.exportDataUrl(options.format, outputScaleFor(engine, options.outputScale), 0.92, {
     transparent: options.transparent,
   })
 
   // En Safari/iOS el atributo download puede ignorarse: se abre en pestaña.
-  const link = document.createElement('a')
-  link.href = dataUrl
-  link.download = `${safeFileName(options.fileName)}.${EXTENSIONS[options.format]}`
-  link.rel = 'noopener'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+  triggerDownload(dataUrl, `${safeFileName(options.fileName)}.${EXTENSIONS[options.format]}`)
+}
+
+/**
+ * Exporta cada página como una imagen PNG separada, en orden. Sirve para
+ * carruseles: el lienzo va mostrando cada página y vuelve a la activa.
+ */
+export async function downloadPageImages(
+  engine: CanvasEngine,
+  doc: DesignDocument,
+  options: { fileName: string; activePageIndex: number; outputScale?: number },
+): Promise<void> {
+  const view = engine.getViewport()
+  const display = { width: view.width, height: view.height }
+  if (!display.width || !display.height || doc.pages.length === 0) {
+    throw new Error('No hay páginas para exportar.')
+  }
+
+  try {
+    let index = 0
+    for (const page of doc.pages) {
+      index += 1
+      const viewDoc = { ...doc, pages: [page] }
+      engine.render(viewDoc, display.width, display.height)
+      await engine.waitForImages()
+      engine.render(viewDoc, display.width, display.height)
+      const dataUrl = engine.exportDataUrl('png', outputScaleFor(engine, options.outputScale ?? 2))
+      triggerDownload(dataUrl, `${safeFileName(options.fileName)}-pag${index}.png`)
+    }
+  } finally {
+    const active = doc.pages[options.activePageIndex] ?? doc.pages[0]
+    if (active) engine.render({ ...doc, pages: [active] }, display.width, display.height)
+  }
 }
 
 /**

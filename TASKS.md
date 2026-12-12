@@ -64,6 +64,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Páginas múltiples: agregar, duplicar, borrar y cambiar de página.
 - [x] Miniaturas de páginas en la barra inferior del lienzo.
 - [x] Exportar todas las páginas a un solo PDF.
+- [x] Exportar todas las páginas como imágenes PNG.
 
 ## Pendiente — producto
 

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
-import { downloadDesign, downloadJson, safeFileName, type ExportFormat } from '../../lib/export/download'
+import { downloadDesign, downloadJson, downloadPageImages, safeFileName, type ExportFormat } from '../../lib/export/download'
 import { downloadPdf, downloadPdfPages } from '../../lib/export/pdf'
 import {
   defaultVideoQuality,
@@ -54,6 +54,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const setName = useEditorStore((state) => state.setName)
   const [transparent, setTransparent] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [pagesBusy, setPagesBusy] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
@@ -131,6 +132,22 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       window.alert('No se pudo crear el PDF de todas las páginas.')
     } finally {
       setPdfBusy(false)
+    }
+  }
+
+  async function handlePageImages() {
+    const engine = engineRef.current
+    if (!engine || pagesBusy) return
+    setPagesBusy(true)
+    try {
+      await downloadPageImages(engine, doc, {
+        fileName: doc.name,
+        activePageIndex,
+      })
+    } catch {
+      window.alert('No se pudieron exportar las páginas como imágenes.')
+    } finally {
+      setPagesBusy(false)
     }
   }
 
@@ -316,6 +333,29 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               <span className="text-[10px] text-slate-500">
                 Un solo archivo, una hoja por página ({doc.pages.length}{' '}
                 {doc.pages.length === 1 ? 'página' : 'páginas'})
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={pagesBusy || doc.pages.length === 0}
+              onClick={(event) => {
+                void handlePageImages()
+                const details = event.currentTarget.closest('details')
+                if (details instanceof HTMLDetailsElement) details.open = false
+              }}
+              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="flex items-center gap-1.5 text-sm text-slate-200">
+                {pagesBusy ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" /> Exportando…
+                  </>
+                ) : (
+                  'Todas las páginas en PNG'
+                )}
+              </span>
+              <span className="text-[10px] text-slate-500">
+                Una imagen por página, listo para carruseles
               </span>
             </button>
             {video && (
