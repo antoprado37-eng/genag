@@ -1,4 +1,4 @@
-import type { DesignDocument } from './document/schema'
+import type { DesignDocument, Page } from './document/schema'
 
 export type PreviewNode = {
   type: 'text' | 'rect' | 'ellipse' | 'image'
@@ -25,12 +25,18 @@ export type Preview = {
 /** Versión liviana del documento para dibujar miniaturas sin cargar imágenes. */
 export function previewOf(doc: DesignDocument): Preview {
   const page = doc.pages[0]
+  if (!page) return { background: '#ffffff', width: 1080, height: 1080, nodes: [] }
+  return previewOfPage(page)
+}
+
+/** Versión liviana de una sola página, para las miniaturas de páginas. */
+export function previewOfPage(page: Page): Preview {
   return {
-    background: page?.background ?? '#ffffff',
-    gradient: page?.gradient,
-    width: page?.width ?? 1080,
-    height: page?.height ?? 1080,
-    nodes: (page?.nodes ?? []).slice(0, 40).map((node) => ({
+    background: page.background,
+    gradient: page.gradient,
+    width: page.width,
+    height: page.height,
+    nodes: page.nodes.slice(0, 40).map((node) => ({
       type: node.type,
       x: node.x,
       y: node.y,

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ChevronLeft, ChevronRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
+import { Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
+import { previewOfPage } from '../../lib/preview'
+import { PreviewThumb } from '../PreviewThumb'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
@@ -362,38 +364,39 @@ export default function CanvasStage({ engineRef }: Props) {
         </button>
       </div>
 
-      <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:bottom-4">
-        <button
-          type="button"
-          title="Página anterior"
-          aria-label="Página anterior"
-          disabled={activeIndex === 0}
-          onClick={() => setActivePage(activeIndex - 1)}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        >
-          <ChevronLeft size={15} />
-        </button>
-        <span className="min-w-[3.25rem] px-1 text-center text-xs font-medium tabular-nums text-slate-200">
-          {activeIndex + 1} / {doc.pages.length}
-        </span>
-        <button
-          type="button"
-          title="Página siguiente"
-          aria-label="Página siguiente"
-          disabled={activeIndex >= doc.pages.length - 1}
-          onClick={() => setActivePage(activeIndex + 1)}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        >
-          <ChevronRight size={15} />
-        </button>
-        <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+      <div className="absolute bottom-2 left-1/2 z-10 flex max-w-[94vw] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur md:bottom-4">
+        {doc.pages.map((pageItem, index) => (
+          <button
+            key={pageItem.id}
+            type="button"
+            title={`Página ${index + 1} · ${pageItem.width} × ${pageItem.height}`}
+            aria-label={`Ir a la página ${index + 1}`}
+            aria-current={index === activeIndex}
+            onClick={() => setActivePage(index)}
+            className={`flex shrink-0 flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 transition ${
+              index === activeIndex
+                ? 'bg-accent/20 ring-1 ring-accent/60'
+                : 'hover:bg-surface-2'
+            }`}
+          >
+            <PreviewThumb preview={previewOfPage(pageItem)} maxWidth={34} maxHeight={44} />
+            <span
+              className={`text-[10px] leading-none tabular-nums ${
+                index === activeIndex ? 'text-white' : 'text-slate-400'
+              }`}
+            >
+              {index + 1}
+            </span>
+          </button>
+        ))}
+        <span className="mx-0.5 h-10 w-px shrink-0 bg-line" aria-hidden />
         <button
           type="button"
           title="Nueva página en blanco"
           aria-label="Nueva página en blanco"
           disabled={doc.pages.length >= 20}
           onClick={addPage}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Plus size={15} />
         </button>
@@ -403,7 +406,7 @@ export default function CanvasStage({ engineRef }: Props) {
           aria-label="Duplicar esta página"
           disabled={doc.pages.length >= 20}
           onClick={duplicatePage}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Copy size={15} />
         </button>
@@ -413,7 +416,7 @@ export default function CanvasStage({ engineRef }: Props) {
           aria-label="Borrar esta página"
           disabled={doc.pages.length <= 1}
           onClick={deletePage}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Trash2 size={15} />
         </button>

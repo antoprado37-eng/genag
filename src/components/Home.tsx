@@ -20,6 +20,7 @@ import { safeParseDocument, type DesignDocument } from '../lib/document/schema'
 import { downloadJson } from '../lib/export/download'
 import { DEFAULT_PRESET, PRESETS, fitInBox, type Preset } from '../lib/formats'
 import { previewOf, type Preview } from '../lib/preview'
+import { PreviewThumb } from './PreviewThumb'
 import {
   deleteProject,
   listProjects,
@@ -612,69 +613,6 @@ function TemplateCard({
         <div className="truncate text-[11px] text-slate-500">{template.category}</div>
       </div>
     </button>
-  )
-}
-
-function PreviewThumb({
-  preview,
-  maxWidth,
-  maxHeight,
-}: {
-  preview: Preview
-  maxWidth: number
-  maxHeight: number
-}) {
-  const scale = Math.min(maxWidth / preview.width, maxHeight / preview.height)
-  const width = Math.max(12, preview.width * scale)
-  const height = Math.max(12, preview.height * scale)
-
-  return (
-    <div
-      className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
-      style={{
-        width,
-        height,
-        background: preview.gradient
-          ? `linear-gradient(${preview.gradient.angle}deg, ${preview.gradient.from}, ${preview.gradient.to})`
-          : preview.background,
-      }}
-      aria-hidden
-    >
-      {preview.nodes.map((node, index) => {
-        const style = {
-          left: node.x * scale,
-          top: node.y * scale,
-          width: node.width * scale,
-          height: node.height * scale,
-          opacity: node.opacity,
-          transform: node.rotation ? `rotate(${node.rotation}deg)` : undefined,
-          background:
-            node.type === 'image'
-              ? 'rgba(148, 163, 184, 0.35)'
-              : node.type === 'text'
-                ? undefined
-                : node.fill,
-          borderRadius:
-            node.type === 'ellipse'
-              ? '50%'
-              : node.type === 'rect'
-                ? Math.max(0, (node.radius ?? 0) * scale)
-                : undefined,
-          color: node.fill,
-          fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
-          lineHeight: 1.05,
-        }
-        return (
-          <div
-            key={index}
-            className="absolute overflow-hidden whitespace-pre"
-            style={style}
-          >
-            {node.type === 'text' ? node.text : null}
-          </div>
-        )
-      })}
-    </div>
   )
 }
 

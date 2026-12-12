@@ -69,7 +69,8 @@
 - Versiones guardadas del diseño (últimas 8) para restaurar si algo sale mal.
 - Vista del lienzo en pantalla completa y rejilla de referencia del 10 %.
 - Pestañas de páginas: agregar páginas en blanco, duplicar y borrar desde la
-  barra inferior del lienzo. Cada página se edita y exporta por separado.
+  barra inferior del lienzo, con miniatura de cada página. Cada página se edita
+  y exporta por separado.
 
 ### Corregido
 
