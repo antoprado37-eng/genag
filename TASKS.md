@@ -52,6 +52,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Exportar/importar diseños como archivo JSON.
 - [x] Exportar a PDF de una página para imprimir.
 - [x] Subir/bajar capas con botones y atajos Ctrl+] / Ctrl+[.
+- [x] Duplicar proyectos desde la portada.
 
 ## Pendiente — producto
 

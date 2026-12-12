@@ -54,6 +54,7 @@
 - Exportar a **PDF de una página** para imprimir flyers y menús.
 - Subir/bajar una capa desde Propiedades y con Ctrl+] / Ctrl+[ (con Shift, al
   frente o al fondo).
+- Duplicar un proyecto desde la portada, sin pisar el diseño actual.
 
 ### Corregido
 

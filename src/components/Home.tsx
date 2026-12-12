@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
+  Copy,
   Download,
   FolderOpen,
   Home as HomeIcon,
@@ -22,7 +23,7 @@ import {
   deleteProject,
   listProjects,
   loadProject,
-  saveCurrent,
+  saveProject,
   type ProjectSummary,
 } from '../lib/storage/local'
 import {
@@ -125,13 +126,27 @@ export default function Home({ onPick, onOpenProject }: Props) {
     }
   }
 
+  async function duplicateProject(project: ProjectSummary) {
+    setBusyId(project.id)
+    try {
+      const doc = await loadProject(project.id)
+      if (!doc) throw new Error('missing')
+      await saveProject({ ...doc, id: createId('d'), name: `${doc.name} copia` })
+      refreshProjects()
+    } catch {
+      window.alert('No se pudo duplicar el diseño. Probá de nuevo.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function importProjectFile(file: File) {
     setImporting(true)
     try {
       const parsed = safeParseDocument(JSON.parse(await file.text()))
       if (!parsed.ok) throw new Error(parsed.error)
       // Copia nueva: importar dos veces no pisa el diseño original.
-      await saveCurrent({ ...parsed.document, id: createId('d') })
+      await saveProject({ ...parsed.document, id: createId('d') })
       refreshProjects()
       setView('proyectos')
     } catch {
@@ -391,6 +406,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       busy={busyId === project.id}
                       onOpen={() => void openProject(project)}
                       onExport={() => void exportProject(project)}
+                      onDuplicate={() => void duplicateProject(project)}
                       onDelete={() => void removeProject(project)}
                     />
                   ))}
@@ -442,12 +458,14 @@ function ProjectCard({
   busy,
   onOpen,
   onExport,
+  onDuplicate,
   onDelete,
 }: {
   project: ProjectSummary
   busy: boolean
   onOpen: () => void
   onExport: () => void
+  onDuplicate: () => void
   onDelete: () => void
 }) {
   return (
@@ -479,6 +497,18 @@ function ProjectCard({
         className="absolute left-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
       >
         <Download size={14} />
+      </button>
+      <button
+        type="button"
+        title="Duplicar diseño"
+        aria-label={`Duplicar ${project.name}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          onDuplicate()
+        }}
+        className="absolute left-11 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+      >
+        <Copy size={14} />
       </button>
       <button
         type="button"

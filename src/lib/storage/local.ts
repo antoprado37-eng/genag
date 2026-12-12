@@ -58,6 +58,20 @@ export async function saveCurrent(doc: DesignDocument): Promise<void> {
   db.close()
 }
 
+/** Guarda un proyecto en la lista, sin cambiar cuál es el diseño actual. */
+export async function saveProject(doc: DesignDocument): Promise<void> {
+  const db = await openDb()
+  const updatedAt = Date.now()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key: projectKey(doc.id), updatedAt, doc })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+}
+
 export async function loadCurrent(): Promise<DesignDocument | null> {
   const db = await openDb()
   const record = await new Promise<StoredRecord | undefined>((resolve, reject) => {
