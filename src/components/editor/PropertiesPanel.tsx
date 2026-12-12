@@ -287,6 +287,19 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         >
           <AlignRight size={15} />
         </IconButton>
+        <div className="mx-1 w-px bg-line" />
+        <IconButton
+          label="Todo en mayúsculas"
+          onClick={() => patch({ text: node.text.toUpperCase() })}
+        >
+          <span className="text-[11px] font-bold leading-none">AA</span>
+        </IconButton>
+        <IconButton
+          label="Todo en minúsculas"
+          onClick={() => patch({ text: node.text.toLowerCase() })}
+        >
+          <span className="text-[11px] font-bold leading-none">aa</span>
+        </IconButton>
       </div>
 
       <SliderField
