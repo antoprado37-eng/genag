@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
+  Download,
   FolderOpen,
   Home as HomeIcon,
   LayoutTemplate,
@@ -9,15 +10,19 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Upload,
   User,
 } from 'lucide-react'
-import type { DesignDocument } from '../lib/document/schema'
+import { createId } from '../lib/document/factory'
+import { safeParseDocument, type DesignDocument } from '../lib/document/schema'
+import { downloadJson } from '../lib/export/download'
 import { DEFAULT_PRESET, PRESETS, fitInBox, type Preset } from '../lib/formats'
 import { previewOf, type Preview } from '../lib/preview'
 import {
   deleteProject,
   listProjects,
   loadProject,
+  saveCurrent,
   type ProjectSummary,
 } from '../lib/storage/local'
 import {
@@ -53,6 +58,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Las miniaturas se arman una sola vez por visita, sin cargar el editor.
   const templatePreviews = useMemo(() => {
@@ -105,6 +112,32 @@ export default function Home({ onPick, onOpenProject }: Props) {
       await deleteProject(project.id)
     } catch {
       refreshProjects()
+    }
+  }
+
+  async function exportProject(project: ProjectSummary) {
+    try {
+      const doc = await loadProject(project.id)
+      if (!doc) throw new Error('missing')
+      downloadJson(doc, doc.name)
+    } catch {
+      window.alert('No se pudo exportar el diseño. Probá de nuevo.')
+    }
+  }
+
+  async function importProjectFile(file: File) {
+    setImporting(true)
+    try {
+      const parsed = safeParseDocument(JSON.parse(await file.text()))
+      if (!parsed.ok) throw new Error(parsed.error)
+      // Copia nueva: importar dos veces no pisa el diseño original.
+      await saveCurrent({ ...parsed.document, id: createId('d') })
+      refreshProjects()
+      setView('proyectos')
+    } catch {
+      window.alert('Ese archivo no es un diseño válido de Estudio.')
+    } finally {
+      setImporting(false)
     }
   }
 
@@ -303,13 +336,40 @@ export default function Home({ onPick, onOpenProject }: Props) {
                         : `${projects.length} ${projects.length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`
                   }
                   action={
-                    <button
-                      type="button"
-                      onClick={() => onPick(DEFAULT_PRESET)}
-                      className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent/90"
-                    >
-                      <Plus size={16} /> Nuevo diseño
-                    </button>
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        aria-label="Importar diseño"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0]
+                          event.target.value = ''
+                          if (file) void importProjectFile(file)
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={importing}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-slate-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {importing ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Upload size={16} />
+                        )}
+                        Importar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPick(DEFAULT_PRESET)}
+                        className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent/90"
+                      >
+                        <Plus size={16} /> Nuevo diseño
+                      </button>
+                    </>
                   }
                 />
 
@@ -330,6 +390,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       project={project}
                       busy={busyId === project.id}
                       onOpen={() => void openProject(project)}
+                      onExport={() => void exportProject(project)}
                       onDelete={() => void removeProject(project)}
                     />
                   ))}
@@ -380,11 +441,13 @@ function ProjectCard({
   project,
   busy,
   onOpen,
+  onExport,
   onDelete,
 }: {
   project: ProjectSummary
   busy: boolean
   onOpen: () => void
+  onExport: () => void
   onDelete: () => void
 }) {
   return (
@@ -404,6 +467,18 @@ function ProjectCard({
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
         </div>
+      </button>
+      <button
+        type="button"
+        title="Guardar copia (.json)"
+        aria-label={`Guardar copia de ${project.name}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          onExport()
+        }}
+        className="absolute left-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+      >
+        <Download size={14} />
       </button>
       <button
         type="button"

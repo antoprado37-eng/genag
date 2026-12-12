@@ -49,6 +49,8 @@
 - Distribuir tres o más elementos con espacios iguales, en horizontal o vertical.
 - Recorte de imágenes por lado (izquierda, derecha, arriba y abajo), con botón
   para quitar el recorte.
+- Respaldo de diseños como archivo `.estudio.json`: se guarda desde el editor o
+  desde cada proyecto y se vuelve a importar desde Proyectos.
 
 ### Corregido
 

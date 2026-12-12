@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
-import { downloadDesign, safeFileName, type ExportFormat } from '../../lib/export/download'
+import { downloadDesign, downloadJson, safeFileName, type ExportFormat } from '../../lib/export/download'
 import {
   defaultVideoQuality,
   downloadBlob,
@@ -239,6 +239,21 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 <span className="text-[10px] text-slate-500">{format.hint}</span>
               </button>
             ))}
+            <div className="my-1 h-px bg-line" />
+            <button
+              type="button"
+              onClick={(event) => {
+                downloadJson(doc, doc.name)
+                const details = event.currentTarget.closest('details')
+                if (details instanceof HTMLDetailsElement) details.open = false
+              }}
+              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
+            >
+              <span className="text-sm text-slate-200">Guardar copia (JSON)</span>
+              <span className="text-[10px] text-slate-500">
+                Respaldo completo para importar en otro dispositivo
+              </span>
+            </button>
             {video && (
               <>
                 <div className="my-1 h-px bg-line" />

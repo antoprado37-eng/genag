@@ -1,4 +1,6 @@
+import type { DesignDocument } from '../document/schema'
 import type { CanvasEngine } from '../editor/engine'
+import { downloadBlob } from './video'
 
 export type ExportFormat = 'png' | 'jpeg' | 'webp'
 
@@ -52,6 +54,15 @@ export function downloadDesign(
   document.body.appendChild(link)
   link.click()
   link.remove()
+}
+
+/**
+ * Guarda una copia completa del diseño como archivo. Sirve de respaldo y para
+ * mover el diseño a otro dispositivo (se vuelve a importar desde Proyectos).
+ */
+export function downloadJson(doc: DesignDocument, fileName: string): void {
+  const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })
+  downloadBlob(blob, `${safeFileName(fileName)}.estudio.json`)
 }
 
 export function dataUrlSize(dataUrl: string): number {
