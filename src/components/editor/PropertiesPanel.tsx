@@ -694,25 +694,43 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       <div className="flex flex-wrap gap-1.5">
         <button
           type="button"
-          onClick={() => patch({ radius: 0 })}
+          onClick={() => patch({ radius: 0, frameShape: 'rect' })}
           className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
         >
           Recta
         </button>
         <button
           type="button"
-          onClick={() => patch({ radius: Math.round(Math.min(node.width, node.height) * 0.08) })}
+          onClick={() => patch({ radius: Math.round(Math.min(node.width, node.height) * 0.08), frameShape: 'rect' })}
           className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
         >
           Suave
         </button>
         <button
           type="button"
-          onClick={() => patch({ radius: maxRadius })}
+          onClick={() => patch({ radius: maxRadius, frameShape: 'circle' })}
           className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-200"
         >
           Círculo
         </button>
+        <ChipButton
+          active={node.frameShape === 'star'}
+          onClick={() => patch({ frameShape: 'star' })}
+        >
+          Estrella
+        </ChipButton>
+        <ChipButton
+          active={node.frameShape === 'heart'}
+          onClick={() => patch({ frameShape: 'heart' })}
+        >
+          Corazón
+        </ChipButton>
+        <ChipButton
+          active={node.frameShape === 'triangle'}
+          onClick={() => patch({ frameShape: 'triangle' })}
+        >
+          Triángulo
+        </ChipButton>
       </div>
 
       <SectionTitle>Recorte</SectionTitle>

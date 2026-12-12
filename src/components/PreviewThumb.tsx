@@ -73,13 +73,21 @@ export function PreviewThumb({
                 : undefined,
           color: node.fill,
           clipPath:
-            node.type === 'star'
+            node.type === 'image' && node.frameShape === 'star'
               ? starClipPath()
-              : node.type === 'triangle'
+              : node.type === 'image' && node.frameShape === 'triangle'
                 ? 'polygon(50% 0%, 100% 100%, 0% 100%)'
-                : node.type === 'heart'
+                : node.type === 'image' && node.frameShape === 'heart'
                   ? 'url(#estudio-corazon)'
-                  : undefined,
+                  : node.type === 'image' && node.frameShape === 'circle'
+                    ? 'ellipse(50% 50% at 50% 50%)'
+                    : node.type === 'star'
+                      ? starClipPath()
+                      : node.type === 'triangle'
+                        ? 'polygon(50% 0%, 100% 100%, 0% 100%)'
+                        : node.type === 'heart'
+                          ? 'url(#estudio-corazon)'
+                          : undefined,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
           lineHeight: 1.05,
         }

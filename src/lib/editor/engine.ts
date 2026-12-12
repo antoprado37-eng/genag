@@ -173,6 +173,27 @@ const HEART_PATH =
   'M 0 40 C -30 15 -45 -5 -45 -22 C -45 -36 -34 -44 -23 -44 C -12 -44 -3 -37 0 -28 ' +
   'C 3 -37 12 -44 23 -44 C 34 -44 45 -36 45 -22 C 45 -5 30 15 0 40 Z'
 
+/** Recorte de la foto con forma de marco (estrella, corazón, triángulo, círculo). */
+function makeFrameClip(
+  shape: 'rect' | 'circle' | 'star' | 'triangle' | 'heart' | undefined,
+  width: number,
+  height: number,
+): FabricObject | undefined {
+  const center = { originX: 'center', originY: 'center', left: 0, top: 0 } as const
+  switch (shape) {
+    case 'circle':
+      return new Ellipse({ rx: width / 2, ry: height / 2, ...center })
+    case 'star':
+      return new Polygon(starPoints(width, height), center)
+    case 'triangle':
+      return new Polygon(trianglePoints(width, height), center)
+    case 'heart':
+      return new Path(HEART_PATH, { ...center, scaleX: width / 100, scaleY: height / 100 })
+    default:
+      return undefined
+  }
+}
+
 /**
  * Adaptador de dibujo. Traduce el documento (fuente de verdad) a objetos de
  * Fabric y los gestos del usuario de vuelta a comandos. Fabric nunca se guarda.
@@ -1113,9 +1134,10 @@ export class CanvasEngine {
       flipY: node.flipY === true,
       shadow: makeShadow(node.shadow, this.scale),
       clipPath:
-        node.radius && node.radius > 0
+        makeFrameClip(node.frameShape, visibleWidth, visibleHeight) ??
+        (node.radius && node.radius > 0
           ? makeRoundedClip(node.radius, node.width, visibleWidth, visibleHeight)
-          : undefined,
+          : undefined),
     })
     object.dirty = true
     this.applyImageFilters(object, node)

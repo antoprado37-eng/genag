@@ -148,6 +148,8 @@ export const imageNodeSchema = z.object({
   flipY: z.boolean().optional(),
   /** Esquinas redondeadas / recorte circular de la imagen. */
   radius: z.number().min(0).max(2000).optional(),
+  /** Forma del marco que recorta la foto (tiene prioridad sobre el radio). */
+  frameShape: z.enum(['rect', 'circle', 'star', 'triangle', 'heart']).optional(),
   shadow: textShadowSchema.nullable().optional(),
 })
 
@@ -228,6 +230,7 @@ export type NodePatch = {
   stroke?: string
   strokeWidth?: number
   radius?: number
+  frameShape?: 'rect' | 'circle' | 'star' | 'triangle' | 'heart'
   src?: string
   naturalWidth?: number
   naturalHeight?: number
@@ -269,7 +272,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation',
-    'filters', 'crop', 'flipX', 'flipY', 'radius', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
+    'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
   ],
 }
 

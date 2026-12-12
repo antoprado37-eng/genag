@@ -10,6 +10,7 @@ export type PreviewNode = {
   opacity: number
   fill?: string
   radius?: number
+  frameShape?: string
   text?: string
   fontSize?: number
 }
@@ -46,6 +47,7 @@ export function previewOfPage(page: Page): Preview {
       opacity: node.opacity,
       fill: node.type === 'image' ? undefined : node.fill,
       radius: node.type === 'rect' ? node.radius : undefined,
+      frameShape: node.type === 'image' ? node.frameShape : undefined,
       text: node.type === 'text' ? node.text : undefined,
       fontSize: node.type === 'text' ? node.fontSize : undefined,
     })),

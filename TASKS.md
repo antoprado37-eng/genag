@@ -74,6 +74,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Forma Corazón insertable.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
+- [x] Marcos con forma para fotos (círculo, estrella, corazón, triángulo).
 - [x] Importar plantillas desde archivo JSON.
 - [x] Importar plantillas desde ZIP (varios diseños a la vez).
 

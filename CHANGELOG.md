@@ -90,6 +90,8 @@
 - Tres plantillas del ZIP incluidas en la galería: **Cumpleaños collage**,
   **Aniversario de clan** y **Colaboración**, con marcos bloqueados y fotos
   listas para cambiar. Ahora hay 22 plantillas.
+- Marcos con forma para fotos: círculo, estrella, corazón y triángulo, además
+  de las esquinas redondeadas.
 
 ### Corregido
 
