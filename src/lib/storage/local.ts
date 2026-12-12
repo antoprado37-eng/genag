@@ -6,6 +6,7 @@ const DB_VERSION = 1
 const STORE = 'documentos'
 const CURRENT_KEY = 'actual'
 const PROJECT_PREFIX = 'proyecto:'
+const ASSET_PREFIX = 'activo:'
 
 type StoredRecord = {
   key: string
@@ -23,6 +24,18 @@ export type ProjectSummary = {
 }
 
 const projectKey = (id: string): string => `${PROJECT_PREFIX}${id}`
+
+/** Imagen guardada en la librería del dispositivo, lista para reutilizar. */
+export type StoredAsset = {
+  id: string
+  name: string
+  src: string
+  width: number
+  height: number
+  updatedAt: number
+}
+
+const assetKey = (id: string): string => `${ASSET_PREFIX}${id}`
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -68,6 +81,50 @@ export async function saveProject(doc: DesignDocument): Promise<void> {
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar'))
     tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+}
+
+/** Guarda una imagen en la librería del dispositivo (sin nube, sin costo). */
+export async function saveAsset(asset: Omit<StoredAsset, 'updatedAt'>): Promise<void> {
+  const db = await openDb()
+  const updatedAt = Date.now()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key: assetKey(asset.id), updatedAt, asset: { ...asset, updatedAt } })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar la imagen'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+}
+
+/** Lista las imágenes guardadas, de la más reciente a la más vieja. */
+export async function listAssets(): Promise<StoredAsset[]> {
+  const db = await openDb()
+  const records = await new Promise<Array<{ key: string; updatedAt: number; asset?: StoredAsset }>>(
+    (resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly')
+      const request = tx.objectStore(STORE).getAll()
+      request.onsuccess = () => resolve(request.result as typeof records)
+      request.onerror = () => reject(request.error ?? new Error('No se pudo leer la librería'))
+    },
+  )
+  db.close()
+  return records
+    .filter((record) => record.key.startsWith(ASSET_PREFIX) && record.asset)
+    .map((record) => ({ ...record.asset!, updatedAt: record.updatedAt }))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/** Borra una imagen de la librería. Los diseños que la usan no se tocan. */
+export async function deleteAsset(id: string): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(assetKey(id))
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar la imagen'))
   })
   db.close()
 }

@@ -62,6 +62,8 @@
   **Cita · Historia**, listas para exportar como video.
 - Cambiar la foto de una imagen sin perder su lugar ni tamaño (el recorte de la
   foto anterior se descarta).
+- Librería **Mis imágenes** en el dispositivo: cada foto subida queda guardada
+  para reutilizarla en otros diseños; borrarla no toca los diseños que la usan.
 
 ### Corregido
 

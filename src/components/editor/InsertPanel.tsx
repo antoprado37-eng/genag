@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Circle,
   ChevronDown,
@@ -15,9 +15,10 @@ import {
 } from 'lucide-react'
 import { prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createImageNode, createRectNode, createTextNode, nodeLabel } from '../../lib/document/factory'
+import { createEllipseNode, createImageNode, createId, createRectNode, createTextNode, nodeLabel } from '../../lib/document/factory'
 import type { SceneNode } from '../../lib/document/schema'
 import { useEditorStore } from '../../lib/editor/store'
+import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
 import { SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
@@ -248,6 +249,19 @@ function UploadOptions() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [library, setLibrary] = useState<StoredAsset[]>([])
+
+  useEffect(() => {
+    let alive = true
+    listAssets()
+      .then((assets) => {
+        if (alive) setLibrary(assets)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   async function handleFile(file: File | undefined) {
     if (!file) return
@@ -259,12 +273,41 @@ function UploadOptions() {
     try {
       const image = await prepareImage(file)
       addNode(createImageNode(page, image.src, image.width, image.height))
+      // Queda guardada en la librería para reutilizarla en otros diseños. Si
+      // no hay espacio, el diseño igual ya tiene la imagen puesta.
+      try {
+        const asset: StoredAsset = {
+          id: createId('a'),
+          name: file.name,
+          src: image.src,
+          width: image.width,
+          height: image.height,
+          updatedAt: Date.now(),
+        }
+        await saveAsset(asset)
+        setLibrary((current) => [asset, ...current])
+      } catch {
+        // Sin librería esta vez; el diseño no se afecta.
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo subir la imagen')
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ''
     }
+  }
+
+  function addFromLibrary(asset: StoredAsset) {
+    const page = useEditorStore.getState().doc.pages[0]
+    if (!page) return
+    addNode(createImageNode(page, asset.src, asset.width, asset.height))
+  }
+
+  function removeFromLibrary(asset: StoredAsset) {
+    setLibrary((current) => current.filter((item) => item.id !== asset.id))
+    void deleteAsset(asset.id).catch(() => {
+      void listAssets().then(setLibrary).catch(() => {})
+    })
   }
 
   return (
@@ -291,7 +334,57 @@ function UploadOptions() {
       {error && <p className="mt-2 text-[11px] text-rose-400">{error}</p>}
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
         Las imágenes se achican al importarlas para que el celular no se quede sin memoria.
+        También quedan guardadas abajo, en tu librería.
       </p>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <SectionTitle>Mis imágenes</SectionTitle>
+        {library.length === 0 ? (
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Todavía no guardaste ninguna. Las fotos que subas aparecen acá para usarlas
+            en cualquier diseño.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {library.map((asset) => (
+                <div key={asset.id} className="group relative min-w-0">
+                  <button
+                    type="button"
+                    title={`Agregar ${asset.name}`}
+                    aria-label={`Agregar ${asset.name} al diseño`}
+                    onClick={() => addFromLibrary(asset)}
+                    className="block w-full overflow-hidden rounded-lg border border-line bg-surface-2 transition hover:border-accent/60"
+                  >
+                    <img
+                      src={asset.src}
+                      alt={asset.name}
+                      className="h-20 w-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    title="Borrar de la librería"
+                    aria-label={`Borrar ${asset.name} de la librería`}
+                    onClick={() => removeFromLibrary(asset)}
+                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                  <div className="truncate px-0.5 pt-1 text-[10px] text-slate-500" title={asset.name}>
+                    {asset.name}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              Tocá una imagen para agregarla al diseño. Borrarla de acá no toca los
+              diseños que ya la usan.
+            </p>
+          </>
+        )}
+      </div>
     </section>
   )
 }
