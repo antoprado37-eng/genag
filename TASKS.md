@@ -65,6 +65,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Miniaturas de páginas en la barra inferior del lienzo.
 - [x] Exportar todas las páginas a un solo PDF.
 - [x] Exportar todas las páginas como imágenes PNG.
+- [x] Reordenar páginas desde la barra inferior.
 
 ## Pendiente — producto
 

@@ -20,6 +20,7 @@ export type Command =
   | { type: 'moveNode'; pageId: string; nodeId: string; toIndex: number }
   | { type: 'addPage'; page: Page; index?: number }
   | { type: 'removePage'; pageId: string }
+  | { type: 'movePage'; pageId: string; toIndex: number }
   | { type: 'setPageSize'; pageId: string; width: number; height: number }
   | {
       type: 'setBackground'
@@ -156,6 +157,16 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
       return { ...doc, pages: doc.pages.filter((page) => page.id !== command.pageId) }
     }
 
+    case 'movePage': {
+      const from = doc.pages.findIndex((page) => page.id === command.pageId)
+      if (from < 0) return doc
+      const pages = doc.pages.slice()
+      const [page] = pages.splice(from, 1)
+      if (!page) return doc
+      pages.splice(clamp(command.toIndex, 0, pages.length), 0, page)
+      return { ...doc, pages }
+    }
+
     case 'setPageSize':
       return mapPage(doc, command.pageId, (page) => {
         if (page.width === command.width && page.height === command.height) return page
@@ -227,6 +238,12 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
       if (from < 0) return null
       if (from === command.toIndex) return null
       return { type: 'moveNode', pageId: command.pageId, nodeId: command.nodeId, toIndex: from }
+    }
+
+    case 'movePage': {
+      const from = doc.pages.findIndex((candidate) => candidate.id === command.pageId)
+      if (from < 0 || from === command.toIndex) return null
+      return { type: 'movePage', pageId: command.pageId, toIndex: from }
     }
 
     case 'removePage': {

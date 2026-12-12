@@ -269,6 +269,22 @@ describe('invertCommand', () => {
     expect(applyCommand(doc, { type: 'removePage', pageId }).pages).toHaveLength(1)
   })
 
+  it('mueve una página de lugar y lo deshace', () => {
+    const { doc, pageId } = setup()
+    const second = { id: 'p2', width: 500, height: 500, background: '#ffffff', nodes: [] }
+    const third = { id: 'p3', width: 500, height: 500, background: '#ffffff', nodes: [] }
+    let state = applyCommand(doc, { type: 'addPage', page: second })
+    state = applyCommand(state, { type: 'addPage', page: third })
+
+    const move = { type: 'movePage', pageId: 'p3', toIndex: 0 } as const
+    const moved = applyCommand(state, move)
+    expect(moved.pages.map((page) => page.id)).toEqual(['p3', pageId, 'p2'])
+
+    const back = applyCommand(moved, invertCommand(state, move)!)
+    expect(back.pages.map((page) => page.id)).toEqual([pageId, 'p2', 'p3'])
+    expect(invertCommand(state, { type: 'movePage', pageId: 'p2', toIndex: 1 })).toBeNull()
+  })
+
   it('no registra reordenamientos que no cambian nada', () => {
     const { doc, pageId } = setup()
     const node = createTextNode(doc.pages[0]!)

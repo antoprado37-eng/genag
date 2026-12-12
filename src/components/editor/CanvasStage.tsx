@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { previewOfPage } from '../../lib/preview'
@@ -30,6 +30,7 @@ export default function CanvasStage({ engineRef }: Props) {
   const addPage = useEditorStore((state) => state.addPage)
   const duplicatePage = useEditorStore((state) => state.duplicatePage)
   const deletePage = useEditorStore((state) => state.deletePage)
+  const moveActivePage = useEditorStore((state) => state.moveActivePage)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
   const [guides, setGuides] = useState<Guide[]>([])
@@ -390,6 +391,26 @@ export default function CanvasStage({ engineRef }: Props) {
           </button>
         ))}
         <span className="mx-0.5 h-10 w-px shrink-0 bg-line" aria-hidden />
+        <button
+          type="button"
+          title="Mover página a la izquierda"
+          aria-label="Mover página a la izquierda"
+          disabled={activeIndex === 0}
+          onClick={() => moveActivePage(-1)}
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <ArrowLeft size={15} />
+        </button>
+        <button
+          type="button"
+          title="Mover página a la derecha"
+          aria-label="Mover página a la derecha"
+          disabled={activeIndex >= doc.pages.length - 1}
+          onClick={() => moveActivePage(1)}
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <ArrowRight size={15} />
+        </button>
         <button
           type="button"
           title="Nueva página en blanco"

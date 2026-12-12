@@ -40,6 +40,7 @@ type EditorState = {
   addPage: () => void
   duplicatePage: () => void
   deletePage: () => void
+  moveActivePage: (direction: -1 | 1) => void
   setBackground: (color: string, gradient?: PageGradient | null) => void
   setPageSize: (width: number, height: number) => void
   setSaveState: (state: SaveState) => void
@@ -405,6 +406,17 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       activePageIndex: Math.min(activePageIndex, doc.pages.length - 2),
       selection: [],
     })
+  },
+
+  moveActivePage: (direction) => {
+    const { doc, activePageIndex } = get()
+    const current = currentPage(doc, activePageIndex)
+    if (!current) return
+    const from = doc.pages.findIndex((page) => page.id === current.id)
+    const to = Math.min(Math.max(from + direction, 0), doc.pages.length - 1)
+    if (to === from) return
+    get().run({ type: 'movePage', pageId: current.id, toIndex: to })
+    set({ activePageIndex: to })
   },
 }))
 
