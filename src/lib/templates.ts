@@ -593,6 +593,7 @@ const historiaTips = defineTemplate(
         fontFamily: IMPACT,
         lineHeight: 0.9,
         fill: '#18181b',
+        animation: motion('pop', 0.1),
       }),
       text(page, {
         text: 'para que tu negocio venda más en Instagram',
@@ -601,11 +602,13 @@ const historiaTips = defineTemplate(
         width: 850,
         fontSize: 46,
         fill: '#52525b',
+        animation: motion('fade', 0.45),
       }),
     ]
 
     tips.forEach((tip, index) => {
       const y = 520 + index * 340
+      const delay = 0.7 + index * 0.35
       nodes.push(
         rect(page, {
           x: 90,
@@ -616,6 +619,7 @@ const historiaTips = defineTemplate(
           fill: '#ffffff',
           stroke: '#e4e4e7',
           strokeWidth: 2,
+          animation: motion('rise', delay),
         }),
         text(page, {
           text: tip.number,
@@ -625,6 +629,7 @@ const historiaTips = defineTemplate(
           fontSize: 58,
           fontFamily: IMPACT,
           fill: '#7c5cff',
+          animation: motion('fade', delay + 0.1),
         }),
         text(page, {
           text: tip.title,
@@ -634,6 +639,7 @@ const historiaTips = defineTemplate(
           fontSize: 44,
           fontWeight: 700,
           fill: '#18181b',
+          animation: motion('fade', delay + 0.1),
         }),
         text(page, {
           text: tip.body,
@@ -642,12 +648,21 @@ const historiaTips = defineTemplate(
           width: 640,
           fontSize: 32,
           fill: '#71717a',
+          animation: motion('fade', delay + 0.15),
         }),
       )
     })
 
     nodes.push(
-      rect(page, { x: 90, y: 1640, width: 900, height: 120, radius: 60, fill: '#18181b' }),
+      rect(page, {
+        x: 90,
+        y: 1640,
+        width: 900,
+        height: 120,
+        radius: 60,
+        fill: '#18181b',
+        animation: motion('zoom', 1.9),
+      }),
       text(page, {
         text: 'GUARDÁ ESTE POST',
         x: 90,
@@ -658,6 +673,7 @@ const historiaTips = defineTemplate(
         fontWeight: 700,
         textAlign: 'center',
         fill: '#ffffff',
+        animation: motion('fade', 2.05),
       }),
     )
 
@@ -1248,7 +1264,15 @@ const sorteoSorteo = defineTemplate(
       background: '#7c3aed',
       gradient: { from: '#4c1d95', to: '#db2777', angle: 160 },
       nodes: [
-        ellipse(page, { x: 600, y: -240, width: 640, height: 640, fill: '#fde047', opacity: 0.9 }),
+        ellipse(page, {
+          x: 600,
+          y: -240,
+          width: 640,
+          height: 640,
+          fill: '#fde047',
+          opacity: 0.9,
+          animation: motion('pulse'),
+        }),
         text(page, {
           text: 'SORTEO',
           x: 70,
@@ -1260,6 +1284,7 @@ const sorteoSorteo = defineTemplate(
           fill: '#ffffff',
           stroke: '#fde047',
           strokeWidth: 3,
+          animation: motion('pop', 0.1),
         }),
         text(page, {
           text: 'PARTICIPÁ',
@@ -1269,6 +1294,7 @@ const sorteoSorteo = defineTemplate(
           fontSize: 150,
           fontFamily: IMPACT,
           fill: '#fde047',
+          animation: motion('rise', 0.4),
         }),
         text(page, {
           text: 'Seguí estos 3 pasos y entrás por una ronda de diseño gratis.',
@@ -1278,9 +1304,11 @@ const sorteoSorteo = defineTemplate(
           fontSize: 42,
           lineHeight: 1.25,
           fill: '#f5f3ff',
+          animation: motion('fade', 0.75),
         }),
         ...steps.flatMap((step, index) => {
           const y = 830 + index * 250
+          const delay = 1 + index * 0.3
           return [
             rect(page, {
               x: 78,
@@ -1290,6 +1318,7 @@ const sorteoSorteo = defineTemplate(
               radius: 36,
               fill: '#ffffff',
               opacity: 0.16,
+              animation: motion('rise', delay),
             }),
             text(page, {
               text: step.number,
@@ -1299,6 +1328,7 @@ const sorteoSorteo = defineTemplate(
               fontSize: 78,
               fontFamily: IMPACT,
               fill: '#fde047',
+              animation: motion('fade', delay + 0.08),
             }),
             text(page, {
               text: step.body,
@@ -1308,6 +1338,7 @@ const sorteoSorteo = defineTemplate(
               fontSize: 46,
               lineHeight: 1.2,
               fill: '#ffffff',
+              animation: motion('fade', delay + 0.08),
             }),
           ]
         }),
@@ -1320,6 +1351,7 @@ const sorteoSorteo = defineTemplate(
           fontWeight: 700,
           letterSpacing: 4,
           fill: '#f5f3ff',
+          animation: motion('fade', 2.1),
         }),
         text(page, {
           text: '@genag',
@@ -1328,6 +1360,7 @@ const sorteoSorteo = defineTemplate(
           width: 400,
           fontSize: 40,
           fill: '#e9d5ff',
+          animation: motion('fade', 2.25),
         }),
       ],
     }
@@ -1452,7 +1485,14 @@ const citaStory = defineTemplate(
   (page) => ({
     background: '#fafaf9',
     nodes: [
-      rect(page, { x: 84, y: 210, width: 236, height: 12, fill: '#18181b' }),
+      rect(page, {
+        x: 84,
+        y: 210,
+        width: 236,
+        height: 12,
+        fill: '#18181b',
+        animation: motion('slide'),
+      }),
       text(page, {
         text: 'GENAG',
         x: 84,
@@ -1462,6 +1502,7 @@ const citaStory = defineTemplate(
         fontWeight: 700,
         letterSpacing: 10,
         fill: '#18181b',
+        animation: motion('fade', 0.15),
       }),
       text(page, {
         text: '“El diseño no es',
@@ -1473,6 +1514,7 @@ const citaStory = defineTemplate(
         fontStyle: 'italic',
         lineHeight: 1.15,
         fill: '#18181b',
+        animation: motion('rise', 0.35),
       }),
       text(page, {
         text: 'decoración: es la',
@@ -1484,6 +1526,7 @@ const citaStory = defineTemplate(
         fontStyle: 'italic',
         lineHeight: 1.15,
         fill: '#18181b',
+        animation: motion('rise', 0.55),
       }),
       text(page, {
         text: 'primera impresión',
@@ -1495,8 +1538,18 @@ const citaStory = defineTemplate(
         fontStyle: 'italic',
         lineHeight: 1.15,
         fill: '#18181b',
+        animation: motion('rise', 0.75),
       }),
-      rect(page, { x: 76, y: 868, width: 660, height: 108, radius: 6, fill: '#c6ff00', rotation: -1.5 }),
+      rect(page, {
+        x: 76,
+        y: 868,
+        width: 660,
+        height: 108,
+        radius: 6,
+        fill: '#c6ff00',
+        rotation: -1.5,
+        animation: motion('pop', 1.05),
+      }),
       text(page, {
         text: 'de tu negocio.”',
         x: 80,
@@ -1507,6 +1560,7 @@ const citaStory = defineTemplate(
         fontStyle: 'italic',
         lineHeight: 1.15,
         fill: '#18181b',
+        animation: motion('fade', 1.2),
       }),
       text(page, {
         text: 'Diseño que vende · @genag',
@@ -1516,6 +1570,7 @@ const citaStory = defineTemplate(
         fontSize: 34,
         letterSpacing: 3,
         fill: '#71717a',
+        animation: motion('fade', 1.55),
       }),
     ],
   }),
