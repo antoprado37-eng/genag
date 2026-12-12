@@ -1,5 +1,23 @@
 import type { Preview } from '../lib/preview'
 
+/** Recorte CSS de estrella de 5 puntas, en porcentajes del elemento. */
+function starClipPath(): string {
+  const raw: Array<{ x: number; y: number }> = []
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 === 0 ? 1 : 0.45
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5
+    raw.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius })
+  }
+  const minX = Math.min(...raw.map((point) => point.x))
+  const maxX = Math.max(...raw.map((point) => point.x))
+  const minY = Math.min(...raw.map((point) => point.y))
+  const maxY = Math.max(...raw.map((point) => point.y))
+  const points = raw
+    .map((point) => `${(((point.x - minX) / (maxX - minX)) * 100).toFixed(1)}% ${(((point.y - minY) / (maxY - minY)) * 100).toFixed(1)}%`)
+    .join(', ')
+  return `polygon(${points})`
+}
+
 /** Miniatura liviana de una página: fondo, formas y texto, sin cargar fotos. */
 export function PreviewThumb({
   preview,
@@ -47,6 +65,7 @@ export function PreviewThumb({
                 ? Math.max(0, (node.radius ?? 0) * scale)
                 : undefined,
           color: node.fill,
+          clipPath: node.type === 'star' ? starClipPath() : undefined,
           fontSize: node.fontSize ? Math.max(1, node.fontSize * scale) : undefined,
           lineHeight: 1.05,
         }

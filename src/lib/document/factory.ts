@@ -5,6 +5,7 @@ import type {
   Page,
   RectNode,
   SceneNode,
+  StarNode,
   TextNode,
 } from './schema'
 
@@ -144,6 +145,27 @@ export function createEllipseNode(page: Page): EllipseNode {
   }
 }
 
+export function createStarNode(page: Page): StarNode {
+  const size = Math.round(Math.min(page.width, page.height) * 0.3)
+
+  return {
+    id: createId('s'),
+    type: 'star',
+    x: Math.round((page.width - size) / 2),
+    y: Math.round((page.height - size) / 2),
+    width: size,
+    height: size,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    fill: '#f59e0b',
+    stroke: '#111827',
+    strokeWidth: 0,
+    radius: 0,
+  }
+}
+
 /** Escala la imagen para que entre en el 70 % de la página, centrada. */
 export function createImageNode(
   page: Page,
@@ -192,6 +214,8 @@ export function nodeLabel(node: SceneNode): string {
       return 'Rectángulo'
     case 'ellipse':
       return 'Elipse'
+    case 'star':
+      return 'Estrella'
     case 'image':
       return 'Imagen'
   }

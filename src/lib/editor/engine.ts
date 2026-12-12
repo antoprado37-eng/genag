@@ -4,6 +4,7 @@ import {
   Ellipse,
   FabricImage,
   Gradient,
+  Polygon,
   Rect,
   Shadow,
   Textbox,
@@ -137,6 +138,24 @@ function makeRoundedClip(
     left: 0,
     top: 0,
   })
+}
+
+/** Puntos de una estrella de 5 puntas, centrados y tocando los bordes. */
+function starPoints(width: number, height: number): Array<{ x: number; y: number }> {
+  const raw: Array<{ x: number; y: number }> = []
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 === 0 ? 1 : 0.45
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5
+    raw.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius })
+  }
+  const minX = Math.min(...raw.map((point) => point.x))
+  const maxX = Math.max(...raw.map((point) => point.x))
+  const minY = Math.min(...raw.map((point) => point.y))
+  const maxY = Math.max(...raw.map((point) => point.y))
+  return raw.map((point) => ({
+    x: ((point.x - minX) / (maxX - minX) - 0.5) * width,
+    y: ((point.y - minY) / (maxY - minY) - 0.5) * height,
+  }))
 }
 
 /**
@@ -786,6 +805,8 @@ export class CanvasEngine {
         return object instanceof Rect
       case 'ellipse':
         return object instanceof Ellipse
+      case 'star':
+        return object instanceof Rect
       default:
         return object instanceof FabricImage
     }
@@ -823,6 +844,19 @@ export class CanvasEngine {
         return new Ellipse({
           rx: (node.width * s) / 2,
           ry: (node.height * s) / 2,
+          fill: node.fill,
+          stroke: node.stroke,
+          strokeWidth: node.strokeWidth * s,
+          originX: 'left',
+          originY: 'top',
+        })
+      case 'star':
+        // La estrella es un rectángulo recortado; el recorte va en applyShape.
+        return new Rect({
+          width: node.width * s,
+          height: node.height * s,
+          rx: 0,
+          ry: 0,
           fill: node.fill,
           stroke: node.stroke,
           strokeWidth: node.strokeWidth * s,
@@ -906,6 +940,30 @@ export class CanvasEngine {
         strokeWidth: node.strokeWidth * s,
         shadow: makeShadow(node.shadow, s),
       })
+      this.applyMotion(object, node)
+      return
+    }
+
+    if (node.type === 'star' && object instanceof Rect) {
+      const stroke = node.strokeWidth * s
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        width: node.width * s,
+        height: node.height * s,
+        rx: 0,
+        ry: 0,
+        fill: node.fill,
+        stroke: node.stroke,
+        strokeWidth: stroke,
+        shadow: makeShadow(node.shadow, s),
+        // El recorte se achica medio borde para que el trazo no se corte.
+        clipPath: new Polygon(
+          starPoints(Math.max(1, node.width * s - stroke), Math.max(1, node.height * s - stroke)),
+          { originX: 'center', originY: 'center', left: 0, top: 0 },
+        ),
+      })
+      object.dirty = true
       this.applyMotion(object, node)
       return
     }

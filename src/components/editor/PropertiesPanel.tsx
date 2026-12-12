@@ -122,10 +122,10 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       <AlignSection />
 
       {node.type === 'text' && <TextProperties node={node} />}
-      {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse') && (
+      {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse' || node.type === 'star') && (
         <section className="space-y-2">
           <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
-          {(node.type === 'rect' || node.type === 'ellipse') && (
+          {(node.type === 'rect' || node.type === 'ellipse' || node.type === 'star') && (
             <ChipButton
               active={node.fill === '#00000000'}
               onClick={() => patch({ fill: '#00000000' })}
@@ -135,7 +135,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           )}
         </section>
       )}
-      {(node.type === 'rect' || node.type === 'ellipse') && (
+      {(node.type === 'rect' || node.type === 'ellipse' || node.type === 'star') && (
         <section className="space-y-3">
           <SectionTitle>Borde</SectionTitle>
           <SliderField
@@ -168,7 +168,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           />
         </section>
       )}
-      {(node.type === 'rect' || node.type === 'ellipse') && (
+      {(node.type === 'rect' || node.type === 'ellipse' || node.type === 'star') && (
         <section>
           <SectionTitle>Sombra</SectionTitle>
           <ShadowPresets shadow={node.shadow ?? null} glowColor={node.fill} />

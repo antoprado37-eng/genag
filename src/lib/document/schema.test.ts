@@ -60,6 +60,8 @@ describe('documento', () => {
     expect(allowedPatchKeys('image')).toContain('naturalWidth')
     expect(allowedPatchKeys('rect')).toContain('radius')
     expect(allowedPatchKeys('rect')).toContain('shadow')
+    expect(allowedPatchKeys('star')).toContain('fill')
+    expect(allowedPatchKeys('star')).toContain('shadow')
   })
 
   it('acepta degradados, contorno, sombra y ajustes de imagen', () => {
@@ -82,6 +84,11 @@ describe('documento', () => {
         crop: { left: 0.1, top: 0.2, right: 0.1, bottom: 0.2 },
         filters: { brightness: -0.2, grayscale: true, sepia: true },
         shadow: { color: '#000000', blur: 12, offsetX: 2, offsetY: 4 },
+      },
+      {
+        id: 's1', type: 'star', x: 0, y: 0, width: 100, height: 100, rotation: 0,
+        opacity: 1, locked: false, visible: true, fill: '#f59e0b',
+        stroke: '#111827', strokeWidth: 2, radius: 0,
       },
     ]
     expect(safeParseDocument(doc).ok).toBe(true)
