@@ -489,7 +489,7 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
       </div>
 
       {selectedNode && (
-        <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-xl shadow-violet-900/10 backdrop-blur md:top-4">
+        <div className="absolute left-2 top-16 z-20 flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-xl shadow-violet-900/10 backdrop-blur lg:left-1/2 lg:top-4 lg:-translate-x-1/2">
           <button
             type="button"
             title="Al frente"

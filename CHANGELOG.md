@@ -142,7 +142,8 @@
   plantillas insertables como página nueva y barra flotante de acciones sobre
   el lienzo al seleccionar (al frente, duplicar, negrita, al fondo, borrar).
 - La barra flotante vive en el **margen superior** (el lienzo se achica para
-  darle lugar): ya no tapa el diseño ni hay botón flotante abajo.
+  darle lugar): ya no tapa el diseño ni hay botón flotante abajo. En celular
+  va debajo del zoom, sin encimarse.
 - **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en
