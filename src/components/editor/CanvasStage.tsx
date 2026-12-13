@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpToLine, Bold, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpToLine, Bold, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, SlidersHorizontal, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
@@ -10,6 +10,8 @@ import { PreviewThumb } from '../PreviewThumb'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
+  /** Abre el panel de propiedades (botón editar de la barra flotante). */
+  onOpenPanel?: () => void
 }
 
 type PinchStart = {
@@ -23,7 +25,7 @@ type PinchStart = {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
-export default function CanvasStage({ engineRef }: Props) {
+export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
@@ -366,7 +368,7 @@ export default function CanvasStage({ engineRef }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] p-2 md:p-6"
+      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-16 md:px-6 md:pb-24 md:pt-[4.5rem]"
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
@@ -534,6 +536,17 @@ export default function CanvasStage({ engineRef }: Props) {
             <ArrowDownToLine size={16} />
           </button>
           <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+          {onOpenPanel && (
+            <button
+              type="button"
+              title="Editar elemento"
+              aria-label="Editar elemento"
+              onClick={onOpenPanel}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+            >
+              <SlidersHorizontal size={16} />
+            </button>
+          )}
           <button
             type="button"
             title="Borrar"

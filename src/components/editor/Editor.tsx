@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
 import type { DesignDocument, SceneNode } from '../../lib/document/schema'
@@ -30,9 +30,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
-  const selection = useEditorStore((state) => state.selection)
   const setSaveState = useEditorStore((state) => state.setSaveState)
-  const deleteSelection = useEditorStore((state) => state.deleteSelection)
   const videoJob = useEditorStore((state) => state.videoJob)
 
   // Reproduce las animaciones en el lienzo sin tocar el documento.
@@ -222,7 +220,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         <div className={panelOpen ? 'hidden lg:contents' : 'contents'}>
           <InsertPanel tool={tool} />
         </div>
-        <CanvasStage engineRef={engineRef} />
+        <CanvasStage engineRef={engineRef} onOpenPanel={() => setPanelOpen(true)} />
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
           <PropertiesPanel onPreview={previewMotion} />
         </aside>
@@ -247,27 +245,6 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               Grabando video… {Math.round(videoJob * 100)} %
             </span>
           </div>
-        </div>
-      )}
-
-      {selection.length > 0 && !panelOpen && videoJob === null && (
-        <div className="fixed bottom-4 right-4 z-20 flex items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            aria-label="Borrar selección"
-            title="Borrar selección"
-            onClick={deleteSelection}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-500 text-white shadow-xl shadow-rose-500/30 transition hover:bg-rose-600"
-          >
-            <Trash2 size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setPanelOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-2 px-4 py-2.5 text-sm font-medium text-white shadow-xl shadow-accent/30"
-          >
-            <SlidersHorizontal size={16} /> Editar elemento
-          </button>
         </div>
       )}
 
