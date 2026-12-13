@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpToLine, Bold, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, SlidersHorizontal, Smartphone, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
@@ -10,8 +10,6 @@ import { PreviewThumb } from '../PreviewThumb'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
-  /** Abre el panel de propiedades (botón editar de la barra flotante). */
-  onOpenPanel?: () => void
 }
 
 type PinchStart = {
@@ -25,7 +23,7 @@ type PinchStart = {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
-export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
+export default function CanvasStage({ engineRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
@@ -36,10 +34,6 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
   const duplicatePage = useEditorStore((state) => state.duplicatePage)
   const deletePage = useEditorStore((state) => state.deletePage)
   const moveActivePage = useEditorStore((state) => state.moveActivePage)
-  const moveSelection = useEditorStore((state) => state.moveSelection)
-  const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
-  const deleteSelection = useEditorStore((state) => state.deleteSelection)
-  const patchSelection = useEditorStore((state) => state.patchSelection)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
   const [guides, setGuides] = useState<Guide[]>([])
@@ -327,8 +321,6 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
 
   const page = doc.pages[activePageIndex] ?? doc.pages[0]
   const activeIndex = page ? doc.pages.indexOf(page) : 0
-  const selectedNode =
-    selection.length === 1 ? page?.nodes.find((node) => node.id === selection[0]) : undefined
 
   useEffect(() => {
     const engine = engineRef.current
@@ -368,7 +360,7 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-28 md:px-6 md:pb-24 md:pt-28 lg:pt-20"
+      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-2 md:px-6 md:pb-24 md:pt-2"
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
@@ -487,77 +479,6 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
           {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </button>
       </div>
-
-      {selectedNode && (
-        <div className="absolute left-2 top-16 z-20 flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-xl shadow-violet-900/10 backdrop-blur lg:left-1/2 lg:top-4 lg:-translate-x-1/2">
-          <button
-            type="button"
-            title="Al frente"
-            aria-label="Al frente"
-            onClick={() => moveSelection('front')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
-          >
-            <ArrowUpToLine size={16} />
-          </button>
-          <button
-            type="button"
-            title="Duplicar"
-            aria-label="Duplicar"
-            onClick={duplicateSelection}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
-          >
-            <Copy size={16} />
-          </button>
-          {selectedNode.type === 'text' && (
-            <button
-              type="button"
-              title="Negrita"
-              aria-label="Negrita"
-              aria-pressed={selectedNode.fontWeight === 700}
-              onClick={() =>
-                patchSelection({ fontWeight: selectedNode.fontWeight === 700 ? 400 : 700 })
-              }
-              className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
-                selectedNode.fontWeight === 700
-                  ? 'bg-accent/20 text-violet-950'
-                  : 'text-violet-900 hover:bg-surface-2'
-              }`}
-            >
-              <Bold size={16} />
-            </button>
-          )}
-          <button
-            type="button"
-            title="Al fondo"
-            aria-label="Al fondo"
-            onClick={() => moveSelection('back')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
-          >
-            <ArrowDownToLine size={16} />
-          </button>
-          <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
-          {onOpenPanel && (
-            <button
-              type="button"
-              title="Editar elemento"
-              aria-label="Editar elemento"
-              onClick={onOpenPanel}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
-            >
-              <SlidersHorizontal size={16} />
-            </button>
-          )}
-          <button
-            type="button"
-            title="Borrar"
-            aria-label="Borrar"
-            onClick={deleteSelection}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-rose-600 transition hover:bg-rose-200"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-      )}
 
       <div className="absolute bottom-2 left-1/2 z-10 flex max-w-[94vw] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur md:bottom-4">
         {doc.pages.map((pageItem, index) => (

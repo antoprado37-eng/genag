@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, Loader2, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
 import type { DesignDocument, SceneNode } from '../../lib/document/schema'
@@ -30,11 +30,21 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
+  const selection = useEditorStore((state) => state.selection)
+  const activePageIndex = useEditorStore((state) => state.activePageIndex)
+  const moveSelection = useEditorStore((state) => state.moveSelection)
+  const duplicateSelection = useEditorStore((state) => state.duplicateSelection)
+  const deleteSelection = useEditorStore((state) => state.deleteSelection)
+  const patchSelection = useEditorStore((state) => state.patchSelection)
   const setSaveState = useEditorStore((state) => state.setSaveState)
   const videoJob = useEditorStore((state) => state.videoJob)
 
   // Reproduce las animaciones en el lienzo sin tocar el documento.
   const previewMotion = useCallback(() => engineRef.current?.playMotion(), [])
+
+  const activePage = doc.pages[activePageIndex] ?? doc.pages[0]
+  const selectedNode =
+    selection.length === 1 ? activePage?.nodes.find((node) => node.id === selection[0]) : undefined
 
   // Abre el proyecto elegido o arranca un diseño nuevo. Nunca reutiliza un
   // guardado por su tamaño: cada diseño es un proyecto independiente.
@@ -215,12 +225,69 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         onTogglePanel={() => setPanelOpen((open) => !open)}
       />
 
+      {selectedNode && (
+        <div className="flex h-12 shrink-0 items-center justify-center gap-1 border-b border-line bg-white px-2 shadow-sm">
+          <button
+            type="button"
+            onClick={() => moveSelection('front')}
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+          >
+            <ArrowUpToLine size={15} /> Al frente
+          </button>
+          <button
+            type="button"
+            onClick={duplicateSelection}
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+          >
+            <Copy size={15} /> Duplicar
+          </button>
+          {selectedNode.type === 'text' && (
+            <button
+              type="button"
+              aria-pressed={selectedNode.fontWeight === 700}
+              onClick={() =>
+                patchSelection({ fontWeight: selectedNode.fontWeight === 700 ? 400 : 700 })
+              }
+              className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
+                selectedNode.fontWeight === 700
+                  ? 'bg-accent/20 text-violet-950'
+                  : 'text-violet-900 hover:bg-surface-2'
+              }`}
+            >
+              <Bold size={15} /> Negrita
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => moveSelection('back')}
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+          >
+            <ArrowDownToLine size={15} /> Al fondo
+          </button>
+          <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+          <button
+            type="button"
+            onClick={() => setPanelOpen(true)}
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2 lg:hidden"
+          >
+            <SlidersHorizontal size={15} /> Editar
+          </button>
+          <button
+            type="button"
+            onClick={deleteSelection}
+            className="flex h-8 items-center gap-1.5 rounded-full bg-rose-100 px-2.5 text-xs font-medium text-rose-600 transition hover:bg-rose-200"
+          >
+            <Trash2 size={15} /> Borrar
+          </button>
+        </div>
+      )}
+
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <ToolRail tool={tool} onChange={setTool} />
         <div className={panelOpen ? 'hidden lg:contents' : 'contents'}>
           <InsertPanel tool={tool} />
         </div>
-        <CanvasStage engineRef={engineRef} onOpenPanel={() => setPanelOpen(true)} />
+        <CanvasStage engineRef={engineRef} />
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
           <PropertiesPanel onPreview={previewMotion} />
         </aside>
