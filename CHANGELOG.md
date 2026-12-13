@@ -138,6 +138,9 @@
   violetas.
 - **Borrar fácil**: botón flotante rojo al seleccionar (celular), botón grande
   arriba en Propiedades y tachos grandes en Capas. Deshacer siempre disponible.
+- **Editor junto y simple**: riel con Plantillas/Texto/Elementos/Fotos/Capas,
+  plantillas insertables como página nueva y barra flotante de acciones sobre
+  el lienzo al seleccionar (al frente, duplicar, negrita, al fondo, borrar).
 - **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en

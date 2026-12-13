@@ -22,10 +22,13 @@ import {
 import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
-import type { GroupNode, SceneNode } from '../../lib/document/schema'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
+import type { DesignDocument, GroupNode, SceneNode } from '../../lib/document/schema'
+import { TEMPLATES } from '../../lib/templates'
+import { previewOf } from '../../lib/preview'
+import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
-import { deleteAsset, listAssets, saveAsset, type StoredAsset } from '../../lib/storage/local'
+import { deleteAsset, listAssets, listCustomTemplates, saveAsset, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
@@ -42,11 +45,97 @@ const TEXT_KINDS = [
 export default function InsertPanel({ tool }: Props) {
   return (
     <div className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:w-full max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r">
+      {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
       {tool === 'elementos' && <ShapeOptions />}
       {tool === 'subir' && <UploadOptions />}
       {tool === 'capas' && <LayersOptions />}
     </div>
+  )
+}
+
+function TemplatesPanel() {
+  const run = useEditorStore((state) => state.run)
+  const setActivePage = useEditorStore((state) => state.setActivePage)
+  const [customs, setCustoms] = useState<CustomTemplate[]>([])
+
+  useEffect(() => {
+    let alive = true
+    listCustomTemplates()
+      .then((list) => {
+        if (alive) setCustoms(list)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  /** Suma la primera página de la plantilla como página nueva y va a ella. */
+  function insertDocument(doc: DesignDocument) {
+    const first = doc.pages[0]
+    if (!first) return
+    const state = useEditorStore.getState()
+    const index = Math.min(state.activePageIndex + 1, state.doc.pages.length)
+    const newPage = {
+      ...first,
+      id: createId('p'),
+      nodes: first.nodes.map((node) => cloneNode(node, 0)),
+    }
+    run({ type: 'addPage', page: newPage, index })
+    setActivePage(index)
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>Plantillas</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        {TEMPLATES.map((template) => (
+          <button
+            key={template.id}
+            type="button"
+            title={template.name}
+            aria-label={`Usar ${template.name}`}
+            onClick={() => void Promise.resolve(template.build()).then(insertDocument)}
+            className="genag-card flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border border-line bg-surface-2/60 p-2 transition hover:border-accent/60"
+          >
+            <PreviewThumb
+              preview={template.preview ?? previewOf(template.build() as DesignDocument)}
+              maxWidth={110}
+              maxHeight={110}
+            />
+            <span className="w-full truncate text-center text-[11px] text-violet-900">
+              {template.name}
+            </span>
+          </button>
+        ))}
+      </div>
+      {customs.length > 0 && (
+        <>
+          <SectionTitle>Mis plantillas</SectionTitle>
+          <div className="grid grid-cols-2 gap-2">
+            {customs.map((custom) => (
+              <button
+                key={custom.id}
+                type="button"
+                title={custom.name}
+                aria-label={`Usar ${custom.name}`}
+                onClick={() => insertDocument(custom.doc)}
+                className="genag-card flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border border-line bg-surface-2/60 p-2 transition hover:border-accent/60"
+              >
+                <PreviewThumb preview={previewOf(custom.doc)} maxWidth={110} maxHeight={110} />
+                <span className="w-full truncate text-center text-[11px] text-violet-900">
+                  {custom.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="mt-2 text-[11px] leading-relaxed text-[#7d6b91]">
+        Tocar una plantilla la suma como página nueva, sin tocar la actual.
+      </p>
+    </section>
   )
 }
 
