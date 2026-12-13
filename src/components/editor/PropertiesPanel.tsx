@@ -29,7 +29,7 @@ import {
   Underline,
   Ungroup,
 } from 'lucide-react'
-import { createId, FONTS } from '../../lib/document/factory'
+import { createId } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
 import { prepareImage } from '../../lib/assets/image'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
@@ -46,6 +46,7 @@ import {
 import { TEMPLATE_CATEGORIES } from '../../lib/templates'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
 import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
+import FontPicker from './FontPicker'
 
 const MOTION_DURATION = 0.6
 
@@ -418,17 +419,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
   return (
     <section className="space-y-3">
       <SectionTitle>Texto</SectionTitle>
-      <select
-        value={node.fontFamily}
-        onChange={(event) => patch({ fontFamily: event.target.value })}
-        className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
-      >
-        {FONTS.map((font) => (
-          <option key={font.value} value={font.value}>
-            {font.label}
-          </option>
-        ))}
-      </select>
+      <FontPicker value={node.fontFamily} onChange={(fontFamily) => patch({ fontFamily })} />
 
       <div className="flex items-center gap-2">
         <NumberField

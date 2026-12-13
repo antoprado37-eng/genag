@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
-import type { DesignDocument } from '../../lib/document/schema'
+import type { DesignDocument, SceneNode } from '../../lib/document/schema'
+import { cargarLetra } from '../../lib/letras'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import type { Preset } from '../../lib/formats'
@@ -40,9 +41,26 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   // guardado por su tamaño: cada diseño es un proyecto independiente.
   useEffect(() => {
     const parsed = initialDoc ? safeParseDocument(initialDoc) : null
-    if (parsed?.ok) init(parsed.document)
-    else init(createDocument(preset.label, preset))
-    setReady(true)
+    let activo = true
+    // El lienzo necesita las letras descargadas antes de dibujar.
+    const usadas: string[] = []
+    const recoletar = (nodes: SceneNode[]) => {
+      for (const node of nodes) {
+        if (node.type === 'text') usadas.push(node.fontFamily)
+        else if (node.type === 'group') recoletar(node.children)
+      }
+    }
+    if (parsed?.ok) parsed.document.pages.forEach((page) => recoletar(page.nodes))
+    const iniciales = ['Montserrat', 'Anton', "'Bebas Neue'", ...usadas]
+    void Promise.allSettled(iniciales.map(cargarLetra)).then(() => {
+      if (!activo) return
+      if (parsed?.ok) init(parsed.document)
+      else init(createDocument(preset.label, preset))
+      setReady(true)
+    })
+    return () => {
+      activo = false
+    }
   }, [preset, initialDoc, init])
 
   // Autoguardado en el dispositivo.
