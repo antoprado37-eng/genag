@@ -7,6 +7,29 @@ export type PreparedImage = {
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_DIMENSION = 2048
 
+/**
+ * Recorte para que una foto llene una caja (como fondo de un marco):
+ * recorta el sobrante simétricamente en vez de dejar huecos.
+ */
+export function coverCropFor(
+  boxWidth: number,
+  boxHeight: number,
+  srcWidth: number,
+  srcHeight: number,
+): { left: number; top: number; right: number; bottom: number } {
+  if (boxWidth <= 0 || boxHeight <= 0 || srcWidth <= 0 || srcHeight <= 0) {
+    return { left: 0, top: 0, right: 0, bottom: 0 }
+  }
+  const boxAspect = boxWidth / boxHeight
+  const srcAspect = srcWidth / srcHeight
+  if (srcAspect > boxAspect) {
+    const side = (1 - boxAspect / srcAspect) / 2
+    return { left: side, top: 0, right: side, bottom: 0 }
+  }
+  const side = (1 - srcAspect / boxAspect) / 2
+  return { left: 0, top: side, right: 0, bottom: side }
+}
+
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()

@@ -142,6 +142,7 @@
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en
   Elementos que insertan el marco listo para cambiar la foto adentro.
+- Las fotos en marcos **cubren la forma** (se recorta el sobrante), sin huecos.
 - **Catálogo de letras**: 1.860 fuentes buscables que se descargan al usarse
   (sin bloqueos), favicon y metadatos GENAG Studio.
 - **Limpieza de galería**: fuera las plantillas de código repetidas; quedan

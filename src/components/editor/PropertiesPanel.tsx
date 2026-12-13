@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { createId } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
-import { prepareImage } from '../../lib/assets/image'
+import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import {
@@ -855,15 +855,26 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
   async function replaceImage(file: File) {
     try {
       const prepared = await prepareImage(file)
-      // La foto nueva entra en el mismo rectángulo, sin deformarse y con el
-      // mismo centro. El recorte anterior se descarta porque era para la otra.
+      const base = {
+        src: prepared.src,
+        naturalWidth: prepared.width,
+        naturalHeight: prepared.height,
+      }
+      // En marcos (forma o esquinas redondeadas) la foto cubre la caja y el
+      // sobrante se recorta, como un fondo de marco. En fotos sueltas entra
+      // entera, sin deformarse y con el mismo centro.
+      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0) {
+        patch({
+          ...base,
+          crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),
+        })
+        return
+      }
       const scale = Math.min(node.width / prepared.width, node.height / prepared.height)
       const width = Math.max(1, Math.round(prepared.width * scale))
       const height = Math.max(1, Math.round(prepared.height * scale))
       patch({
-        src: prepared.src,
-        naturalWidth: prepared.width,
-        naturalHeight: prepared.height,
+        ...base,
         width,
         height,
         x: Math.round(node.x + node.width / 2 - width / 2),

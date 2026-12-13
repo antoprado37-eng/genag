@@ -92,6 +92,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Borrar elementos fácil: flotante, botón en Propiedades y tachos grandes en Capas.
 - [x] Capas: al frente/fondo/subir/bajar con un toque al seleccionar.
 - [x] Marcos para fotos insertables (círculo, estrella, corazón, triángulo).
+- [x] Fotos que cubren el marco (recorte simétrico, sin huecos).
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.

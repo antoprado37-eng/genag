@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
-import { prepareImage } from '../../lib/assets/image'
+import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import { createId, createImageNode } from '../../lib/document/factory'
 import { saveAsset } from '../../lib/storage/local'
 import { previewOfPage } from '../../lib/preview'
@@ -147,24 +147,41 @@ export default function CanvasStage({ engineRef }: Props) {
         )
 
       if (target) {
-        const fit = Math.min(target.width / prepared.width, target.height / prepared.height)
-        const width = Math.max(1, Math.round(prepared.width * fit))
-        const height = Math.max(1, Math.round(prepared.height * fit))
-        store.run({
-          type: 'updateNode',
-          pageId: page.id,
-          nodeId: target.id,
-          patch: {
-            src: prepared.src,
-            naturalWidth: prepared.width,
-            naturalHeight: prepared.height,
-            width,
-            height,
-            x: Math.round(target.x + target.width / 2 - width / 2),
-            y: Math.round(target.y + target.height / 2 - height / 2),
-            crop: { left: 0, top: 0, right: 0, bottom: 0 },
-          },
-        })
+        const base = {
+          src: prepared.src,
+          naturalWidth: prepared.width,
+          naturalHeight: prepared.height,
+        }
+        const targetFrame = target.type === 'image' ? target.frameShape : undefined
+        const targetRadius = target.type === 'image' ? target.radius : undefined
+        if ((targetFrame && targetFrame !== 'rect') || (targetRadius ?? 0) > 0) {
+          store.run({
+            type: 'updateNode',
+            pageId: page.id,
+            nodeId: target.id,
+            patch: {
+              ...base,
+              crop: coverCropFor(target.width, target.height, prepared.width, prepared.height),
+            },
+          })
+        } else {
+          const fit = Math.min(target.width / prepared.width, target.height / prepared.height)
+          const width = Math.max(1, Math.round(prepared.width * fit))
+          const height = Math.max(1, Math.round(prepared.height * fit))
+          store.run({
+            type: 'updateNode',
+            pageId: page.id,
+            nodeId: target.id,
+            patch: {
+              ...base,
+              width,
+              height,
+              x: Math.round(target.x + target.width / 2 - width / 2),
+              y: Math.round(target.y + target.height / 2 - height / 2),
+              crop: { left: 0, top: 0, right: 0, bottom: 0 },
+            },
+          })
+        }
         store.select([target.id])
       } else {
         const node = createImageNode(page, prepared.src, prepared.width, prepared.height)
