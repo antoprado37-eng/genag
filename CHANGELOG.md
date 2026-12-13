@@ -138,6 +138,8 @@
   violetas.
 - **Borrar fácil**: botón flotante rojo al seleccionar (celular), botón grande
   arriba en Propiedades y tachos grandes en Capas. Deshacer siempre disponible.
+- **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
+  Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Catálogo de letras**: 1.860 fuentes buscables que se descargan al usarse
   (sin bloqueos), favicon y metadatos GENAG Studio.
 - **Limpieza de galería**: fuera las plantillas de código repetidas; quedan

@@ -112,6 +112,16 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         <Trash2 size={16} /> Borrar elemento
       </button>
 
+      <section>
+        <SectionTitle>Orden</SectionTitle>
+        <div className="grid grid-cols-4 gap-1.5">
+          <ChipButton onClick={() => moveSelection('front')}>Al frente</ChipButton>
+          <ChipButton onClick={() => moveSelection('forward')}>Subir</ChipButton>
+          <ChipButton onClick={() => moveSelection('backward')}>Bajar</ChipButton>
+          <ChipButton onClick={() => moveSelection('back')}>Al fondo</ChipButton>
+        </div>
+      </section>
+
       <section className="space-y-3">
         <SliderField
           label="Rotación"

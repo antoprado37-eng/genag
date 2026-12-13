@@ -90,6 +90,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] SVG editable v1: nodo propio con color recoloreable.
 - [x] Texto curvo, sombras múltiples y reencuadre de foto con doble clic.
 - [x] Borrar elementos fácil: flotante, botón en Propiedades y tachos grandes en Capas.
+- [x] Capas: al frente/fondo/subir/bajar con un toque al seleccionar.
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.

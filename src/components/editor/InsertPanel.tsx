@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  ArrowDownToLine,
+  ArrowUpToLine,
   Circle,
   Diamond,
   ChevronDown,
@@ -663,6 +665,16 @@ function LayersOptions() {
     run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
   }
 
+  function moveTo(nodeId: string, where: 'front' | 'back') {
+    if (!page) return
+    run({
+      type: 'moveNode',
+      pageId: page.id,
+      nodeId,
+      toIndex: where === 'front' ? page.nodes.length - 1 : 0,
+    })
+  }
+
   function remove(nodeId: string) {
     if (!page) return
     run({ type: 'removeNode', pageId: page.id, nodeId })
@@ -681,49 +693,67 @@ function LayersOptions() {
           return (
             <li
               key={node.id}
-              className={`flex items-center gap-1 rounded-xl border px-2.5 py-2.5 ${
+              className={`rounded-xl border px-2.5 py-2.5 ${
                 selected ? 'border-accent/60 bg-accent/10' : 'border-line bg-surface-2/40'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => select([node.id])}
-                className="min-w-0 flex-1 truncate text-left text-xs text-violet-900"
-              >
-                {nodeLabel(node)}
-              </button>
-              <button
-                type="button"
-                title={node.visible ? 'Ocultar' : 'Mostrar'}
-                onClick={() => toggleVisible(node)}
-                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
-              >
-                {node.visible ? <Eye size={16} /> : <EyeOff size={16} />}
-              </button>
-              <button
-                type="button"
-                title="Subir capa"
-                onClick={() => move(node.id, 'forward')}
-                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
-              >
-                <ChevronUp size={16} />
-              </button>
-              <button
-                type="button"
-                title="Bajar capa"
-                onClick={() => move(node.id, 'backward')}
-                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
-              >
-                <ChevronDown size={16} />
-              </button>
-              <button
-                type="button"
-                title="Eliminar"
-                onClick={() => remove(node.id)}
-                className="rounded-lg bg-rose-100 p-2 text-rose-600 transition hover:bg-rose-200"
-              >
-                <Trash2 size={16} />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => select([node.id])}
+                  className="min-w-0 flex-1 truncate text-left text-xs text-violet-900"
+                >
+                  {nodeLabel(node)}
+                </button>
+                <button
+                  type="button"
+                  title={node.visible ? 'Ocultar' : 'Mostrar'}
+                  onClick={() => toggleVisible(node)}
+                  className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
+                >
+                  {node.visible ? <Eye size={16} /> : <EyeOff size={16} />}
+                </button>
+                <button
+                  type="button"
+                  title="Eliminar"
+                  onClick={() => remove(node.id)}
+                  className="rounded-lg bg-rose-100 p-2 text-rose-600 transition hover:bg-rose-200"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+              {selected && (
+                <div className="mt-2 grid grid-cols-4 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => moveTo(node.id, 'front')}
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                  >
+                    <ArrowUpToLine size={13} /> Al frente
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(node.id, 'forward')}
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                  >
+                    <ChevronUp size={13} /> Subir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(node.id, 'backward')}
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                  >
+                    <ChevronDown size={13} /> Bajar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveTo(node.id, 'back')}
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                  >
+                    <ArrowDownToLine size={13} /> Al fondo
+                  </button>
+                </div>
+              )}
             </li>
           )
         })}
