@@ -20,7 +20,7 @@ import {
   Triangle,
 } from 'lucide-react'
 import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
-import { parseSvgSize, prepareImage } from '../../lib/assets/image'
+import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, nodeLabel } from '../../lib/document/factory'
 import type { GroupNode, SceneNode } from '../../lib/document/schema'
@@ -322,7 +322,7 @@ function ShapeOptions() {
     addNode(node)
   }
 
-  async function addAsset(item: { url: string; name: string }) {
+  async function addAsset(item: (typeof BIBLIOTECA_ITEMS)[number]) {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     if (item.url.endsWith('.svg')) {
@@ -340,6 +340,44 @@ function ShapeOptions() {
     try {
       await img.decode()
     } catch {
+      return
+    }
+    // Un fondo elegido con una imagen/marco seleccionado va adentro de ese
+    // marco, no como foto nueva encima.
+    const state = useEditorStore.getState()
+    const selected =
+      state.selection.length === 1
+        ? page.nodes.find((node) => node.id === state.selection[0])
+        : undefined
+    if (item.folder === 'Fondos' && selected?.type === 'image') {
+      const natW = img.naturalWidth || 100
+      const natH = img.naturalHeight || 100
+      const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
+      if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+        state.run({
+          type: 'updateNode',
+          pageId: page.id,
+          nodeId: selected.id,
+          patch: { ...base, crop: coverCropFor(selected.width, selected.height, natW, natH) },
+        })
+      } else {
+        const fit = Math.min(selected.width / natW, selected.height / natH)
+        const w = Math.max(1, Math.round(natW * fit))
+        const h = Math.max(1, Math.round(natH * fit))
+        state.run({
+          type: 'updateNode',
+          pageId: page.id,
+          nodeId: selected.id,
+          patch: {
+            ...base,
+            width: w,
+            height: h,
+            x: Math.round(selected.x + selected.width / 2 - w / 2),
+            y: Math.round(selected.y + selected.height / 2 - h / 2),
+            crop: { left: 0, top: 0, right: 0, bottom: 0 },
+          },
+        })
+      }
       return
     }
     const node = createImageNode(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
@@ -567,7 +605,43 @@ function UploadOptions() {
         const size = parseSvgSize(text)
         addNode(createSvgNode(page, text, size.width, size.height))
       } else {
-        addNode(createImageNode(page, image.src, image.width, image.height))
+        // Si hay una imagen seleccionada, la foto nueva va adentro de esa
+        // imagen/marco en vez de entrar como una foto nueva encima.
+        const state = useEditorStore.getState()
+        const selected =
+          state.selection.length === 1
+            ? page.nodes.find((node) => node.id === state.selection[0])
+            : undefined
+        if (selected?.type === 'image') {
+          const base = { src: image.src, naturalWidth: image.width, naturalHeight: image.height }
+          if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+            state.run({
+              type: 'updateNode',
+              pageId: page.id,
+              nodeId: selected.id,
+              patch: { ...base, crop: coverCropFor(selected.width, selected.height, image.width, image.height) },
+            })
+          } else {
+            const fit = Math.min(selected.width / image.width, selected.height / image.height)
+            const w = Math.max(1, Math.round(image.width * fit))
+            const h = Math.max(1, Math.round(image.height * fit))
+            state.run({
+              type: 'updateNode',
+              pageId: page.id,
+              nodeId: selected.id,
+              patch: {
+                ...base,
+                width: w,
+                height: h,
+                x: Math.round(selected.x + selected.width / 2 - w / 2),
+                y: Math.round(selected.y + selected.height / 2 - h / 2),
+                crop: { left: 0, top: 0, right: 0, bottom: 0 },
+              },
+            })
+          }
+        } else {
+          addNode(createImageNode(page, image.src, image.width, image.height))
+        }
       }
       // Queda guardada en la librería para reutilizarla en otros diseños. Si
       // no hay espacio, el diseño igual ya tiene la imagen puesta.

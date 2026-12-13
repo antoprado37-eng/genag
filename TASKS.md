@@ -93,6 +93,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Capas: al frente/fondo/subir/bajar con un toque al seleccionar.
 - [x] Marcos para fotos insertables (círculo, estrella, corazón, triángulo).
 - [x] Fotos que cubren el marco (recorte simétrico, sin huecos).
+- [x] Subir/Biblioteca pone la foto adentro del marco seleccionado.
 - [x] Análisis Canva → Estudio en `docs/canva-analisis.md`.
 - [x] Copiar imagen al portapapeles.
 - [x] Guardar diseños como plantillas personalizadas.
