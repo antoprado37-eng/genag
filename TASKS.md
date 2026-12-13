@@ -91,6 +91,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Texto curvo, sombras múltiples y reencuadre de foto con doble clic.
 - [x] Borrar elementos fácil: flotante, botón en Propiedades y tachos grandes en Capas.
 - [x] Editor junto: riel Plantillas/Fotos y barra flotante al seleccionar.
+- [x] Zoom abajo a la derecha con slider; buscador en Plantillas del editor.
 - [x] Capas: al frente/fondo/subir/bajar con un toque al seleccionar.
 - [x] Marcos para fotos insertables (círculo, estrella, corazón, triángulo).
 - [x] Fotos que cubren el marco (recorte simétrico, sin huecos).

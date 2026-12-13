@@ -360,7 +360,7 @@ export default function CanvasStage({ engineRef }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-2 md:px-6 md:pb-24 md:pt-2"
+      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-40 pt-2 md:px-6 md:pb-40 md:pt-2 lg:pb-24"
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
@@ -400,7 +400,7 @@ export default function CanvasStage({ engineRef }: Props) {
         </div>
       </div>
 
-      <div className="absolute left-2 top-2 z-10 flex items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:left-4 md:top-4">
+      <div className="absolute bottom-24 right-2 z-10 flex items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:bottom-28 md:right-4 lg:bottom-4">
         <button
           type="button"
           title="Alejar"
@@ -420,6 +420,24 @@ export default function CanvasStage({ engineRef }: Props) {
         >
           {Math.round(zoom * 100)}%
         </button>
+        <input
+          type="range"
+          min={100}
+          max={600}
+          step={10}
+          value={Math.round(zoom * 100)}
+          aria-label="Zoom"
+          onChange={(event) => {
+            const view = engineRef.current?.getViewport()
+            if (view) {
+              engineRef.current?.setZoomAt(
+                { x: view.width / 2, y: view.height / 2 },
+                Number(event.target.value) / 100,
+              )
+            }
+          }}
+          className="w-16 accent-[#a855f7] sm:w-24"
+        />
         <button
           type="button"
           title="Acercar"
@@ -480,7 +498,7 @@ export default function CanvasStage({ engineRef }: Props) {
         </button>
       </div>
 
-      <div className="absolute bottom-2 left-1/2 z-10 flex max-w-[94vw] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur md:bottom-4">
+      <div className="absolute bottom-2 left-1/2 z-10 flex max-w-[calc(100%-13.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur sm:max-w-[60vw] md:bottom-4 lg:max-w-[50vw]">
         {doc.pages.map((pageItem, index) => (
           <button
             key={pageItem.id}

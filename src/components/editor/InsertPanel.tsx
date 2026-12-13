@@ -24,7 +24,7 @@ import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
 import type { DesignDocument, GroupNode, SceneNode } from '../../lib/document/schema'
-import { TEMPLATES } from '../../lib/templates'
+import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib/templates'
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
@@ -58,6 +58,8 @@ function TemplatesPanel() {
   const run = useEditorStore((state) => state.run)
   const setActivePage = useEditorStore((state) => state.setActivePage)
   const [customs, setCustoms] = useState<CustomTemplate[]>([])
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<TemplateCategory | 'Todas'>('Todas')
 
   useEffect(() => {
     let alive = true
@@ -86,11 +88,43 @@ function TemplatesPanel() {
     setActivePage(index)
   }
 
+  const normalize = (value: string) =>
+    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const needle = normalize(query.trim())
+  const matches = (text: string) => !needle || normalize(text).includes(needle)
+  const filteredTemplates = TEMPLATES.filter(
+    (template) =>
+      (category === 'Todas' || template.category === category) &&
+      matches(`${template.name} ${template.description} ${template.category}`),
+  )
+  const filteredCustoms = customs.filter(
+    (custom) =>
+      (category === 'Todas' || custom.category === category) && matches(custom.name),
+  )
+
   return (
     <section className="min-w-[220px]">
       <SectionTitle>Plantillas</SectionTitle>
+      <input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Buscar plantillas…"
+        aria-label="Buscar plantillas"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+      />
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
+          <ChipButton
+            key={item}
+            active={category === item}
+            onClick={() => setCategory(item)}
+          >
+            {item}
+          </ChipButton>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-2">
-        {TEMPLATES.map((template) => (
+        {filteredTemplates.map((template) => (
           <button
             key={template.id}
             type="button"
@@ -110,11 +144,11 @@ function TemplatesPanel() {
           </button>
         ))}
       </div>
-      {customs.length > 0 && (
+      {filteredCustoms.length > 0 && (
         <>
           <SectionTitle>Mis plantillas</SectionTitle>
           <div className="grid grid-cols-2 gap-2">
-            {customs.map((custom) => (
+            {filteredCustoms.map((custom) => (
               <button
                 key={custom.id}
                 type="button"

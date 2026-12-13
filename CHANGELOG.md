@@ -143,6 +143,8 @@
   el lienzo al seleccionar (al frente, duplicar, negrita, al fondo, borrar).
 - La barra de selección vive en una **franja propia arriba del lienzo**
   (fuera del diseño): aparece solo al seleccionar y no tapa nada.
+- **Zoom abajo a la derecha** con slider (encima del margen, sin encimarse con
+  las páginas) y buscador con categorías en el panel Plantillas del editor.
 - **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en
