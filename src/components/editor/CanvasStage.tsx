@@ -368,7 +368,7 @@ export default function CanvasStage({ engineRef, onOpenPanel }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-16 md:px-6 md:pb-24 md:pt-[4.5rem]"
+      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-20 pt-28 md:px-6 md:pb-24 md:pt-28 lg:pt-20"
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
