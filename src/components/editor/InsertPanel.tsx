@@ -48,9 +48,207 @@ export default function InsertPanel({ tool }: Props) {
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
       {tool === 'elementos' && <ShapeOptions />}
-      {tool === 'subir' && <UploadOptions />}
+      {tool === 'fotos' && <UploadOptions />}
+      {tool === 'fondos' && <BibliotecaPanel folder="Fondos" />}
+      {tool === 'marcos' && <BibliotecaPanel folder="Marcos" />}
+      {tool === 'stickers' && <StickersPanel />}
       {tool === 'capas' && <LayersOptions />}
     </div>
+  )
+}
+
+function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+  const [query, setQuery] = useState('')
+
+  const items = BIBLIOTECA_ITEMS.filter(
+    (item) =>
+      item.folder === folder && item.search.includes(query.trim().toLowerCase()),
+  )
+
+  async function pick(item: (typeof BIBLIOTECA_ITEMS)[number]) {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+
+    if (item.url.endsWith('.svg')) {
+      try {
+        const text = await (await fetch(item.url)).text()
+        const size = parseSvgSize(text)
+        addNode(createSvgNode(page, text, size.width, size.height))
+      } catch {
+        // Si no se pudo leer, se saltea.
+      }
+      return
+    }
+
+    const img = new Image()
+    img.src = item.url
+    try {
+      await img.decode()
+    } catch {
+      return
+    }
+    const natW = img.naturalWidth || 100
+    const natH = img.naturalHeight || 100
+
+    if (folder === 'Fondos') {
+      // Fondo elegido con una imagen/marco seleccionado: va adentro de ese marco.
+      const state = useEditorStore.getState()
+      const selected =
+        state.selection.length === 1
+          ? page.nodes.find((node) => node.id === state.selection[0])
+          : undefined
+      if (selected?.type === 'image') {
+        const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
+        if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+          state.run({
+            type: 'updateNode',
+            pageId: page.id,
+            nodeId: selected.id,
+            patch: { ...base, crop: coverCropFor(selected.width, selected.height, natW, natH) },
+          })
+        } else {
+          const fit = Math.min(selected.width / natW, selected.height / natH)
+          const w = Math.max(1, Math.round(natW * fit))
+          const h = Math.max(1, Math.round(natH * fit))
+          state.run({
+            type: 'updateNode',
+            pageId: page.id,
+            nodeId: selected.id,
+            patch: {
+              ...base,
+              width: w,
+              height: h,
+              x: Math.round(selected.x + selected.width / 2 - w / 2),
+              y: Math.round(selected.y + selected.height / 2 - h / 2),
+              crop: { left: 0, top: 0, right: 0, bottom: 0 },
+            },
+          })
+        }
+        return
+      }
+      // Sin selección: el fondo llena la página entera.
+      const node = createImageNode(page, item.url, natW, natH)
+      node.x = 0
+      node.y = 0
+      node.width = page.width
+      node.height = page.height
+      addNode(node)
+      return
+    }
+
+    const node = createImageNode(page, item.url, natW, natH)
+    const scale = Math.min((page.width * 0.4) / node.width, (page.height * 0.4) / node.height, 1)
+    node.width = Math.max(1, Math.round(node.width * scale))
+    node.height = Math.max(1, Math.round(node.height * scale))
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>{folder}</SectionTitle>
+      <input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={`Buscar ${folder.toLowerCase()}…`}
+        aria-label={`Buscar ${folder.toLowerCase()}`}
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+      />
+      {items.length === 0 ? (
+        <p className="text-[11px] text-[#7d6b91]">Sin resultados para tu búsqueda.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {items.map((item) => (
+            <button
+              key={item.url}
+              type="button"
+              title={item.name}
+              aria-label={`Agregar ${item.name}`}
+              onClick={() => void pick(item)}
+              className="overflow-hidden rounded-xl border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
+            >
+              <img
+                src={item.url}
+                alt={item.name}
+                loading="lazy"
+                className="h-20 w-full rounded-lg object-cover"
+              />
+              <span className="block truncate pt-1 text-center text-[10px] text-violet-900">
+                {item.name}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] leading-relaxed text-[#7d6b91]">
+        {folder === 'Fondos'
+          ? 'Tocar un fondo lo pone en toda la página (o adentro del marco seleccionado).'
+          : 'Tocar un marco lo suma al diseño, listo para mover y recolorear si es SVG.'}
+      </p>
+    </section>
+  )
+}
+
+function StickersPanel() {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+
+  function addSticker(symbol: string) {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    const node = createTextNode(page, symbol)
+    node.fontSize = Math.round(Math.min(page.width, page.height) * 0.2)
+    node.width = Math.round(node.fontSize * 1.4)
+    node.height = Math.round(node.fontSize * 1.4)
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    node.textAlign = 'center'
+    node.fill = '#111827'
+    addNode(node)
+  }
+
+  function addSvgElement(item: (typeof SVG_ELEMENTOS)[number]) {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    addNode(createSvgNode(page, item.svg, 100, 100))
+  }
+
+  return (
+    <section className="min-w-[220px]">
+      <SectionTitle>Stickers</SectionTitle>
+      <div className="grid grid-cols-5 gap-1.5">
+        {STICKERS.map((symbol) => (
+          <button
+            key={symbol}
+            type="button"
+            title={`Agregar ${symbol}`}
+            aria-label={`Agregar ${symbol}`}
+            onClick={() => addSticker(symbol)}
+            className="flex h-10 items-center justify-center rounded-xl border border-line bg-surface-2/60 text-lg transition hover:border-accent/60 hover:bg-surface-2"
+          >
+            {symbol}
+          </button>
+        ))}
+      </div>
+      <SectionTitle>Genag SVG</SectionTitle>
+      <div className="grid grid-cols-4 gap-1.5">
+        {SVG_ELEMENTOS.map((item) => (
+          <button
+            key={item.name}
+            type="button"
+            title={item.name}
+            aria-label={`Agregar ${item.name}`}
+            onClick={() => addSvgElement(item)}
+            className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
+          >
+            <img src={item.url} alt={item.name} loading="lazy" className="h-14 w-full object-contain" />
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

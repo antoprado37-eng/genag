@@ -1,13 +1,16 @@
 import type { LucideIcon } from 'lucide-react'
-import { ImagePlus, Layers, LayoutTemplate, Shapes, Type } from 'lucide-react'
+import { Image, Images, Layers, LayoutTemplate, Shapes, Sparkles, Sticker, Type } from 'lucide-react'
 
-export type Tool = 'plantillas' | 'texto' | 'elementos' | 'subir' | 'capas'
+export type Tool = 'plantillas' | 'texto' | 'elementos' | 'fotos' | 'fondos' | 'marcos' | 'stickers' | 'capas'
 
 const TOOLS: Array<{ id: Tool; label: string; icon: LucideIcon }> = [
   { id: 'plantillas', label: 'Plantillas', icon: LayoutTemplate },
   { id: 'texto', label: 'Texto', icon: Type },
   { id: 'elementos', label: 'Elementos', icon: Shapes },
-  { id: 'subir', label: 'Fotos', icon: ImagePlus },
+  { id: 'fotos', label: 'Fotos', icon: Image },
+  { id: 'fondos', label: 'Fondos', icon: Images },
+  { id: 'marcos', label: 'Marcos', icon: Sparkles },
+  { id: 'stickers', label: 'Stickers', icon: Sticker },
   { id: 'capas', label: 'Capas', icon: Layers },
 ]
 

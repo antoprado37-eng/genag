@@ -145,6 +145,8 @@
   (fuera del diseño): aparece solo al seleccionar y no tapa nada.
 - **Zoom abajo a la derecha** con slider (encima del margen, sin encimarse con
   las páginas) y buscador con categorías en el panel Plantillas del editor.
+- **Riel completo estilo imagen**: Plantillas · Elementos · Texto · Fotos ·
+  Fondos · Marcos · Stickers · Capas, cada uno con su panel buscable.
 - **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
 - **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en
