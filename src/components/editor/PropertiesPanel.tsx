@@ -104,6 +104,14 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </p>
       </section>
 
+      <button
+        type="button"
+        onClick={deleteSelection}
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-sm font-medium text-rose-600 transition hover:bg-rose-100"
+      >
+        <Trash2 size={16} /> Borrar elemento
+      </button>
+
       <section className="space-y-3">
         <SliderField
           label="Rotación"

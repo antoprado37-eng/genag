@@ -136,6 +136,8 @@
 - **Editor estilo Genag claro**: paneles lavanda/blancos con texto ciruela,
   barra superior y riel oscuros con logo y tagline, lienzo lavanda con puntos
   violetas.
+- **Borrar fácil**: botón flotante rojo al seleccionar (celular), botón grande
+  arriba en Propiedades y tachos grandes en Capas. Deshacer siempre disponible.
 - **Catálogo de letras**: 1.860 fuentes buscables que se descargan al usarse
   (sin bloqueos), favicon y metadatos GENAG Studio.
 - **Limpieza de galería**: fuera las plantillas de código repetidas; quedan

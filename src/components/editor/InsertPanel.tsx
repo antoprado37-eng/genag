@@ -681,7 +681,7 @@ function LayersOptions() {
           return (
             <li
               key={node.id}
-              className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 ${
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-2.5 ${
                 selected ? 'border-accent/60 bg-accent/10' : 'border-line bg-surface-2/40'
               }`}
             >
@@ -696,33 +696,33 @@ function LayersOptions() {
                 type="button"
                 title={node.visible ? 'Ocultar' : 'Mostrar'}
                 onClick={() => toggleVisible(node)}
-                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
+                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
               >
-                {node.visible ? <Eye size={13} /> : <EyeOff size={13} />}
+                {node.visible ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
               <button
                 type="button"
                 title="Subir capa"
                 onClick={() => move(node.id, 'forward')}
-                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
+                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
               >
-                <ChevronUp size={13} />
+                <ChevronUp size={16} />
               </button>
               <button
                 type="button"
                 title="Bajar capa"
                 onClick={() => move(node.id, 'backward')}
-                className="rounded p-1 text-[#7d6b91] hover:text-violet-950"
+                className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
               >
-                <ChevronDown size={13} />
+                <ChevronDown size={16} />
               </button>
               <button
                 type="button"
                 title="Eliminar"
                 onClick={() => remove(node.id)}
-                className="rounded p-1 text-[#7d6b91] hover:text-rose-400"
+                className="rounded-lg bg-rose-100 p-2 text-rose-600 transition hover:bg-rose-200"
               >
-                <Trash2 size={13} />
+                <Trash2 size={16} />
               </button>
             </li>
           )
