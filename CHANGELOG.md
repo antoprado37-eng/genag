@@ -140,6 +140,8 @@
   arriba en Propiedades y tachos grandes en Capas. Deshacer siempre disponible.
 - **Capas al frente/fondo con un toque**: al tocar una capa aparecen Al frente,
   Subir, Bajar y Al fondo; lo mismo en la sección Orden de Propiedades.
+- **Marcos para fotos visibles**: botones Círculo/Estrella/Corazón/Triángulo en
+  Elementos que insertan el marco listo para cambiar la foto adentro.
 - **Catálogo de letras**: 1.860 fuentes buscables que se descargan al usarse
   (sin bloqueos), favicon y metadatos GENAG Studio.
 - **Limpieza de galería**: fuera las plantillas de código repetidas; quedan

@@ -190,6 +190,42 @@ function ShapeOptions() {
     }
   }
 
+  /** Marco con forma listo para recibir una foto: fondo de color bloqueado + imagen recortada. */
+  function addPhotoFrame(shape: 'circle' | 'star' | 'heart' | 'triangle') {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    const size = Math.round(Math.min(page.width, page.height) * 0.35)
+    const x = Math.round((page.width - size) / 2)
+    const y = Math.round((page.height - size) / 2)
+
+    const backing =
+      shape === 'circle'
+        ? createEllipseNode(page)
+        : shape === 'star'
+          ? createStarNode(page)
+          : shape === 'heart'
+            ? createHeartNode(page)
+            : createTriangleNode(page)
+    backing.x = x - 6
+    backing.y = y - 6
+    backing.width = size + 12
+    backing.height = size + 12
+    backing.fill = '#7c5cff'
+    backing.stroke = '#7c5cff'
+    backing.strokeWidth = 0
+    backing.locked = true
+    addNode(backing)
+
+    const image = createImageNode(page, TRANSPARENT_PNG, 1, 1)
+    image.x = x
+    image.y = y
+    image.width = size
+    image.height = size
+    image.radius = 0
+    image.frameShape = shape
+    addNode(image)
+  }
+
   function addCollage(layout: '2' | '3' | '4' | '1+2') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
@@ -341,6 +377,17 @@ function ShapeOptions() {
         <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
         <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />
       </div>
+
+      <SectionTitle>Marcos para fotos</SectionTitle>
+      <div className="grid grid-cols-4 gap-2">
+        <ShapeButton label="Círculo" icon={Circle} onClick={() => addPhotoFrame('circle')} />
+        <ShapeButton label="Estrella" icon={Star} onClick={() => addPhotoFrame('star')} />
+        <ShapeButton label="Corazón" icon={Heart} onClick={() => addPhotoFrame('heart')} />
+        <ShapeButton label="Triángulo" icon={Triangle} onClick={() => addPhotoFrame('triangle')} />
+      </div>
+      <p className="text-[11px] leading-relaxed text-[#7d6b91]">
+        Tocá la forma y después cambiá la imagen o soltá una foto encima.
+      </p>
 
       <SectionTitle>Collage</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
