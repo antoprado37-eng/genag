@@ -176,6 +176,9 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Marcos con hueco real**: los marcos de los packs entran con la foto
+  recortada con la forma del hueco (trazado libre) y el borde encima;
+  tocás el hueco y subís tu foto adentro.
 - **El fondo va atrás, no pisa tu imagen**: al poner un fondo ya no reemplaza
   ni tapa la foto que tenías seleccionada; queda detrás de todo. Solo entra
   adentro si tenés seleccionado un marco/casillero vacío.

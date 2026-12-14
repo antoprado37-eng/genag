@@ -1,0 +1,1938 @@
+{
+  "version": 1,
+  "coordinateSystem": "SVG viewBox 0 0 1080 1080",
+  "frames": [
+    {
+      "id": "001_clasico_1",
+      "name": "clasico 1",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M155.0 155.0 H925.0 Q925.0 155.0 925.0 155.0 V925.0 Q925.0 925.0 925.0 925.0 H155.0 Q155.0 925.0 155.0 925.0 V155.0 Q155.0 155.0 155.0 155.0 Z",
+          "maskSvg": "01_clasicos/001_clasico_1/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/001_clasico_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/001_clasico_1/borde.svg",
+      "overlayPng": "01_clasicos/001_clasico_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "002_clasico_2",
+      "name": "clasico 2",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M200.0 155.0 H880.0 Q925.0 155.0 925.0 200.0 V880.0 Q925.0 925.0 880.0 925.0 H200.0 Q155.0 925.0 155.0 880.0 V200.0 Q155.0 155.0 200.0 155.0 Z",
+          "maskSvg": "01_clasicos/002_clasico_2/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/002_clasico_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/002_clasico_2/borde.svg",
+      "overlayPng": "01_clasicos/002_clasico_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "003_clasico_3",
+      "name": "clasico 3",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M145.0 245.0 H935.0 Q950.0 245.0 950.0 260.0 V820.0 Q950.0 835.0 935.0 835.0 H145.0 Q130.0 835.0 130.0 820.0 V260.0 Q130.0 245.0 145.0 245.0 Z",
+          "maskSvg": "01_clasicos/003_clasico_3/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/003_clasico_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/003_clasico_3/borde.svg",
+      "overlayPng": "01_clasicos/003_clasico_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "004_clasico_4",
+      "name": "clasico 4",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M270.0 130.0 H810.0 Q830.0 130.0 830.0 150.0 V930.0 Q830.0 950.0 810.0 950.0 H270.0 Q250.0 950.0 250.0 930.0 V150.0 Q250.0 130.0 270.0 130.0 Z",
+          "maskSvg": "01_clasicos/004_clasico_4/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/004_clasico_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/004_clasico_4/borde.svg",
+      "overlayPng": "01_clasicos/004_clasico_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "005_clasico_5",
+      "name": "clasico 5",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M245.0 145.0 H835.0 Q935.0 145.0 935.0 245.0 V835.0 Q935.0 935.0 835.0 935.0 H245.0 Q145.0 935.0 145.0 835.0 V245.0 Q145.0 145.0 245.0 145.0 Z",
+          "maskSvg": "01_clasicos/005_clasico_5/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/005_clasico_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/005_clasico_5/borde.svg",
+      "overlayPng": "01_clasicos/005_clasico_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "006_clasico_6",
+      "name": "clasico 6",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M195.0 205.0 H885.0 Q950.0 205.0 950.0 270.0 V810.0 Q950.0 875.0 885.0 875.0 H195.0 Q130.0 875.0 130.0 810.0 V270.0 Q130.0 205.0 195.0 205.0 Z",
+          "maskSvg": "01_clasicos/006_clasico_6/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/006_clasico_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/006_clasico_6/borde.svg",
+      "overlayPng": "01_clasicos/006_clasico_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "007_clasico_7",
+      "name": "clasico 7",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M340.0 130.0 H740.0 Q875.0 130.0 875.0 265.0 V815.0 Q875.0 950.0 740.0 950.0 H340.0 Q205.0 950.0 205.0 815.0 V265.0 Q205.0 130.0 340.0 130.0 Z",
+          "maskSvg": "01_clasicos/007_clasico_7/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/007_clasico_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/007_clasico_7/borde.svg",
+      "overlayPng": "01_clasicos/007_clasico_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "008_clasico_8",
+      "name": "clasico 8",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M115.0 300.0 H965.0 Q965.0 300.0 965.0 300.0 V780.0 Q965.0 780.0 965.0 780.0 H115.0 Q115.0 780.0 115.0 780.0 V300.0 Q115.0 300.0 115.0 300.0 Z",
+          "maskSvg": "01_clasicos/008_clasico_8/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/008_clasico_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/008_clasico_8/borde.svg",
+      "overlayPng": "01_clasicos/008_clasico_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "009_clasico_9",
+      "name": "clasico 9",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M370.0 115.0 H710.0 Q795.0 115.0 795.0 200.0 V880.0 Q795.0 965.0 710.0 965.0 H370.0 Q285.0 965.0 285.0 880.0 V200.0 Q285.0 115.0 370.0 115.0 Z",
+          "maskSvg": "01_clasicos/009_clasico_9/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/009_clasico_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/009_clasico_9/borde.svg",
+      "overlayPng": "01_clasicos/009_clasico_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "010_clasico_10",
+      "name": "clasico 10",
+      "category": "01_clasicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M160.0 140.0 H920.0 Q940.0 140.0 940.0 160.0 V920.0 Q940.0 940.0 920.0 940.0 H160.0 Q140.0 940.0 140.0 920.0 V160.0 Q140.0 140.0 160.0 140.0 Z",
+          "maskSvg": "01_clasicos/010_clasico_10/foto_1_mascara.svg",
+          "maskPng": "01_clasicos/010_clasico_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "01_clasicos/010_clasico_10/borde.svg",
+      "overlayPng": "01_clasicos/010_clasico_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "011_ovalo_1",
+      "name": "ovalo 1",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M165 540 A375 375 0 1 0 915 540 A375 375 0 1 0 165 540 Z",
+          "maskSvg": "02_circulos_ovalos/011_ovalo_1/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/011_ovalo_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/011_ovalo_1/borde.svg",
+      "overlayPng": "02_circulos_ovalos/011_ovalo_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "012_ovalo_2",
+      "name": "ovalo 2",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M130 540 A410 290 0 1 0 950 540 A410 290 0 1 0 130 540 Z",
+          "maskSvg": "02_circulos_ovalos/012_ovalo_2/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/012_ovalo_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/012_ovalo_2/borde.svg",
+      "overlayPng": "02_circulos_ovalos/012_ovalo_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "013_ovalo_3",
+      "name": "ovalo 3",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M250 540 A290 410 0 1 0 830 540 A290 410 0 1 0 250 540 Z",
+          "maskSvg": "02_circulos_ovalos/013_ovalo_3/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/013_ovalo_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/013_ovalo_3/borde.svg",
+      "overlayPng": "02_circulos_ovalos/013_ovalo_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "014_ovalo_4",
+      "name": "ovalo 4",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M150 540 A390 340 0 1 0 930 540 A390 340 0 1 0 150 540 Z",
+          "maskSvg": "02_circulos_ovalos/014_ovalo_4/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/014_ovalo_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/014_ovalo_4/borde.svg",
+      "overlayPng": "02_circulos_ovalos/014_ovalo_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "015_ovalo_5",
+      "name": "ovalo 5",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M200 540 A340 390 0 1 0 880 540 A340 390 0 1 0 200 540 Z",
+          "maskSvg": "02_circulos_ovalos/015_ovalo_5/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/015_ovalo_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/015_ovalo_5/borde.svg",
+      "overlayPng": "02_circulos_ovalos/015_ovalo_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "016_ovalo_6",
+      "name": "ovalo 6",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M120 540 A420 220 0 1 0 960 540 A420 220 0 1 0 120 540 Z",
+          "maskSvg": "02_circulos_ovalos/016_ovalo_6/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/016_ovalo_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/016_ovalo_6/borde.svg",
+      "overlayPng": "02_circulos_ovalos/016_ovalo_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "017_ovalo_7",
+      "name": "ovalo 7",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M320 540 A220 420 0 1 0 760 540 A220 420 0 1 0 320 540 Z",
+          "maskSvg": "02_circulos_ovalos/017_ovalo_7/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/017_ovalo_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/017_ovalo_7/borde.svg",
+      "overlayPng": "02_circulos_ovalos/017_ovalo_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "018_ovalo_8",
+      "name": "ovalo 8",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M175 540 A365 365 0 1 0 905 540 A365 365 0 1 0 175 540 Z",
+          "maskSvg": "02_circulos_ovalos/018_ovalo_8/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/018_ovalo_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/018_ovalo_8/borde.svg",
+      "overlayPng": "02_circulos_ovalos/018_ovalo_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "019_ovalo_9",
+      "name": "ovalo 9",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M140 540 A400 320 0 1 0 940 540 A400 320 0 1 0 140 540 Z",
+          "maskSvg": "02_circulos_ovalos/019_ovalo_9/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/019_ovalo_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/019_ovalo_9/borde.svg",
+      "overlayPng": "02_circulos_ovalos/019_ovalo_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "020_ovalo_10",
+      "name": "ovalo 10",
+      "category": "02_circulos_ovalos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M220 540 A320 400 0 1 0 860 540 A320 400 0 1 0 220 540 Z",
+          "maskSvg": "02_circulos_ovalos/020_ovalo_10/foto_1_mascara.svg",
+          "maskPng": "02_circulos_ovalos/020_ovalo_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "02_circulos_ovalos/020_ovalo_10/borde.svg",
+      "overlayPng": "02_circulos_ovalos/020_ovalo_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "021_geometrico_1",
+      "name": "geometrico 1",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 100.00 L921.05 760.00 L158.95 760.00 Z",
+          "maskSvg": "03_geometricos/021_geometrico_1/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/021_geometrico_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/021_geometrico_1/borde.svg",
+      "overlayPng": "03_geometricos/021_geometrico_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "022_geometrico_2",
+      "name": "geometrico 2",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M960.00 540.00 L540.00 960.00 L120.00 540.00 L540.00 120.00 Z",
+          "maskSvg": "03_geometricos/022_geometrico_2/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/022_geometrico_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/022_geometrico_2/borde.svg",
+      "overlayPng": "03_geometricos/022_geometrico_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "023_geometrico_3",
+      "name": "geometrico 3",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 125.00 L934.69 411.76 L783.93 875.74 L296.07 875.74 L145.31 411.76 Z",
+          "maskSvg": "03_geometricos/023_geometrico_3/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/023_geometrico_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/023_geometrico_3/borde.svg",
+      "overlayPng": "03_geometricos/023_geometrico_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "024_geometrico_4",
+      "name": "geometrico 4",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M960.00 540.00 L750.00 903.73 L330.00 903.73 L120.00 540.00 L330.00 176.27 L750.00 176.27 Z",
+          "maskSvg": "03_geometricos/024_geometrico_4/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/024_geometrico_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/024_geometrico_4/borde.svg",
+      "overlayPng": "03_geometricos/024_geometrico_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "025_geometrico_5",
+      "name": "geometrico 5",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M923.41 698.81 L698.81 923.41 L381.19 923.41 L156.59 698.81 L156.59 381.19 L381.19 156.59 L698.81 156.59 L923.41 381.19 Z",
+          "maskSvg": "03_geometricos/025_geometrico_5/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/025_geometrico_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/025_geometrico_5/borde.svg",
+      "overlayPng": "03_geometricos/025_geometrico_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "026_geometrico_6",
+      "name": "geometrico 6",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 115.00 L908.06 327.50 L908.06 752.50 L540.00 965.00 L171.94 752.50 L171.94 327.50 Z",
+          "maskSvg": "03_geometricos/026_geometrico_6/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/026_geometrico_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/026_geometrico_6/borde.svg",
+      "overlayPng": "03_geometricos/026_geometrico_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "027_geometrico_7",
+      "name": "geometrico 7",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 130.00 L703.87 314.45 L929.93 413.30 L805.15 626.15 L780.99 871.70 L540.00 818.80 L299.01 871.70 L274.85 626.15 L150.07 413.30 L376.13 314.45 Z",
+          "maskSvg": "03_geometricos/027_geometrico_7/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/027_geometrico_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/027_geometrico_7/borde.svg",
+      "overlayPng": "03_geometricos/027_geometrico_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "028_geometrico_8",
+      "name": "geometrico 8",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 125.00 L667.05 233.27 L833.45 246.55 L846.73 412.95 L955.00 540.00 L846.73 667.05 L833.45 833.45 L667.05 846.73 L540.00 955.00 L412.95 846.73 L246.55 833.45 L233.27 667.05 L125.00 540.00 L233.27 412.95 L246.55 246.55 L412.95 233.27 Z",
+          "maskSvg": "03_geometricos/028_geometrico_8/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/028_geometrico_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/028_geometrico_8/borde.svg",
+      "overlayPng": "03_geometricos/028_geometrico_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "029_geometrico_9",
+      "name": "geometrico 9",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M822.84 822.84 L257.16 822.84 L257.16 257.16 L822.84 257.16 Z",
+          "maskSvg": "03_geometricos/029_geometrico_9/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/029_geometrico_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/029_geometrico_9/borde.svg",
+      "overlayPng": "03_geometricos/029_geometrico_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "030_geometrico_10",
+      "name": "geometrico 10",
+      "category": "03_geometricos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 130.00 L645.16 216.36 L780.99 208.30 L815.31 339.98 L929.93 413.30 L880.30 540.00 L929.93 666.70 L815.31 740.02 L780.99 871.70 L645.16 863.64 L540.00 950.00 L434.84 863.64 L299.01 871.70 L264.69 740.02 L150.07 666.70 L199.70 540.00 L150.07 413.30 L264.69 339.98 L299.01 208.30 L434.84 216.36 Z",
+          "maskSvg": "03_geometricos/030_geometrico_10/foto_1_mascara.svg",
+          "maskPng": "03_geometricos/030_geometrico_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "03_geometricos/030_geometrico_10/borde.svg",
+      "overlayPng": "03_geometricos/030_geometrico_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "031_corazon_1",
+      "name": "corazon 1",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 369.50 C307.80 98.60 32.60 412.50 273.40 644.70 C385.20 760.80 479.80 821.00 540.00 872.60 C600.20 821.00 694.80 760.80 806.60 644.70 C1047.40 412.50 772.20 98.60 540.00 369.50 Z",
+          "maskSvg": "04_corazones/031_corazon_1/foto_1_mascara.svg",
+          "maskPng": "04_corazones/031_corazon_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/031_corazon_1/borde.svg",
+      "overlayPng": "04_corazones/031_corazon_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "032_corazon_2",
+      "name": "corazon 2",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 355.50 C316.66 59.40 51.95 402.50 283.57 656.30 C391.10 783.20 482.10 849.00 540.00 905.40 C597.90 849.00 688.90 783.20 796.43 656.30 C1028.05 402.50 763.34 59.40 540.00 355.50 Z",
+          "maskSvg": "04_corazones/032_corazon_2/foto_1_mascara.svg",
+          "maskPng": "04_corazones/032_corazon_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/032_corazon_2/borde.svg",
+      "overlayPng": "04_corazones/032_corazon_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "033_corazon_3",
+      "name": "corazon 3",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 374.75 C293.49 113.30 1.33 416.25 256.97 640.35 C375.66 752.40 476.09 810.50 540.00 860.30 C603.91 810.50 704.34 752.40 823.03 640.35 C1078.67 416.25 786.51 113.30 540.00 374.75 Z",
+          "maskSvg": "04_corazones/033_corazon_3/foto_1_mascara.svg",
+          "maskPng": "04_corazones/033_corazon_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/033_corazon_3/borde.svg",
+      "overlayPng": "04_corazones/033_corazon_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "034_corazon_4",
+      "name": "corazon 4",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 359.00 C308.99 69.20 35.20 405.00 274.76 653.40 C385.99 777.60 480.11 842.00 540.00 897.20 C599.89 842.00 694.01 777.60 805.24 653.40 C1044.80 405.00 771.01 69.20 540.00 359.00 Z",
+          "maskSvg": "04_corazones/034_corazon_4/foto_1_mascara.svg",
+          "maskPng": "04_corazones/034_corazon_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/034_corazon_4/borde.svg",
+      "overlayPng": "04_corazones/034_corazon_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "035_corazon_5",
+      "name": "corazon 5",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 376.50 C289.82 118.20 -6.69 417.50 252.75 638.90 C373.21 749.60 475.14 807.00 540.00 856.20 C604.86 807.00 706.79 749.60 827.25 638.90 C1086.69 417.50 790.18 118.20 540.00 376.50 Z",
+          "maskSvg": "04_corazones/035_corazon_5/foto_1_mascara.svg",
+          "maskPng": "04_corazones/035_corazon_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/035_corazon_5/borde.svg",
+      "overlayPng": "04_corazones/035_corazon_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "036_corazon_6",
+      "name": "corazon 6",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 362.50 C331.02 79.00 83.34 407.50 300.06 650.50 C400.68 772.00 485.82 835.00 540.00 889.00 C594.18 835.00 679.32 772.00 779.94 650.50 C996.66 407.50 748.98 79.00 540.00 362.50 Z",
+          "maskSvg": "04_corazones/036_corazon_6/foto_1_mascara.svg",
+          "maskPng": "04_corazones/036_corazon_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/036_corazon_6/borde.svg",
+      "overlayPng": "04_corazones/036_corazon_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "037_corazon_7",
+      "name": "corazon 7",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 369.50 C307.80 98.60 32.60 412.50 273.40 644.70 C385.20 760.80 479.80 821.00 540.00 872.60 C600.20 821.00 694.80 760.80 806.60 644.70 C1047.40 412.50 772.20 98.60 540.00 369.50 Z",
+          "maskSvg": "04_corazones/037_corazon_7/foto_1_mascara.svg",
+          "maskPng": "04_corazones/037_corazon_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/037_corazon_7/borde.svg",
+      "overlayPng": "04_corazones/037_corazon_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "038_corazon_8",
+      "name": "corazon 8",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 360.75 C306.59 74.10 29.95 406.25 272.00 651.95 C384.39 774.80 479.49 838.50 540.00 893.10 C600.51 838.50 695.61 774.80 808.00 651.95 C1050.05 406.25 773.41 74.10 540.00 360.75 Z",
+          "maskSvg": "04_corazones/038_corazon_8/foto_1_mascara.svg",
+          "maskPng": "04_corazones/038_corazon_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/038_corazon_8/borde.svg",
+      "overlayPng": "04_corazones/038_corazon_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "039_corazon_9",
+      "name": "corazon 9",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 367.75 C288.66 93.70 -9.23 411.25 251.42 646.15 C372.44 763.60 474.84 824.50 540.00 876.70 C605.16 824.50 707.56 763.60 828.58 646.15 C1089.23 411.25 791.34 93.70 540.00 367.75 Z",
+          "maskSvg": "04_corazones/039_corazon_9/foto_1_mascara.svg",
+          "maskPng": "04_corazones/039_corazon_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/039_corazon_9/borde.svg",
+      "overlayPng": "04_corazones/039_corazon_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "040_corazon_10",
+      "name": "corazon 10",
+      "category": "04_corazones",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 357.25 C308.99 64.30 35.20 403.75 274.76 654.85 C385.99 780.40 480.11 845.50 540.00 901.30 C599.89 845.50 694.01 780.40 805.24 654.85 C1044.80 403.75 771.01 64.30 540.00 357.25 Z",
+          "maskSvg": "04_corazones/040_corazon_10/foto_1_mascara.svg",
+          "maskPng": "04_corazones/040_corazon_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "04_corazones/040_corazon_10/borde.svg",
+      "overlayPng": "04_corazones/040_corazon_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "041_organico_1",
+      "name": "organico 1",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M921.42 540.00 L926.05 560.23 L928.36 580.82 L928.34 601.51 L926.04 622.06 L921.60 642.25 L915.22 661.92 L907.15 680.94 L897.65 699.24 L886.99 716.80 L875.39 733.64 L863.04 749.79 L850.09 765.29 L836.60 780.18 L822.62 794.47 L808.13 808.13 L793.09 821.09 L777.45 833.23 L761.17 844.42 L744.22 854.47 L726.61 863.21 L708.39 870.48 L689.66 876.13 L670.55 880.10 L651.24 882.35 L631.90 882.96 L612.71 882.05 L593.83 879.86 L575.38 876.64 L557.44 872.74 L540.00 868.50 L523.01 864.25 L506.33 860.31 L489.81 856.91 L473.21 854.23 L456.32 852.31 L438.91 851.11 L420.82 850.48 L401.91 850.15 L382.16 849.78 L361.61 848.99 L340.41 847.34 L318.83 844.42 L297.19 839.84 L275.92 833.29 L255.44 824.56 L236.24 813.51 L218.74 800.15 L203.34 784.60 L190.34 767.07 L179.97 747.86 L172.31 727.35 L167.34 705.92 L164.91 683.98 L164.78 661.92 L166.61 640.05 L170.02 618.64 L174.60 597.87 L179.93 577.85 L185.64 558.57 L191.42 540.00 L197.05 522.03 L202.36 504.51 L207.33 487.31 L211.99 470.28 L216.47 453.31 L220.95 436.33 L225.64 419.33 L230.77 402.32 L236.56 385.39 L243.19 368.64 L250.81 352.20 L259.50 336.21 L269.29 320.78 L280.13 306.01 L291.94 291.94 L304.63 278.59 L318.05 265.92 L332.09 253.83 L346.63 242.24 L361.61 231.01 L376.97 220.04 L392.74 209.25 L408.94 198.58 L425.65 188.08 L442.96 177.83 L460.93 168.01 L479.63 158.84 L499.08 150.64 L519.23 143.74 L540.00 138.50 L561.21 135.25 L582.64 134.31 L604.00 135.90 L624.98 140.18 L645.26 147.18 L664.50 156.84 L682.43 168.96 L698.83 183.26 L713.57 199.35 L726.61 216.79 L738.00 235.11 L747.91 253.83 L756.60 272.52 L764.38 290.80 L771.63 308.37 L778.73 325.04 L786.05 340.75 L793.92 355.52 L802.57 369.48 L812.17 382.86 L822.75 395.93 L834.23 409.00 L846.43 422.37 L859.05 436.33 L871.74 451.11 L884.07 466.87 L895.61 483.68 L905.93 501.54 L914.64 520.37 Z",
+          "maskSvg": "05_organicos/041_organico_1/foto_1_mascara.svg",
+          "maskPng": "05_organicos/041_organico_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/041_organico_1/borde.svg",
+      "overlayPng": "05_organicos/041_organico_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "042_organico_2",
+      "name": "organico 2",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M958.56 540.00 L966.23 561.48 L969.91 583.45 L969.23 605.37 L964.08 626.67 L954.65 646.83 L941.39 665.40 L924.99 682.10 L906.28 696.81 L886.17 709.60 L865.57 720.74 L845.29 730.63 L825.99 739.79 L808.10 748.75 L791.85 758.05 L777.23 768.10 L764.02 779.23 L751.85 791.55 L740.25 805.02 L728.72 819.43 L716.76 834.39 L703.98 849.44 L690.06 864.08 L674.85 877.79 L658.31 890.13 L640.53 900.74 L621.66 909.42 L601.95 916.07 L581.62 920.74 L560.91 923.55 L540.00 924.72 L519.05 924.45 L498.14 922.94 L477.35 920.33 L456.73 916.69 L436.34 912.00 L416.27 906.17 L396.66 899.04 L377.72 890.46 L359.68 880.29 L342.80 868.42 L327.34 854.87 L313.51 839.75 L301.43 823.27 L291.12 805.78 L282.44 787.65 L275.12 769.32 L268.74 751.21 L262.79 733.66 L256.67 716.92 L249.82 701.09 L241.74 686.13 L232.04 671.84 L220.54 657.91 L207.30 643.94 L192.60 629.51 L176.97 614.20 L161.14 597.70 L145.99 579.82 L132.44 560.54 L121.44 540.00 L113.77 518.52 L110.09 496.55 L110.77 474.63 L115.92 453.33 L125.35 433.17 L138.61 414.60 L155.01 397.90 L173.72 383.19 L193.83 370.40 L214.43 359.26 L234.71 349.37 L254.01 340.21 L271.90 331.25 L288.15 321.95 L302.77 311.90 L315.98 300.77 L328.15 288.45 L339.75 274.98 L351.28 260.57 L363.24 245.61 L376.02 230.56 L389.94 215.92 L405.15 202.21 L421.69 189.87 L439.47 179.26 L458.34 170.58 L478.05 163.93 L498.38 159.26 L519.09 156.45 L540.00 155.28 L560.95 155.55 L581.86 157.06 L602.65 159.67 L623.27 163.31 L643.66 168.00 L663.73 173.83 L683.34 180.96 L702.28 189.54 L720.32 199.71 L737.20 211.58 L752.66 225.13 L766.49 240.25 L778.57 256.73 L788.88 274.22 L797.56 292.35 L804.88 310.68 L811.26 328.79 L817.21 346.34 L823.33 363.08 L830.18 378.91 L838.26 393.87 L847.96 408.16 L859.46 422.09 L872.70 436.06 L887.40 450.49 L903.03 465.80 L918.86 482.30 L934.01 500.18 L947.56 519.46 Z",
+          "maskSvg": "05_organicos/042_organico_2/foto_1_mascara.svg",
+          "maskPng": "05_organicos/042_organico_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/042_organico_2/borde.svg",
+      "overlayPng": "05_organicos/042_organico_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "043_organico_3",
+      "name": "organico 3",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M965.21 540.00 L967.27 560.73 L965.93 581.45 L960.79 601.71 L951.71 621.03 L938.90 638.97 L922.93 655.20 L904.65 669.61 L885.16 682.29 L865.65 693.64 L847.27 704.26 L830.94 714.95 L817.29 726.54 L806.52 739.83 L798.39 755.42 L792.27 773.58 L787.22 794.22 L782.10 816.82 L775.77 840.47 L767.22 863.98 L755.71 885.95 L740.87 905.03 L722.72 920.00 L701.68 929.98 L678.45 934.55 L653.95 933.77 L629.12 928.20 L604.81 918.86 L581.66 907.04 L560.05 894.21 L540.00 881.77 L521.27 870.94 L503.38 862.60 L485.75 857.18 L467.76 854.68 L448.94 854.68 L428.96 856.42 L407.78 858.93 L385.57 861.16 L362.73 862.14 L339.79 861.09 L317.35 857.45 L295.97 850.99 L276.12 841.73 L258.07 829.92 L241.96 815.96 L227.74 800.34 L215.25 783.50 L204.28 765.84 L194.65 747.66 L186.22 729.12 L178.97 710.33 L172.96 691.31 L168.36 672.09 L165.33 652.72 L163.98 633.29 L164.33 613.94 L166.21 594.82 L169.29 576.08 L173.03 557.81 L176.81 540.00 L179.95 522.53 L181.85 505.15 L182.09 487.51 L180.54 469.25 L177.37 450.03 L173.11 429.62 L168.61 408.00 L164.92 385.37 L163.18 362.22 L164.49 339.26 L169.74 317.36 L179.46 297.46 L193.81 280.43 L212.49 266.95 L234.79 257.39 L259.67 251.73 L285.94 249.51 L312.36 249.89 L337.83 251.75 L361.51 253.75 L382.94 254.59 L402.05 253.11 L419.14 248.47 L434.82 240.28 L449.90 228.64 L465.20 214.15 L481.47 197.85 L499.25 181.04 L518.79 165.21 L540.00 151.77 L562.53 141.94 L585.79 136.59 L609.08 136.16 L631.68 140.63 L652.99 149.56 L672.59 162.15 L690.32 177.41 L706.24 194.27 L720.65 211.71 L733.99 228.89 L746.74 245.23 L759.38 260.41 L772.27 274.41 L785.62 287.42 L799.44 299.78 L813.63 311.87 L827.95 324.10 L842.11 336.76 L855.86 350.07 L868.99 364.12 L881.44 378.92 L893.20 394.39 L904.40 410.48 L915.14 427.14 L925.52 444.35 L935.50 462.16 L944.91 480.62 L953.37 499.77 L960.35 519.60 Z",
+          "maskSvg": "05_organicos/043_organico_3/foto_1_mascara.svg",
+          "maskPng": "05_organicos/043_organico_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/043_organico_3/borde.svg",
+      "overlayPng": "05_organicos/043_organico_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "044_organico_4",
+      "name": "organico 4",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M904.34 540.00 L894.05 558.55 L883.41 576.09 L873.46 592.81 L865.05 609.09 L858.79 625.42 L854.91 642.32 L853.29 660.26 L853.46 679.56 L854.62 700.31 L855.79 722.32 L855.90 745.15 L853.93 768.08 L849.02 790.24 L840.59 810.65 L828.40 828.40 L812.55 842.70 L793.51 853.06 L772.00 859.32 L748.92 861.70 L725.23 860.83 L701.85 857.65 L679.50 853.33 L658.68 849.17 L639.56 846.41 L622.02 846.10 L605.67 848.97 L589.95 855.34 L574.17 865.07 L557.69 877.53 L540.00 891.72 L520.80 906.31 L500.08 919.82 L478.10 930.79 L455.42 937.91 L432.77 940.19 L411.00 937.03 L390.93 928.34 L373.26 914.50 L358.45 896.31 L346.64 874.91 L337.61 851.66 L330.80 827.93 L325.39 805.03 L320.32 783.97 L314.53 765.47 L306.98 749.81 L296.89 736.87 L283.77 726.17 L267.55 716.93 L248.60 708.24 L227.70 699.12 L205.96 688.72 L184.72 676.38 L165.40 661.72 L149.34 644.68 L137.65 625.52 L131.09 604.76 L130.00 583.09 L134.22 561.27 L143.14 540.00 L155.78 519.86 L170.89 501.20 L187.07 484.10 L202.97 468.36 L217.41 453.56 L229.50 439.11 L238.75 424.36 L245.07 408.69 L248.79 391.62 L250.61 372.92 L251.45 352.61 L252.38 331.03 L254.46 308.77 L258.62 286.64 L265.54 265.54 L275.64 246.40 L288.97 230.00 L305.28 216.93 L324.06 207.48 L344.63 201.61 L366.22 198.94 L388.10 198.82 L409.63 200.38 L430.39 202.66 L450.16 204.72 L468.95 205.75 L486.97 205.18 L504.55 202.75 L522.10 198.53 L540.00 192.92 L558.52 186.57 L577.80 180.34 L597.79 175.16 L618.24 171.90 L638.79 171.31 L658.95 173.90 L678.24 179.86 L696.22 189.11 L712.60 201.26 L727.24 215.69 L740.25 231.65 L751.92 248.32 L762.73 264.95 L773.24 280.96 L784.05 295.95 L795.67 309.79 L808.46 322.61 L822.54 334.72 L837.79 346.61 L853.78 358.84 L869.87 371.92 L885.23 386.29 L898.96 402.21 L910.19 419.72 L918.21 438.66 L922.52 458.69 L922.95 479.35 L919.68 500.09 L913.21 520.44 Z",
+          "maskSvg": "05_organicos/044_organico_4/foto_1_mascara.svg",
+          "maskPng": "05_organicos/044_organico_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/044_organico_4/borde.svg",
+      "overlayPng": "05_organicos/044_organico_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "045_organico_5",
+      "name": "organico 5",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M891.64 540.00 L882.60 557.26 L874.63 573.82 L868.07 589.96 L863.04 606.02 L859.45 622.31 L857.03 639.05 L855.31 656.38 L853.77 674.33 L851.83 692.77 L848.93 711.50 L844.62 730.22 L838.57 748.58 L830.59 766.26 L820.67 783.00 L808.94 798.59 L795.63 812.98 L781.04 826.21 L765.49 838.42 L749.27 849.86 L732.62 860.79 L715.65 871.47 L698.41 882.11 L680.84 892.79 L662.82 903.46 L644.21 913.94 L624.86 923.89 L604.71 932.85 L583.76 940.30 L562.11 945.67 L540.00 948.47 L517.75 948.29 L495.74 944.90 L474.40 938.23 L454.13 928.45 L435.25 915.89 L417.98 901.09 L402.39 884.69 L388.41 867.39 L375.79 849.89 L364.18 832.81 L353.15 816.66 L342.23 801.74 L330.97 788.21 L319.02 775.99 L306.14 764.86 L292.28 754.47 L277.52 744.38 L262.13 734.12 L246.49 723.28 L231.07 711.50 L216.37 698.56 L202.86 684.33 L190.92 668.85 L180.81 652.22 L172.62 634.65 L166.32 616.37 L161.71 597.61 L158.48 578.56 L156.28 559.34 L154.77 540.00 L153.63 520.53 L152.67 500.86 L151.84 480.89 L151.23 460.54 L151.10 439.80 L151.81 418.72 L153.81 397.46 L157.59 376.29 L163.57 355.58 L172.11 335.77 L183.39 317.32 L197.45 300.69 L214.12 286.26 L233.07 274.27 L253.82 264.83 L275.78 257.85 L298.35 253.07 L320.93 250.07 L343.00 248.31 L364.18 247.19 L384.25 246.08 L403.14 244.44 L420.97 241.83 L437.95 237.99 L454.40 232.83 L470.69 226.48 L487.16 219.24 L504.10 211.55 L521.68 203.95 L540.00 197.00 L559.01 191.23 L578.58 187.09 L598.49 184.89 L618.52 184.78 L638.44 186.75 L658.05 190.65 L677.26 196.18 L696.03 203.02 L714.44 210.81 L732.62 219.21 L750.72 228.00 L768.92 237.04 L787.32 246.33 L805.95 255.99 L824.70 266.25 L843.33 277.39 L861.48 289.69 L878.65 303.42 L894.32 318.75 L907.89 335.77 L918.86 354.38 L926.81 374.41 L931.47 395.51 L932.80 417.28 L930.93 439.28 L926.23 461.06 L919.26 482.24 L910.67 502.54 L901.21 521.80 Z",
+          "maskSvg": "05_organicos/045_organico_5/foto_1_mascara.svg",
+          "maskPng": "05_organicos/045_organico_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/045_organico_5/borde.svg",
+      "overlayPng": "05_organicos/045_organico_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "046_organico_6",
+      "name": "organico 6",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M900.70 540.00 L892.90 557.12 L886.07 573.68 L881.02 590.01 L878.29 606.58 L878.08 623.88 L880.16 642.34 L883.95 662.25 L888.52 683.68 L892.75 706.42 L895.43 730.01 L895.48 753.75 L892.01 776.81 L884.49 798.30 L872.74 817.41 L857.01 833.53 L837.85 846.30 L816.08 855.68 L792.62 861.95 L768.40 865.66 L744.22 867.52 L720.69 868.35 L698.14 868.88 L676.69 869.72 L656.23 871.22 L636.50 873.48 L617.21 876.34 L598.06 879.43 L578.85 882.24 L559.49 884.26 L540.00 885.07 L520.51 884.40 L501.15 882.21 L482.06 878.69 L463.28 874.22 L444.70 869.30 L426.14 864.47 L407.27 860.17 L387.73 856.67 L367.20 854.01 L345.49 851.95 L322.58 849.99 L298.74 847.46 L274.50 843.58 L250.61 837.59 L228.02 828.87 L207.73 817.02 L190.67 801.93 L177.57 783.82 L168.85 763.17 L164.56 740.71 L164.31 717.24 L167.39 693.61 L172.74 670.54 L179.18 648.55 L185.50 627.95 L190.66 608.75 L193.85 590.76 L194.65 573.61 L193.03 556.84 L189.37 540.00 L184.31 522.74 L178.73 504.84 L173.55 486.26 L169.64 467.11 L167.66 447.62 L168.03 428.09 L170.87 408.80 L176.02 389.95 L183.14 371.64 L191.75 353.83 L201.38 336.39 L211.65 319.11 L222.32 301.81 L233.39 284.38 L245.03 266.88 L257.56 249.55 L271.36 232.83 L286.82 217.34 L304.20 203.79 L323.56 192.89 L344.77 185.23 L367.47 181.20 L391.12 180.88 L415.08 184.00 L438.70 189.95 L461.45 197.81 L482.95 206.50 L503.09 214.84 L521.99 221.77 L540.00 226.43 L557.64 228.30 L575.50 227.27 L594.12 223.63 L613.90 218.06 L635.06 211.51 L657.52 205.09 L680.99 199.91 L704.95 196.95 L728.77 196.97 L751.76 200.39 L773.34 207.31 L793.06 217.49 L810.71 230.47 L826.28 245.60 L840.00 262.22 L852.22 279.70 L863.34 297.56 L873.74 315.48 L883.66 333.35 L893.17 351.20 L902.09 369.17 L910.08 387.43 L916.68 406.12 L921.37 425.26 L923.72 444.80 L923.47 464.53 L920.61 484.18 L915.43 503.46 L908.52 522.12 Z",
+          "maskSvg": "05_organicos/046_organico_6/foto_1_mascara.svg",
+          "maskPng": "05_organicos/046_organico_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/046_organico_6/borde.svg",
+      "overlayPng": "05_organicos/046_organico_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "047_organico_7",
+      "name": "organico 7",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M892.56 540.00 L897.31 558.73 L901.53 578.00 L904.80 597.78 L906.68 617.94 L906.79 638.28 L904.80 658.53 L900.51 678.39 L893.82 697.53 L884.76 715.66 L873.47 732.53 L860.22 747.95 L845.35 761.85 L829.26 774.24 L812.35 785.22 L795.02 795.02 L777.63 803.91 L760.43 812.21 L743.62 820.26 L727.27 828.37 L711.35 836.78 L695.75 845.68 L680.30 855.12 L664.78 865.05 L648.95 875.31 L632.60 885.61 L615.58 895.58 L597.78 904.80 L579.18 912.82 L559.87 919.21 L540.00 923.58 L519.79 925.63 L499.52 925.18 L479.47 922.17 L459.94 916.64 L441.18 908.81 L423.37 898.96 L406.61 887.48 L390.94 874.80 L376.27 861.35 L362.44 847.55 L349.23 833.76 L336.38 820.26 L323.62 807.21 L310.69 794.67 L297.41 782.59 L283.66 770.81 L269.41 759.12 L254.77 747.23 L239.93 734.87 L225.18 721.76 L210.91 707.68 L197.54 692.47 L185.50 676.08 L175.20 658.53 L167.00 639.95 L161.16 620.53 L157.83 600.53 L157.05 580.25 L158.70 559.98 L162.56 540.00 L168.31 520.52 L175.53 501.69 L183.78 483.58 L192.63 466.16 L201.66 449.34 L210.53 432.95 L219.00 416.78 L226.93 400.61 L234.32 384.25 L241.27 367.53 L247.99 350.37 L254.77 332.77 L261.94 314.83 L269.85 296.76 L278.84 278.84 L289.16 261.42 L301.03 244.90 L314.54 229.68 L329.68 216.14 L346.35 204.58 L364.34 195.24 L383.38 188.23 L403.17 183.54 L423.37 181.04 L443.67 180.48 L463.80 181.53 L483.58 183.78 L502.88 186.82 L521.67 190.21 L540.00 193.58 L558.00 196.63 L575.82 199.18 L593.67 201.15 L611.72 202.60 L630.12 203.68 L648.95 204.69 L668.22 205.97 L687.86 207.91 L707.68 210.91 L727.44 215.35 L746.81 221.54 L765.46 229.68 L783.02 239.90 L799.16 252.18 L813.60 266.40 L826.15 282.35 L836.73 299.71 L845.35 318.15 L852.16 337.28 L857.38 356.76 L861.35 376.27 L864.43 395.56 L867.01 414.47 L869.47 432.95 L872.12 451.01 L875.21 468.75 L878.85 486.33 L883.05 503.94 L887.70 521.78 Z",
+          "maskSvg": "05_organicos/047_organico_7/foto_1_mascara.svg",
+          "maskPng": "05_organicos/047_organico_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/047_organico_7/borde.svg",
+      "overlayPng": "05_organicos/047_organico_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "048_organico_8",
+      "name": "organico 8",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M930.00 540.00 L927.39 550.49 L920.06 560.61 L909.40 570.11 L897.43 578.94 L886.37 587.30 L878.19 595.60 L874.21 604.31 L874.87 613.89 L879.60 624.60 L886.98 636.40 L895.05 648.97 L901.65 661.68 L904.92 673.77 L903.66 684.50 L897.53 693.34 L887.14 700.12 L873.87 705.12 L859.61 709.02 L846.37 712.82 L835.84 717.58 L829.07 724.25 L826.32 733.40 L826.96 745.07 L829.67 758.72 L832.74 773.33 L834.40 787.54 L833.18 799.96 L828.21 809.48 L819.39 815.47 L807.33 818.00 L793.24 817.83 L778.62 816.28 L764.99 814.99 L753.53 815.58 L744.90 819.31 L739.10 826.79 L735.56 837.85 L733.24 851.51 L730.90 866.18 L727.39 879.96 L721.83 891.05 L713.84 898.07 L703.52 900.40 L691.43 898.34 L678.41 893.02 L665.41 886.22 L653.22 880.02 L642.39 876.36 L633.05 876.64 L625.00 881.45 L617.75 890.40 L610.70 902.22 L603.28 914.97 L595.07 926.48 L585.93 934.72 L575.98 938.29 L565.56 936.66 L555.07 930.28 L544.89 920.53 L535.26 909.40 L526.17 899.13 L517.41 891.71 L508.63 888.51 L499.41 889.99 L489.44 895.63 L478.62 904.01 L467.11 913.13 L455.31 920.79 L443.82 925.09 L433.27 924.73 L424.15 919.34 L416.67 909.51 L410.71 896.65 L405.74 882.70 L400.98 869.74 L395.49 859.56 L388.45 853.31 L379.31 851.27 L367.96 852.83 L354.83 856.64 L340.78 860.89 L326.99 863.68 L314.71 863.44 L304.97 859.21 L298.38 850.80 L294.94 838.84 L293.99 824.60 L294.36 809.71 L294.56 795.81 L293.09 784.25 L288.74 775.79 L280.91 770.50 L269.72 767.78 L256.05 766.51 L241.36 765.31 L227.44 762.86 L216.02 758.12 L208.42 750.57 L205.25 740.27 L206.30 727.81 L210.49 714.11 L216.16 700.29 L221.30 687.34 L224.03 675.96 L222.96 666.43 L217.50 658.61 L207.97 651.97 L195.61 645.78 L182.28 639.31 L170.11 631.93 L161.09 623.33 L156.64 613.50 L157.33 602.70 L162.72 591.41 L171.50 580.11 L181.69 569.23 L191.07 558.97 L197.64 549.30 L200.00 540.00 L197.64 530.70 L191.07 521.03 L181.69 510.77 L171.50 499.89 L162.72 488.59 L157.33 477.30 L156.64 466.50 L161.09 456.67 L170.11 448.07 L182.28 440.69 L195.61 434.22 L207.97 428.03 L217.50 421.39 L222.96 413.57 L224.03 404.04 L221.30 392.66 L216.16 379.71 L210.49 365.89 L206.30 352.19 L205.25 339.73 L208.42 329.43 L216.02 321.88 L227.44 317.14 L241.36 314.69 L256.05 313.49 L269.72 312.22 L280.91 309.50 L288.74 304.21 L293.09 295.75 L294.56 284.19 L294.36 270.29 L293.99 255.40 L294.94 241.16 L298.38 229.20 L304.97 220.79 L314.71 216.56 L326.99 216.32 L340.78 219.11 L354.83 223.36 L367.96 227.17 L379.31 228.73 L388.45 226.69 L395.49 220.44 L400.98 210.26 L405.74 197.30 L410.71 183.35 L416.67 170.49 L424.15 160.66 L433.27 155.27 L443.82 154.91 L455.31 159.21 L467.11 166.87 L478.62 175.99 L489.44 184.37 L499.41 190.01 L508.63 191.49 L517.41 188.29 L526.17 180.87 L535.26 170.60 L544.89 159.47 L555.07 149.72 L565.56 143.34 L575.98 141.71 L585.93 145.28 L595.07 153.52 L603.28 165.03 L610.70 177.78 L617.75 189.60 L625.00 198.55 L633.05 203.36 L642.39 203.64 L653.22 199.98 L665.41 193.78 L678.41 186.98 L691.43 181.66 L703.52 179.60 L713.84 181.93 L721.83 188.95 L727.39 200.04 L730.90 213.82 L733.24 228.49 L735.56 242.15 L739.10 253.21 L744.90 260.69 L753.53 264.42 L764.99 265.01 L778.62 263.72 L793.24 262.17 L807.33 262.00 L819.39 264.53 L828.21 270.52 L833.18 280.04 L834.40 292.46 L832.74 306.67 L829.67 321.28 L826.96 334.93 L826.32 346.60 L829.07 355.75 L835.84 362.42 L846.37 367.18 L859.61 370.98 L873.87 374.88 L887.14 379.88 L897.53 386.66 L903.66 395.50 L904.92 406.23 L901.65 418.32 L895.05 431.03 L886.98 443.60 L879.60 455.40 L874.87 466.11 L874.21 475.69 L878.19 484.40 L886.37 492.70 L897.43 501.06 L909.40 509.89 L920.06 519.39 L927.39 529.51 Z",
+          "maskSvg": "05_organicos/048_organico_8/foto_1_mascara.svg",
+          "maskPng": "05_organicos/048_organico_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/048_organico_8/borde.svg",
+      "overlayPng": "05_organicos/048_organico_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "049_organico_9",
+      "name": "organico 9",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M931.00 540.00 L928.30 549.19 L920.74 558.00 L909.75 566.21 L897.43 573.77 L886.08 580.88 L877.76 587.93 L873.85 595.39 L874.80 603.72 L880.04 613.16 L888.11 623.70 L896.93 635.01 L904.27 646.47 L908.20 657.34 L907.42 666.89 L901.57 674.60 L891.28 680.31 L877.97 684.27 L863.64 687.18 L850.38 690.00 L839.98 693.79 L833.58 699.50 L831.46 707.68 L832.99 718.38 L836.80 731.09 L841.05 744.77 L843.88 758.10 L843.68 769.71 L839.52 778.47 L831.23 783.78 L819.45 785.69 L805.43 784.93 L790.82 782.83 L777.24 781.02 L766.02 781.11 L757.90 784.37 L752.97 791.42 L750.60 802.09 L749.69 815.42 L748.87 829.83 L746.82 843.43 L742.54 854.37 L735.50 861.30 L725.77 863.56 L713.91 861.43 L700.88 856.05 L687.74 849.20 L675.48 842.97 L664.79 839.35 L655.94 839.76 L648.79 844.83 L642.81 854.18 L637.29 866.54 L631.49 879.94 L624.83 892.15 L616.96 901.12 L607.90 905.36 L597.89 904.31 L587.40 898.41 L576.92 889.04 L566.84 878.27 L557.39 868.38 L548.52 861.47 L540.00 859.00 L531.48 861.47 L522.61 868.38 L513.16 878.27 L503.08 889.04 L492.60 898.41 L482.11 904.31 L472.10 905.36 L463.04 901.12 L455.17 892.15 L448.51 879.94 L442.71 866.54 L437.19 854.18 L431.21 844.83 L424.06 839.76 L415.21 839.35 L404.52 842.97 L392.26 849.20 L379.12 856.05 L366.09 861.43 L354.23 863.56 L344.50 861.30 L337.46 854.37 L333.18 843.43 L331.13 829.83 L330.31 815.42 L329.40 802.09 L327.03 791.42 L322.10 784.37 L313.98 781.11 L302.76 781.02 L289.18 782.83 L274.57 784.93 L260.55 785.69 L248.77 783.78 L240.48 778.47 L236.32 769.71 L236.12 758.10 L238.95 744.77 L243.20 731.09 L247.01 718.38 L248.54 707.68 L246.42 699.50 L240.02 693.79 L229.62 690.00 L216.36 687.18 L202.03 684.27 L188.72 680.31 L178.43 674.60 L172.58 666.89 L171.80 657.34 L175.73 646.47 L183.07 635.01 L191.89 623.70 L199.96 613.16 L205.20 603.72 L206.15 595.39 L202.24 587.93 L193.92 580.88 L182.57 573.77 L170.25 566.21 L159.26 558.00 L151.70 549.19 L149.00 540.00 L151.70 530.81 L159.26 522.00 L170.25 513.79 L182.57 506.23 L193.92 499.12 L202.24 492.07 L206.15 484.61 L205.20 476.28 L199.96 466.84 L191.89 456.30 L183.07 444.99 L175.73 433.53 L171.80 422.66 L172.58 413.11 L178.43 405.40 L188.72 399.69 L202.03 395.73 L216.36 392.82 L229.62 390.00 L240.02 386.21 L246.42 380.50 L248.54 372.32 L247.01 361.62 L243.20 348.91 L238.95 335.23 L236.12 321.90 L236.32 310.29 L240.48 301.53 L248.77 296.22 L260.55 294.31 L274.57 295.07 L289.18 297.17 L302.76 298.98 L313.98 298.89 L322.10 295.63 L327.03 288.58 L329.40 277.91 L330.31 264.58 L331.13 250.17 L333.18 236.57 L337.46 225.63 L344.50 218.70 L354.23 216.44 L366.09 218.57 L379.12 223.95 L392.26 230.80 L404.52 237.03 L415.21 240.65 L424.06 240.24 L431.21 235.17 L437.19 225.82 L442.71 213.46 L448.51 200.06 L455.17 187.85 L463.04 178.88 L472.10 174.64 L482.11 175.69 L492.60 181.59 L503.08 190.96 L513.16 201.73 L522.61 211.62 L531.48 218.53 L540.00 221.00 L548.52 218.53 L557.39 211.62 L566.84 201.73 L576.92 190.96 L587.40 181.59 L597.89 175.69 L607.90 174.64 L616.96 178.88 L624.83 187.85 L631.49 200.06 L637.29 213.46 L642.81 225.82 L648.79 235.17 L655.94 240.24 L664.79 240.65 L675.48 237.03 L687.74 230.80 L700.88 223.95 L713.91 218.57 L725.77 216.44 L735.50 218.70 L742.54 225.63 L746.82 236.57 L748.87 250.17 L749.69 264.58 L750.60 277.91 L752.97 288.58 L757.90 295.63 L766.02 298.89 L777.24 298.98 L790.82 297.17 L805.43 295.07 L819.45 294.31 L831.23 296.22 L839.52 301.53 L843.68 310.29 L843.88 321.90 L841.05 335.23 L836.80 348.91 L832.99 361.62 L831.46 372.32 L833.58 380.50 L839.98 386.21 L850.38 390.00 L863.64 392.82 L877.97 395.73 L891.28 399.69 L901.57 405.40 L907.42 413.11 L908.20 422.66 L904.27 433.53 L896.93 444.99 L888.11 456.30 L880.04 466.84 L874.80 476.28 L873.85 484.61 L877.76 492.07 L886.08 499.12 L897.43 506.23 L909.75 513.79 L920.74 522.00 L928.30 530.81 Z",
+          "maskSvg": "05_organicos/049_organico_9/foto_1_mascara.svg",
+          "maskPng": "05_organicos/049_organico_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/049_organico_9/borde.svg",
+      "overlayPng": "05_organicos/049_organico_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "050_organico_10",
+      "name": "organico 10",
+      "category": "05_organicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M932.00 540.00 L929.22 549.43 L921.41 558.50 L910.08 566.98 L897.39 574.81 L885.74 582.20 L877.26 589.53 L873.39 597.28 L874.61 605.87 L880.33 615.57 L889.02 626.35 L898.55 637.89 L906.60 649.58 L911.11 660.70 L910.76 670.53 L905.14 678.55 L894.89 684.59 L881.50 688.92 L867.03 692.20 L853.69 695.40 L843.36 699.57 L837.26 705.63 L835.70 714.14 L838.04 725.15 L842.83 738.16 L848.18 752.14 L852.06 765.80 L852.80 777.76 L849.34 786.91 L841.50 792.65 L829.91 795.00 L815.91 794.72 L801.23 793.10 L787.64 791.76 L776.59 792.32 L768.92 796.03 L764.75 803.54 L763.45 814.67 L763.83 828.49 L764.40 843.41 L763.71 857.54 L760.58 869.05 L754.40 876.54 L745.18 879.37 L733.51 877.79 L720.42 872.92 L707.12 866.57 L694.76 860.84 L684.18 857.72 L675.77 858.69 L669.44 864.38 L664.64 874.43 L660.57 887.56 L656.31 901.80 L651.11 914.88 L644.46 924.68 L636.23 929.70 L626.63 929.31 L616.15 923.96 L605.38 915.04 L594.90 904.65 L585.10 895.15 L576.14 888.69 L567.91 886.81 L560.11 890.06 L552.33 897.94 L544.24 908.97 L535.62 920.98 L526.47 931.59 L517.02 938.63 L507.63 940.63 L498.69 937.07 L490.53 928.53 L483.26 916.53 L476.73 903.22 L470.56 890.97 L464.19 881.88 L457.03 877.35 L448.59 877.82 L438.69 882.67 L427.45 890.39 L415.40 898.88 L403.30 905.86 L392.07 909.38 L382.54 908.14 L375.23 901.80 L370.28 891.00 L367.29 877.20 L365.42 862.42 L363.55 848.76 L360.46 838.02 L355.13 831.33 L346.98 828.96 L336.02 830.26 L322.86 833.84 L308.68 837.88 L294.95 840.49 L283.16 840.10 L274.51 835.76 L269.62 827.32 L268.41 815.43 L270.03 801.34 L273.03 786.69 L275.65 773.09 L276.18 761.86 L273.27 753.75 L266.29 748.79 L255.46 746.40 L241.80 745.45 L227.03 744.61 L213.14 742.56 L202.07 738.30 L195.25 731.33 L193.32 721.71 L195.98 710.01 L202.02 697.16 L209.56 684.22 L216.40 672.16 L220.49 661.67 L220.31 653.00 L215.26 646.00 L205.73 640.17 L193.06 634.80 L179.29 629.16 L166.76 622.67 L157.60 615.01 L153.35 606.17 L154.58 596.41 L160.83 586.17 L170.65 575.95 L181.91 566.13 L192.22 556.91 L199.42 548.28 L202.00 540.00 L199.42 531.72 L192.22 523.09 L181.91 513.87 L170.65 504.05 L160.83 493.83 L154.58 483.59 L153.35 473.83 L157.60 464.99 L166.76 457.33 L179.29 450.84 L193.06 445.20 L205.73 439.83 L215.26 434.00 L220.31 427.00 L220.49 418.33 L216.40 407.84 L209.56 395.78 L202.02 382.84 L195.98 369.99 L193.32 358.29 L195.25 348.67 L202.07 341.70 L213.14 337.44 L227.03 335.39 L241.80 334.55 L255.46 333.60 L266.29 331.21 L273.27 326.25 L276.18 318.14 L275.65 306.91 L273.03 293.31 L270.03 278.66 L268.41 264.57 L269.62 252.68 L274.51 244.24 L283.16 239.90 L294.95 239.51 L308.68 242.12 L322.86 246.16 L336.02 249.74 L346.98 251.04 L355.13 248.67 L360.46 241.98 L363.55 231.24 L365.42 217.58 L367.29 202.80 L370.28 189.00 L375.23 178.20 L382.54 171.86 L392.07 170.62 L403.30 174.14 L415.40 181.12 L427.45 189.61 L438.69 197.33 L448.59 202.18 L457.03 202.65 L464.19 198.12 L470.56 189.03 L476.73 176.78 L483.26 163.47 L490.53 151.47 L498.69 142.93 L507.63 139.37 L517.02 141.37 L526.47 148.41 L535.62 159.02 L544.24 171.03 L552.33 182.06 L560.11 189.94 L567.91 193.19 L576.14 191.31 L585.10 184.85 L594.90 175.35 L605.38 164.96 L616.15 156.04 L626.63 150.69 L636.23 150.30 L644.46 155.32 L651.11 165.12 L656.31 178.20 L660.57 192.44 L664.64 205.57 L669.44 215.62 L675.77 221.31 L684.18 222.28 L694.76 219.16 L707.12 213.43 L720.42 207.08 L733.51 202.21 L745.18 200.63 L754.40 203.46 L760.58 210.95 L763.71 222.46 L764.40 236.59 L763.83 251.51 L763.45 265.33 L764.75 276.46 L768.92 283.97 L776.59 287.68 L787.64 288.24 L801.23 286.90 L815.91 285.28 L829.91 285.00 L841.50 287.35 L849.34 293.09 L852.80 302.24 L852.06 314.20 L848.18 327.86 L842.83 341.84 L838.04 354.85 L835.70 365.86 L837.26 374.37 L843.36 380.43 L853.69 384.60 L867.03 387.80 L881.50 391.08 L894.89 395.41 L905.14 401.45 L910.76 409.47 L911.11 419.30 L906.60 430.42 L898.55 442.11 L889.02 453.65 L880.33 464.43 L874.61 474.13 L873.39 482.72 L877.26 490.47 L885.74 497.80 L897.39 505.19 L910.08 513.02 L921.41 521.50 L929.22 530.57 Z",
+          "maskSvg": "05_organicos/050_organico_10/foto_1_mascara.svg",
+          "maskPng": "05_organicos/050_organico_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "05_organicos/050_organico_10/borde.svg",
+      "overlayPng": "05_organicos/050_organico_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "051_polaroid_1",
+      "name": "polaroid 1",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M166.0 105 H914.0 Q920.0 105 920.0 111 V759 Q920.0 765 914.0 765 H166.0 Q160.0 765 160.0 759 V111 Q160.0 105 166.0 105 Z",
+          "maskSvg": "06_polaroid/051_polaroid_1/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/051_polaroid_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/051_polaroid_1/borde.svg",
+      "overlayPng": "06_polaroid/051_polaroid_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "052_polaroid_2",
+      "name": "polaroid 2",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M235.0 117 H845.0 Q865.0 117 865.0 137 V787 Q865.0 807 845.0 807 H235.0 Q215.0 807 215.0 787 V137 Q215.0 117 235.0 117 Z",
+          "maskSvg": "06_polaroid/052_polaroid_2/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/052_polaroid_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/052_polaroid_2/borde.svg",
+      "overlayPng": "06_polaroid/052_polaroid_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "053_polaroid_3",
+      "name": "polaroid 3",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M184.0 129 H896.0 Q930.0 129 930.0 163 V635 Q930.0 669 896.0 669 H184.0 Q150.0 669 150.0 635 V163 Q150.0 129 184.0 129 Z",
+          "maskSvg": "06_polaroid/053_polaroid_3/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/053_polaroid_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/053_polaroid_3/borde.svg",
+      "overlayPng": "06_polaroid/053_polaroid_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "054_polaroid_4",
+      "name": "polaroid 4",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M241.0 105 H839.0 Q845.0 105 845.0 111 V859 Q845.0 865 839.0 865 H241.0 Q235.0 865 235.0 859 V111 Q235.0 105 241.0 105 Z",
+          "maskSvg": "06_polaroid/054_polaroid_4/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/054_polaroid_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/054_polaroid_4/borde.svg",
+      "overlayPng": "06_polaroid/054_polaroid_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "055_polaroid_5",
+      "name": "polaroid 5",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M200.0 117 H880.0 Q900.0 117 900.0 137 V717 Q900.0 737 880.0 737 H200.0 Q180.0 737 180.0 717 V137 Q180.0 117 200.0 117 Z",
+          "maskSvg": "06_polaroid/055_polaroid_5/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/055_polaroid_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/055_polaroid_5/borde.svg",
+      "overlayPng": "06_polaroid/055_polaroid_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "056_polaroid_6",
+      "name": "polaroid 6",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M184.0 129 H896.0 Q930.0 129 930.0 163 V735 Q930.0 769 896.0 769 H184.0 Q150.0 769 150.0 735 V163 Q150.0 129 184.0 129 Z",
+          "maskSvg": "06_polaroid/056_polaroid_6/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/056_polaroid_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/056_polaroid_6/borde.svg",
+      "overlayPng": "06_polaroid/056_polaroid_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "057_polaroid_7",
+      "name": "polaroid 7",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M221.0 105 H859.0 Q865.0 105 865.0 111 V749 Q865.0 755 859.0 755 H221.0 Q215.0 755 215.0 749 V111 Q215.0 105 221.0 105 Z",
+          "maskSvg": "06_polaroid/057_polaroid_7/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/057_polaroid_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/057_polaroid_7/borde.svg",
+      "overlayPng": "06_polaroid/057_polaroid_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "058_polaroid_8",
+      "name": "polaroid 8",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M190.0 117 H890.0 Q910.0 117 910.0 137 V677 Q910.0 697 890.0 697 H190.0 Q170.0 697 170.0 677 V137 Q170.0 117 190.0 117 Z",
+          "maskSvg": "06_polaroid/058_polaroid_8/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/058_polaroid_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/058_polaroid_8/borde.svg",
+      "overlayPng": "06_polaroid/058_polaroid_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "059_polaroid_9",
+      "name": "polaroid 9",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M284.0 129 H796.0 Q830.0 129 830.0 163 V795 Q830.0 829 796.0 829 H284.0 Q250.0 829 250.0 795 V163 Q250.0 129 284.0 129 Z",
+          "maskSvg": "06_polaroid/059_polaroid_9/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/059_polaroid_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/059_polaroid_9/borde.svg",
+      "overlayPng": "06_polaroid/059_polaroid_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "060_polaroid_10",
+      "name": "polaroid 10",
+      "category": "06_polaroid",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M196.0 105 H884.0 Q890.0 105 890.0 111 V779 Q890.0 785 884.0 785 H196.0 Q190.0 785 190.0 779 V111 Q190.0 105 196.0 105 Z",
+          "maskSvg": "06_polaroid/060_polaroid_10/foto_1_mascara.svg",
+          "maskPng": "06_polaroid/060_polaroid_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "06_polaroid/060_polaroid_10/borde.svg",
+      "overlayPng": "06_polaroid/060_polaroid_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "061_coquette_1",
+      "name": "coquette 1",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M235 175 H845 Q925 175 925 255 V825 Q925 905 845 905 H235 Q155 905 155 825 V255 Q155 175 235 175 Z",
+          "maskSvg": "07_coquette/061_coquette_1/foto_1_mascara.svg",
+          "maskPng": "07_coquette/061_coquette_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/061_coquette_1/borde.svg",
+      "overlayPng": "07_coquette/061_coquette_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "062_coquette_2",
+      "name": "coquette 2",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M175 540 A365 380 0 1 0 905 540 A365 380 0 1 0 175 540 Z",
+          "maskSvg": "07_coquette/062_coquette_2/foto_1_mascara.svg",
+          "maskPng": "07_coquette/062_coquette_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/062_coquette_2/borde.svg",
+      "overlayPng": "07_coquette/062_coquette_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "063_coquette_3",
+      "name": "coquette 3",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M919.00 540.00 L917.47 550.17 L913.14 560.11 L906.81 569.68 L899.61 578.84 L892.77 587.71 L887.41 596.51 L884.26 605.55 L883.55 615.08 L884.98 625.24 L887.74 636.03 L890.73 647.23 L892.76 658.48 L892.79 669.32 L890.15 679.30 L884.68 688.11 L876.72 695.65 L867.05 702.07 L856.73 707.79 L846.86 713.39 L838.37 719.50 L831.85 726.67 L827.39 735.24 L824.66 745.21 L822.93 756.28 L821.25 767.82 L818.67 779.04 L814.40 789.11 L807.99 797.39 L799.42 803.50 L789.03 807.48 L777.50 809.79 L765.63 811.21 L754.23 812.68 L743.92 815.16 L735.01 819.37 L727.48 825.67 L721.01 833.94 L715.05 843.60 L708.96 853.72 L702.15 863.20 L694.23 870.99 L685.04 876.29 L674.67 878.77 L663.43 878.60 L651.79 876.44 L640.18 873.33 L628.99 870.45 L618.41 868.93 L608.48 869.54 L599.03 872.62 L589.80 877.92 L580.52 884.70 L570.94 891.87 L560.96 898.16 L550.59 902.47 L540.00 904.00 L529.41 902.47 L519.04 898.16 L509.06 891.87 L499.48 884.70 L490.20 877.92 L480.97 872.62 L471.52 869.54 L461.59 868.93 L451.01 870.45 L439.82 873.33 L428.21 876.44 L416.57 878.60 L405.33 878.77 L394.96 876.29 L385.77 870.99 L377.85 863.20 L371.04 853.72 L364.95 843.60 L358.99 833.94 L352.52 825.67 L344.99 819.37 L336.08 815.16 L325.77 812.68 L314.37 811.21 L302.50 809.79 L290.97 807.48 L280.58 803.50 L272.01 797.39 L265.60 789.11 L261.33 779.04 L258.75 767.82 L257.07 756.28 L255.34 745.21 L252.61 735.24 L248.15 726.67 L241.63 719.50 L233.14 713.39 L223.27 707.79 L212.95 702.07 L203.28 695.65 L195.32 688.11 L189.85 679.30 L187.21 669.32 L187.24 658.48 L189.27 647.23 L192.26 636.03 L195.02 625.24 L196.45 615.08 L195.74 605.55 L192.59 596.51 L187.23 587.71 L180.39 578.84 L173.19 569.68 L166.86 560.11 L162.53 550.17 L161.00 540.00 L162.53 529.83 L166.86 519.89 L173.19 510.32 L180.39 501.16 L187.23 492.29 L192.59 483.49 L195.74 474.45 L196.45 464.92 L195.02 454.76 L192.26 443.97 L189.27 432.77 L187.24 421.52 L187.21 410.68 L189.85 400.70 L195.32 391.89 L203.28 384.35 L212.95 377.93 L223.27 372.21 L233.14 366.61 L241.63 360.50 L248.15 353.33 L252.61 344.76 L255.34 334.79 L257.07 323.72 L258.75 312.18 L261.33 300.96 L265.60 290.89 L272.01 282.61 L280.58 276.50 L290.97 272.52 L302.50 270.21 L314.37 268.79 L325.77 267.32 L336.08 264.84 L344.99 260.63 L352.52 254.33 L358.99 246.06 L364.95 236.40 L371.04 226.28 L377.85 216.80 L385.77 209.01 L394.96 203.71 L405.33 201.23 L416.57 201.40 L428.21 203.56 L439.82 206.67 L451.01 209.55 L461.59 211.07 L471.52 210.46 L480.97 207.38 L490.20 202.08 L499.48 195.30 L509.06 188.13 L519.04 181.84 L529.41 177.53 L540.00 176.00 L550.59 177.53 L560.96 181.84 L570.94 188.13 L580.52 195.30 L589.80 202.08 L599.03 207.38 L608.48 210.46 L618.41 211.07 L628.99 209.55 L640.18 206.67 L651.79 203.56 L663.43 201.40 L674.67 201.23 L685.04 203.71 L694.23 209.01 L702.15 216.80 L708.96 226.28 L715.05 236.40 L721.01 246.06 L727.48 254.33 L735.01 260.63 L743.92 264.84 L754.23 267.32 L765.63 268.79 L777.50 270.21 L789.03 272.52 L799.42 276.50 L807.99 282.61 L814.40 290.89 L818.67 300.96 L821.25 312.18 L822.93 323.72 L824.66 334.79 L827.39 344.76 L831.85 353.33 L838.37 360.50 L846.86 366.61 L856.73 372.21 L867.05 377.93 L876.72 384.35 L884.68 391.89 L890.15 400.70 L892.79 410.68 L892.76 421.52 L890.73 432.77 L887.74 443.97 L884.98 454.76 L883.55 464.92 L884.26 474.45 L887.41 483.49 L892.77 492.29 L899.61 501.16 L906.81 510.32 L913.14 519.89 L917.47 529.83 Z",
+          "maskSvg": "07_coquette/063_coquette_3/foto_1_mascara.svg",
+          "maskPng": "07_coquette/063_coquette_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/063_coquette_3/borde.svg",
+      "overlayPng": "07_coquette/063_coquette_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "064_coquette_4",
+      "name": "coquette 4",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M295 140 H785 Q915 140 915 270 V800 Q915 930 785 930 H295 Q165 930 165 800 V270 Q165 140 295 140 Z",
+          "maskSvg": "07_coquette/064_coquette_4/foto_1_mascara.svg",
+          "maskPng": "07_coquette/064_coquette_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/064_coquette_4/borde.svg",
+      "overlayPng": "07_coquette/064_coquette_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "065_coquette_5",
+      "name": "coquette 5",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 382.75 C305.10 108.70 26.70 426.25 270.30 661.15 C383.40 778.60 479.10 839.50 540.00 891.70 C600.90 839.50 696.60 778.60 809.70 661.15 C1053.30 426.25 774.90 108.70 540.00 382.75 Z",
+          "maskSvg": "07_coquette/065_coquette_5/foto_1_mascara.svg",
+          "maskPng": "07_coquette/065_coquette_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/065_coquette_5/borde.svg",
+      "overlayPng": "07_coquette/065_coquette_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "066_coquette_6",
+      "name": "coquette 6",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M937.00 540.00 L935.74 545.53 L932.21 550.94 L927.06 556.13 L921.26 561.10 L915.87 565.91 L911.84 570.70 L909.81 575.63 L910.01 580.87 L912.18 586.49 L915.66 592.49 L919.50 598.76 L922.64 605.08 L924.17 611.21 L923.47 616.87 L920.34 621.89 L915.05 626.21 L908.25 629.92 L900.87 633.25 L893.94 636.54 L888.32 640.17 L884.61 644.47 L882.97 649.65 L883.14 655.71 L884.47 662.50 L886.07 669.64 L887.00 676.67 L886.42 683.09 L883.81 688.50 L879.02 692.67 L872.32 695.61 L864.34 697.58 L855.90 699.04 L847.89 700.59 L841.07 702.82 L835.92 706.19 L832.55 710.95 L830.70 717.06 L829.80 724.16 L829.06 731.69 L827.71 738.94 L825.07 745.22 L820.72 750.01 L814.60 753.05 L806.96 754.40 L798.32 754.50 L789.39 754.00 L780.86 753.70 L773.30 754.37 L767.07 756.59 L762.20 760.61 L758.46 766.33 L755.37 773.27 L752.35 780.67 L748.81 787.65 L744.28 793.37 L738.50 797.21 L731.46 798.90 L723.39 798.59 L714.71 796.80 L705.89 794.37 L697.41 792.24 L689.63 791.31 L682.74 792.22 L676.71 795.23 L671.33 800.19 L666.28 806.49 L661.17 813.26 L655.69 819.49 L649.57 824.25 L642.75 826.88 L635.28 827.11 L627.34 825.15 L619.18 821.61 L611.08 817.41 L603.24 813.60 L595.77 811.13 L588.69 810.66 L581.90 812.46 L575.25 816.31 L568.57 821.54 L561.74 827.22 L554.68 832.28 L547.40 835.76 L540.00 837.00 L532.60 835.76 L525.32 832.28 L518.26 827.22 L511.43 821.54 L504.75 816.31 L498.10 812.46 L491.31 810.66 L484.23 811.13 L476.76 813.60 L468.92 817.41 L460.82 821.61 L452.66 825.15 L444.72 827.11 L437.25 826.88 L430.43 824.25 L424.31 819.49 L418.83 813.26 L413.72 806.49 L408.67 800.19 L403.29 795.23 L397.26 792.22 L390.37 791.31 L382.59 792.24 L374.11 794.37 L365.29 796.80 L356.61 798.59 L348.54 798.90 L341.50 797.21 L335.72 793.37 L331.19 787.65 L327.65 780.67 L324.63 773.27 L321.54 766.33 L317.80 760.61 L312.93 756.59 L306.70 754.37 L299.14 753.70 L290.61 754.00 L281.68 754.50 L273.04 754.40 L265.40 753.05 L259.28 750.01 L254.93 745.22 L252.29 738.94 L250.94 731.69 L250.20 724.16 L249.30 717.06 L247.45 710.95 L244.08 706.19 L238.93 702.82 L232.11 700.59 L224.10 699.04 L215.66 697.58 L207.68 695.61 L200.98 692.67 L196.19 688.50 L193.58 683.09 L193.00 676.67 L193.93 669.64 L195.53 662.50 L196.86 655.71 L197.03 649.65 L195.39 644.47 L191.68 640.17 L186.06 636.54 L179.13 633.25 L171.75 629.92 L164.95 626.21 L159.66 621.89 L156.53 616.87 L155.83 611.21 L157.36 605.08 L160.50 598.76 L164.34 592.49 L167.82 586.49 L169.99 580.87 L170.19 575.63 L168.16 570.70 L164.13 565.91 L158.74 561.10 L152.94 556.13 L147.79 550.94 L144.26 545.53 L143.00 540.00 L144.26 534.47 L147.79 529.06 L152.94 523.87 L158.74 518.90 L164.13 514.09 L168.16 509.30 L170.19 504.37 L169.99 499.13 L167.82 493.51 L164.34 487.51 L160.50 481.24 L157.36 474.92 L155.83 468.79 L156.53 463.13 L159.66 458.11 L164.95 453.79 L171.75 450.08 L179.13 446.75 L186.06 443.46 L191.68 439.83 L195.39 435.53 L197.03 430.35 L196.86 424.29 L195.53 417.50 L193.93 410.36 L193.00 403.33 L193.58 396.91 L196.19 391.50 L200.98 387.33 L207.68 384.39 L215.66 382.42 L224.10 380.96 L232.11 379.41 L238.93 377.18 L244.08 373.81 L247.45 369.05 L249.30 362.94 L250.20 355.84 L250.94 348.31 L252.29 341.06 L254.93 334.78 L259.28 329.99 L265.40 326.95 L273.04 325.60 L281.68 325.50 L290.61 326.00 L299.14 326.30 L306.70 325.63 L312.93 323.41 L317.80 319.39 L321.54 313.67 L324.63 306.73 L327.65 299.33 L331.19 292.35 L335.72 286.63 L341.50 282.79 L348.54 281.10 L356.61 281.41 L365.29 283.20 L374.11 285.63 L382.59 287.76 L390.37 288.69 L397.26 287.78 L403.29 284.77 L408.67 279.81 L413.72 273.51 L418.83 266.74 L424.31 260.51 L430.43 255.75 L437.25 253.12 L444.72 252.89 L452.66 254.85 L460.82 258.39 L468.92 262.59 L476.76 266.40 L484.23 268.87 L491.31 269.34 L498.10 267.54 L504.75 263.69 L511.43 258.46 L518.26 252.78 L525.32 247.72 L532.60 244.24 L540.00 243.00 L547.40 244.24 L554.68 247.72 L561.74 252.78 L568.57 258.46 L575.25 263.69 L581.90 267.54 L588.69 269.34 L595.77 268.87 L603.24 266.40 L611.08 262.59 L619.18 258.39 L627.34 254.85 L635.28 252.89 L642.75 253.12 L649.57 255.75 L655.69 260.51 L661.17 266.74 L666.28 273.51 L671.33 279.81 L676.71 284.77 L682.74 287.78 L689.63 288.69 L697.41 287.76 L705.89 285.63 L714.71 283.20 L723.39 281.41 L731.46 281.10 L738.50 282.79 L744.28 286.63 L748.81 292.35 L752.35 299.33 L755.37 306.73 L758.46 313.67 L762.20 319.39 L767.07 323.41 L773.30 325.63 L780.86 326.30 L789.39 326.00 L798.32 325.50 L806.96 325.60 L814.60 326.95 L820.72 329.99 L825.07 334.78 L827.71 341.06 L829.06 348.31 L829.80 355.84 L830.70 362.94 L832.55 369.05 L835.92 373.81 L841.07 377.18 L847.89 379.41 L855.90 380.96 L864.34 382.42 L872.32 384.39 L879.02 387.33 L883.81 391.50 L886.42 396.91 L887.00 403.33 L886.07 410.36 L884.47 417.50 L883.14 424.29 L882.97 430.35 L884.61 435.53 L888.32 439.83 L893.94 443.46 L900.87 446.75 L908.25 450.08 L915.05 453.79 L920.34 458.11 L923.47 463.13 L924.17 468.79 L922.64 474.92 L919.50 481.24 L915.66 487.51 L912.18 493.51 L910.01 499.13 L909.81 504.37 L911.84 509.30 L915.87 514.09 L921.26 518.90 L927.06 523.87 L932.21 529.06 L935.74 534.47 Z",
+          "maskSvg": "07_coquette/066_coquette_6/foto_1_mascara.svg",
+          "maskPng": "07_coquette/066_coquette_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/066_coquette_6/borde.svg",
+      "overlayPng": "07_coquette/066_coquette_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "067_coquette_7",
+      "name": "coquette 7",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M250 540 A290 410 0 1 0 830 540 A290 410 0 1 0 250 540 Z",
+          "maskSvg": "07_coquette/067_coquette_7/foto_1_mascara.svg",
+          "maskPng": "07_coquette/067_coquette_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/067_coquette_7/borde.svg",
+      "overlayPng": "07_coquette/067_coquette_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "068_coquette_8",
+      "name": "coquette 8",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M175 200 H905 Q935 200 935 230 V850 Q935 880 905 880 H175 Q145 880 145 850 V230 Q145 200 175 200 Z",
+          "maskSvg": "07_coquette/068_coquette_8/foto_1_mascara.svg",
+          "maskPng": "07_coquette/068_coquette_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/068_coquette_8/borde.svg",
+      "overlayPng": "07_coquette/068_coquette_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "069_coquette_9",
+      "name": "coquette 9",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M898.00 540.00 L895.97 554.44 L890.24 568.49 L881.84 581.88 L872.24 594.55 L863.05 606.70 L855.66 618.72 L851.03 631.10 L849.40 644.28 L850.33 658.50 L852.77 673.71 L855.30 689.56 L856.44 705.41 L854.94 720.47 L850.04 734.00 L841.62 745.48 L830.19 754.75 L816.79 762.09 L802.69 768.19 L789.20 774.03 L777.35 780.63 L767.69 788.90 L760.23 799.34 L754.46 811.94 L749.49 826.15 L744.28 840.92 L737.85 854.98 L729.52 867.02 L719.00 876.02 L706.45 881.46 L692.39 883.47 L677.57 882.80 L662.75 880.69 L648.59 878.64 L635.44 878.06 L623.34 880.01 L612.05 884.91 L601.12 892.52 L590.08 901.91 L578.52 911.65 L566.25 920.16 L553.32 925.95 L540.00 928.00 L526.68 925.95 L513.75 920.16 L501.48 911.65 L489.92 901.91 L478.88 892.52 L467.95 884.91 L456.66 880.01 L444.56 878.06 L431.41 878.64 L417.25 880.69 L402.43 882.80 L387.61 883.47 L373.55 881.46 L361.00 876.02 L350.48 867.02 L342.15 854.98 L335.72 840.92 L330.51 826.15 L325.54 811.94 L319.77 799.34 L312.31 788.90 L302.65 780.63 L290.80 774.03 L277.31 768.19 L263.21 762.09 L249.81 754.75 L238.38 745.48 L229.96 734.00 L225.06 720.47 L223.56 705.41 L224.70 689.56 L227.23 673.71 L229.67 658.50 L230.60 644.28 L228.97 631.10 L224.34 618.72 L216.95 606.70 L207.76 594.55 L198.16 581.88 L189.76 568.49 L184.03 554.44 L182.00 540.00 L184.03 525.56 L189.76 511.51 L198.16 498.12 L207.76 485.45 L216.95 473.30 L224.34 461.28 L228.97 448.90 L230.60 435.72 L229.67 421.50 L227.23 406.29 L224.70 390.44 L223.56 374.59 L225.06 359.53 L229.96 346.00 L238.38 334.52 L249.81 325.25 L263.21 317.91 L277.31 311.81 L290.80 305.97 L302.65 299.37 L312.31 291.10 L319.77 280.66 L325.54 268.06 L330.51 253.85 L335.72 239.08 L342.15 225.02 L350.48 212.98 L361.00 203.98 L373.55 198.54 L387.61 196.53 L402.43 197.20 L417.25 199.31 L431.41 201.36 L444.56 201.94 L456.66 199.99 L467.95 195.09 L478.88 187.48 L489.92 178.09 L501.48 168.35 L513.75 159.84 L526.68 154.05 L540.00 152.00 L553.32 154.05 L566.25 159.84 L578.52 168.35 L590.08 178.09 L601.12 187.48 L612.05 195.09 L623.34 199.99 L635.44 201.94 L648.59 201.36 L662.75 199.31 L677.57 197.20 L692.39 196.53 L706.45 198.54 L719.00 203.98 L729.52 212.98 L737.85 225.02 L744.28 239.08 L749.49 253.85 L754.46 268.06 L760.23 280.66 L767.69 291.10 L777.35 299.37 L789.20 305.97 L802.69 311.81 L816.79 317.91 L830.19 325.25 L841.62 334.52 L850.04 346.00 L854.94 359.53 L856.44 374.59 L855.30 390.44 L852.77 406.29 L850.33 421.50 L849.40 435.72 L851.03 448.90 L855.66 461.28 L863.05 473.30 L872.24 485.45 L881.84 498.12 L890.24 511.51 L895.97 525.56 Z",
+          "maskSvg": "07_coquette/069_coquette_9/foto_1_mascara.svg",
+          "maskPng": "07_coquette/069_coquette_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/069_coquette_9/borde.svg",
+      "overlayPng": "07_coquette/069_coquette_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "070_coquette_10",
+      "name": "coquette 10",
+      "category": "07_coquette",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M355 175 H725 Q905 175 905 355 V725 Q905 905 725 905 H355 Q175 905 175 725 V355 Q175 175 355 175 Z",
+          "maskSvg": "07_coquette/070_coquette_10/foto_1_mascara.svg",
+          "maskPng": "07_coquette/070_coquette_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "07_coquette/070_coquette_10/borde.svg",
+      "overlayPng": "07_coquette/070_coquette_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "071_botanico_1",
+      "name": "botanico 1",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M180 540 A360 360 0 1 0 900 540 A360 360 0 1 0 180 540 Z",
+          "maskSvg": "08_botanicos/071_botanico_1/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/071_botanico_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/071_botanico_1/borde.svg",
+      "overlayPng": "08_botanicos/071_botanico_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "072_botanico_2",
+      "name": "botanico 2",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M195 165 H885 Q915 165 915 195 V885 Q915 915 885 915 H195 Q165 915 165 885 V195 Q165 165 195 165 Z",
+          "maskSvg": "08_botanicos/072_botanico_2/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/072_botanico_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/072_botanico_2/borde.svg",
+      "overlayPng": "08_botanicos/072_botanico_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "073_botanico_3",
+      "name": "botanico 3",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M225 540 A315 405 0 1 0 855 540 A315 405 0 1 0 225 540 Z",
+          "maskSvg": "08_botanicos/073_botanico_3/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/073_botanico_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/073_botanico_3/borde.svg",
+      "overlayPng": "08_botanicos/073_botanico_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "074_botanico_4",
+      "name": "botanico 4",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M235 210 H845 Q930 210 930 295 V785 Q930 870 845 870 H235 Q150 870 150 785 V295 Q150 210 235 210 Z",
+          "maskSvg": "08_botanicos/074_botanico_4/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/074_botanico_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/074_botanico_4/borde.svg",
+      "overlayPng": "08_botanicos/074_botanico_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "075_botanico_5",
+      "name": "botanico 5",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M960.00 540.00 L750.00 903.73 L330.00 903.73 L120.00 540.00 L330.00 176.27 L750.00 176.27 Z",
+          "maskSvg": "08_botanicos/075_botanico_5/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/075_botanico_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/075_botanico_5/borde.svg",
+      "overlayPng": "08_botanicos/075_botanico_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "076_botanico_6",
+      "name": "botanico 6",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M900.00 540.00 L898.87 550.07 L895.67 559.97 L890.98 569.60 L885.59 578.94 L880.39 588.06 L876.17 597.12 L873.47 606.33 L872.44 615.88 L872.87 625.86 L874.18 636.28 L875.59 646.96 L876.24 657.66 L875.40 668.03 L872.60 677.77 L867.70 686.64 L860.96 694.56 L852.93 701.66 L844.38 708.23 L836.09 714.66 L828.72 721.42 L822.70 728.89 L818.10 737.32 L814.67 746.71 L811.90 756.83 L809.11 767.25 L805.62 777.38 L800.88 786.64 L794.56 794.56 L786.64 800.88 L777.38 805.62 L767.25 809.11 L756.83 811.90 L746.71 814.67 L737.32 818.10 L728.89 822.70 L721.42 828.72 L714.66 836.09 L708.23 844.38 L701.66 852.93 L694.56 860.96 L686.64 867.70 L677.77 872.60 L668.03 875.40 L657.66 876.24 L646.96 875.59 L636.28 874.18 L625.86 872.87 L615.88 872.44 L606.33 873.47 L597.12 876.17 L588.06 880.39 L578.94 885.59 L569.60 890.98 L559.97 895.67 L550.07 898.87 L540.00 900.00 L529.93 898.87 L520.03 895.67 L510.40 890.98 L501.06 885.59 L491.94 880.39 L482.88 876.17 L473.67 873.47 L464.12 872.44 L454.14 872.87 L443.72 874.18 L433.04 875.59 L422.34 876.24 L411.97 875.40 L402.23 872.60 L393.36 867.70 L385.44 860.96 L378.34 852.93 L371.77 844.38 L365.34 836.09 L358.58 828.72 L351.11 822.70 L342.68 818.10 L333.29 814.67 L323.17 811.90 L312.75 809.11 L302.62 805.62 L293.36 800.88 L285.44 794.56 L279.12 786.64 L274.38 777.38 L270.89 767.25 L268.10 756.83 L265.33 746.71 L261.90 737.32 L257.30 728.89 L251.28 721.42 L243.91 714.66 L235.62 708.23 L227.07 701.66 L219.04 694.56 L212.30 686.64 L207.40 677.77 L204.60 668.03 L203.76 657.66 L204.41 646.96 L205.82 636.28 L207.13 625.86 L207.56 615.88 L206.53 606.33 L203.83 597.12 L199.61 588.06 L194.41 578.94 L189.02 569.60 L184.33 559.97 L181.13 550.07 L180.00 540.00 L181.13 529.93 L184.33 520.03 L189.02 510.40 L194.41 501.06 L199.61 491.94 L203.83 482.88 L206.53 473.67 L207.56 464.12 L207.13 454.14 L205.82 443.72 L204.41 433.04 L203.76 422.34 L204.60 411.97 L207.40 402.23 L212.30 393.36 L219.04 385.44 L227.07 378.34 L235.62 371.77 L243.91 365.34 L251.28 358.58 L257.30 351.11 L261.90 342.68 L265.33 333.29 L268.10 323.17 L270.89 312.75 L274.38 302.62 L279.12 293.36 L285.44 285.44 L293.36 279.12 L302.62 274.38 L312.75 270.89 L323.17 268.10 L333.29 265.33 L342.68 261.90 L351.11 257.30 L358.58 251.28 L365.34 243.91 L371.77 235.62 L378.34 227.07 L385.44 219.04 L393.36 212.30 L402.23 207.40 L411.97 204.60 L422.34 203.76 L433.04 204.41 L443.72 205.82 L454.14 207.13 L464.12 207.56 L473.67 206.53 L482.88 203.83 L491.94 199.61 L501.06 194.41 L510.40 189.02 L520.03 184.33 L529.93 181.13 L540.00 180.00 L550.07 181.13 L559.97 184.33 L569.60 189.02 L578.94 194.41 L588.06 199.61 L597.12 203.83 L606.33 206.53 L615.88 207.56 L625.86 207.13 L636.28 205.82 L646.96 204.41 L657.66 203.76 L668.03 204.60 L677.77 207.40 L686.64 212.30 L694.56 219.04 L701.66 227.07 L708.23 235.62 L714.66 243.91 L721.42 251.28 L728.89 257.30 L737.32 261.90 L746.71 265.33 L756.83 268.10 L767.25 270.89 L777.38 274.38 L786.64 279.12 L794.56 285.44 L800.88 293.36 L805.62 302.62 L809.11 312.75 L811.90 323.17 L814.67 333.29 L818.10 342.68 L822.70 351.11 L828.72 358.58 L836.09 365.34 L844.38 371.77 L852.93 378.34 L860.96 385.44 L867.70 393.36 L872.60 402.23 L875.40 411.97 L876.24 422.34 L875.59 433.04 L874.18 443.72 L872.87 454.14 L872.44 464.12 L873.47 473.67 L876.17 482.88 L880.39 491.94 L885.59 501.06 L890.98 510.40 L895.67 520.03 L898.87 529.93 Z",
+          "maskSvg": "08_botanicos/076_botanico_6/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/076_botanico_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/076_botanico_6/borde.svg",
+      "overlayPng": "08_botanicos/076_botanico_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "077_botanico_7",
+      "name": "botanico 7",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M540.00 374.50 C307.80 103.60 32.60 417.50 273.40 649.70 C385.20 765.80 479.80 826.00 540.00 877.60 C600.20 826.00 694.80 765.80 806.60 649.70 C1047.40 417.50 772.20 103.60 540.00 374.50 Z",
+          "maskSvg": "08_botanicos/077_botanico_7/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/077_botanico_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/077_botanico_7/borde.svg",
+      "overlayPng": "08_botanicos/077_botanico_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "078_botanico_8",
+      "name": "botanico 8",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M315 120 H765 Q875 120 875 230 V850 Q875 960 765 960 H315 Q205 960 205 850 V230 Q205 120 315 120 Z",
+          "maskSvg": "08_botanicos/078_botanico_8/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/078_botanico_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/078_botanico_8/borde.svg",
+      "overlayPng": "08_botanicos/078_botanico_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "079_botanico_9",
+      "name": "botanico 9",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M135 540 A405 300 0 1 0 945 540 A405 300 0 1 0 135 540 Z",
+          "maskSvg": "08_botanicos/079_botanico_9/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/079_botanico_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/079_botanico_9/borde.svg",
+      "overlayPng": "08_botanicos/079_botanico_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "080_botanico_10",
+      "name": "botanico 10",
+      "category": "08_botanicos",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M965.21 540.00 L967.27 560.73 L965.93 581.45 L960.79 601.71 L951.71 621.03 L938.90 638.97 L922.93 655.20 L904.65 669.61 L885.16 682.29 L865.65 693.64 L847.27 704.26 L830.94 714.95 L817.29 726.54 L806.52 739.83 L798.39 755.42 L792.27 773.58 L787.22 794.22 L782.10 816.82 L775.77 840.47 L767.22 863.98 L755.71 885.95 L740.87 905.03 L722.72 920.00 L701.68 929.98 L678.45 934.55 L653.95 933.77 L629.12 928.20 L604.81 918.86 L581.66 907.04 L560.05 894.21 L540.00 881.77 L521.27 870.94 L503.38 862.60 L485.75 857.18 L467.76 854.68 L448.94 854.68 L428.96 856.42 L407.78 858.93 L385.57 861.16 L362.73 862.14 L339.79 861.09 L317.35 857.45 L295.97 850.99 L276.12 841.73 L258.07 829.92 L241.96 815.96 L227.74 800.34 L215.25 783.50 L204.28 765.84 L194.65 747.66 L186.22 729.12 L178.97 710.33 L172.96 691.31 L168.36 672.09 L165.33 652.72 L163.98 633.29 L164.33 613.94 L166.21 594.82 L169.29 576.08 L173.03 557.81 L176.81 540.00 L179.95 522.53 L181.85 505.15 L182.09 487.51 L180.54 469.25 L177.37 450.03 L173.11 429.62 L168.61 408.00 L164.92 385.37 L163.18 362.22 L164.49 339.26 L169.74 317.36 L179.46 297.46 L193.81 280.43 L212.49 266.95 L234.79 257.39 L259.67 251.73 L285.94 249.51 L312.36 249.89 L337.83 251.75 L361.51 253.75 L382.94 254.59 L402.05 253.11 L419.14 248.47 L434.82 240.28 L449.90 228.64 L465.20 214.15 L481.47 197.85 L499.25 181.04 L518.79 165.21 L540.00 151.77 L562.53 141.94 L585.79 136.59 L609.08 136.16 L631.68 140.63 L652.99 149.56 L672.59 162.15 L690.32 177.41 L706.24 194.27 L720.65 211.71 L733.99 228.89 L746.74 245.23 L759.38 260.41 L772.27 274.41 L785.62 287.42 L799.44 299.78 L813.63 311.87 L827.95 324.10 L842.11 336.76 L855.86 350.07 L868.99 364.12 L881.44 378.92 L893.20 394.39 L904.40 410.48 L915.14 427.14 L925.52 444.35 L935.50 462.16 L944.91 480.62 L953.37 499.77 L960.35 519.60 Z",
+          "maskSvg": "08_botanicos/080_botanico_10/foto_1_mascara.svg",
+          "maskPng": "08_botanicos/080_botanico_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "08_botanicos/080_botanico_10/borde.svg",
+      "overlayPng": "08_botanicos/080_botanico_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "081_tech_1",
+      "name": "tech 1",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M180 130 H900 L960 190 V890 L900 950 H180 L120 890 V190 Z",
+          "maskSvg": "09_gamer_tech/081_tech_1/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/081_tech_1/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/081_tech_1/borde.svg",
+      "overlayPng": "09_gamer_tech/081_tech_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "082_tech_2",
+      "name": "tech 2",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M214 146 H866 L935 215 V865 L866 934 H214 L145 865 V215 Z",
+          "maskSvg": "09_gamer_tech/082_tech_2/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/082_tech_2/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/082_tech_2/borde.svg",
+      "overlayPng": "09_gamer_tech/082_tech_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "083_tech_3",
+      "name": "tech 3",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M248 162 H832 L910 240 V840 L832 918 H248 L170 840 V240 Z",
+          "maskSvg": "09_gamer_tech/083_tech_3/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/083_tech_3/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/083_tech_3/borde.svg",
+      "overlayPng": "09_gamer_tech/083_tech_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "084_tech_4",
+      "name": "tech 4",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M207 178 H873 L960 265 V815 L873 902 H207 L120 815 V265 Z",
+          "maskSvg": "09_gamer_tech/084_tech_4/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/084_tech_4/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/084_tech_4/borde.svg",
+      "overlayPng": "09_gamer_tech/084_tech_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "085_tech_5",
+      "name": "tech 5",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M241 130 H839 L935 226 V854 L839 950 H241 L145 854 V226 Z",
+          "maskSvg": "09_gamer_tech/085_tech_5/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/085_tech_5/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/085_tech_5/borde.svg",
+      "overlayPng": "09_gamer_tech/085_tech_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "086_tech_6",
+      "name": "tech 6",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M275 146 H805 L910 251 V829 L805 934 H275 L170 829 V251 Z",
+          "maskSvg": "09_gamer_tech/086_tech_6/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/086_tech_6/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/086_tech_6/borde.svg",
+      "overlayPng": "09_gamer_tech/086_tech_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "087_tech_7",
+      "name": "tech 7",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M234 162 H846 L960 276 V804 L846 918 H234 L120 804 V276 Z",
+          "maskSvg": "09_gamer_tech/087_tech_7/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/087_tech_7/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/087_tech_7/borde.svg",
+      "overlayPng": "09_gamer_tech/087_tech_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "088_tech_8",
+      "name": "tech 8",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M268 178 H812 L935 301 V779 L812 902 H268 L145 779 V301 Z",
+          "maskSvg": "09_gamer_tech/088_tech_8/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/088_tech_8/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/088_tech_8/borde.svg",
+      "overlayPng": "09_gamer_tech/088_tech_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "089_tech_9",
+      "name": "tech 9",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M302 130 H778 L910 262 V818 L778 950 H302 L170 818 V262 Z",
+          "maskSvg": "09_gamer_tech/089_tech_9/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/089_tech_9/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/089_tech_9/borde.svg",
+      "overlayPng": "09_gamer_tech/089_tech_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "090_tech_10",
+      "name": "tech 10",
+      "category": "09_gamer_tech",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M261 146 H819 L960 287 V793 L819 934 H261 L120 793 V287 Z",
+          "maskSvg": "09_gamer_tech/090_tech_10/foto_1_mascara.svg",
+          "maskPng": "09_gamer_tech/090_tech_10/foto_1_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "09_gamer_tech/090_tech_10/borde.svg",
+      "overlayPng": "09_gamer_tech/090_tech_10/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "091_collage_1",
+      "name": "collage 1",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M112 110 H513 Q525 110 525 122 V958 Q525 970 513 970 H112 Q100 970 100 958 V122 Q100 110 112 110 Z",
+          "maskSvg": "10_collages/091_collage_1/foto_1_mascara.svg",
+          "maskPng": "10_collages/091_collage_1/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M567 110 H968 Q980 110 980 122 V958 Q980 970 968 970 H567 Q555 970 555 958 V122 Q555 110 567 110 Z",
+          "maskSvg": "10_collages/091_collage_1/foto_2_mascara.svg",
+          "maskPng": "10_collages/091_collage_1/foto_2_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/091_collage_1/borde.svg",
+      "overlayPng": "10_collages/091_collage_1/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "092_collage_2",
+      "name": "collage 2",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M136 100 H944 Q970 100 970 126 V499 Q970 525 944 525 H136 Q110 525 110 499 V126 Q110 100 136 100 Z",
+          "maskSvg": "10_collages/092_collage_2/foto_1_mascara.svg",
+          "maskPng": "10_collages/092_collage_2/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M136 555 H944 Q970 555 970 581 V954 Q970 980 944 980 H136 Q110 980 110 954 V581 Q110 555 136 555 Z",
+          "maskSvg": "10_collages/092_collage_2/foto_2_mascara.svg",
+          "maskPng": "10_collages/092_collage_2/foto_2_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/092_collage_2/borde.svg",
+      "overlayPng": "10_collages/092_collage_2/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "093_collage_3",
+      "name": "collage 3",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M140 100 H485 Q525 100 525 140 V485 Q525 525 485 525 H140 Q100 525 100 485 V140 Q100 100 140 100 Z",
+          "maskSvg": "10_collages/093_collage_3/foto_1_mascara.svg",
+          "maskPng": "10_collages/093_collage_3/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M595 100 H940 Q980 100 980 140 V485 Q980 525 940 525 H595 Q555 525 555 485 V140 Q555 100 595 100 Z",
+          "maskSvg": "10_collages/093_collage_3/foto_2_mascara.svg",
+          "maskPng": "10_collages/093_collage_3/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M140 555 H485 Q525 555 525 595 V940 Q525 980 485 980 H140 Q100 980 100 940 V595 Q100 555 140 555 Z",
+          "maskSvg": "10_collages/093_collage_3/foto_3_mascara.svg",
+          "maskPng": "10_collages/093_collage_3/foto_3_mascara.png"
+        },
+        {
+          "id": "foto_4",
+          "path": "M595 555 H940 Q980 555 980 595 V940 Q980 980 940 980 H595 Q555 980 555 940 V595 Q555 555 595 555 Z",
+          "maskSvg": "10_collages/093_collage_3/foto_4_mascara.svg",
+          "maskPng": "10_collages/093_collage_3/foto_4_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/093_collage_3/borde.svg",
+      "overlayPng": "10_collages/093_collage_3/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "094_collage_4",
+      "name": "collage 4",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M154 100 H906 Q960 100 960 154 V466 Q960 520 906 520 H154 Q100 520 100 466 V154 Q100 100 154 100 Z",
+          "maskSvg": "10_collages/094_collage_4/foto_1_mascara.svg",
+          "maskPng": "10_collages/094_collage_4/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M154 550 H461 Q515 550 515 604 V926 Q515 980 461 980 H154 Q100 980 100 926 V604 Q100 550 154 550 Z",
+          "maskSvg": "10_collages/094_collage_4/foto_2_mascara.svg",
+          "maskPng": "10_collages/094_collage_4/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M599 550 H926 Q980 550 980 604 V926 Q980 980 926 980 H599 Q545 980 545 926 V604 Q545 550 599 550 Z",
+          "maskSvg": "10_collages/094_collage_4/foto_3_mascara.svg",
+          "maskPng": "10_collages/094_collage_4/foto_3_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/094_collage_4/borde.svg",
+      "overlayPng": "10_collages/094_collage_4/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "095_collage_5",
+      "name": "collage 5",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M112 100 H608 Q620 100 620 112 V968 Q620 980 608 980 H112 Q100 980 100 968 V112 Q100 100 112 100 Z",
+          "maskSvg": "10_collages/095_collage_5/foto_1_mascara.svg",
+          "maskPng": "10_collages/095_collage_5/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M662 100 H968 Q980 100 980 112 V513 Q980 525 968 525 H662 Q650 525 650 513 V112 Q650 100 662 100 Z",
+          "maskSvg": "10_collages/095_collage_5/foto_2_mascara.svg",
+          "maskPng": "10_collages/095_collage_5/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M662 555 H968 Q980 555 980 567 V968 Q980 980 968 980 H662 Q650 980 650 968 V567 Q650 555 662 555 Z",
+          "maskSvg": "10_collages/095_collage_5/foto_3_mascara.svg",
+          "maskPng": "10_collages/095_collage_5/foto_3_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/095_collage_5/borde.svg",
+      "overlayPng": "10_collages/095_collage_5/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "096_collage_6",
+      "name": "collage 6",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M126 100 H344 Q370 100 370 126 V954 Q370 980 344 980 H126 Q100 980 100 954 V126 Q100 100 126 100 Z",
+          "maskSvg": "10_collages/096_collage_6/foto_1_mascara.svg",
+          "maskPng": "10_collages/096_collage_6/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M426 100 H644 Q670 100 670 126 V954 Q670 980 644 980 H426 Q400 980 400 954 V126 Q400 100 426 100 Z",
+          "maskSvg": "10_collages/096_collage_6/foto_2_mascara.svg",
+          "maskPng": "10_collages/096_collage_6/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M726 100 H954 Q980 100 980 126 V954 Q980 980 954 980 H726 Q700 980 700 954 V126 Q700 100 726 100 Z",
+          "maskSvg": "10_collages/096_collage_6/foto_3_mascara.svg",
+          "maskPng": "10_collages/096_collage_6/foto_3_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/096_collage_6/borde.svg",
+      "overlayPng": "10_collages/096_collage_6/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "097_collage_7",
+      "name": "collage 7",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M140 100 H485 Q525 100 525 140 V485 Q525 525 485 525 H140 Q100 525 100 485 V140 Q100 100 140 100 Z",
+          "maskSvg": "10_collages/097_collage_7/foto_1_mascara.svg",
+          "maskPng": "10_collages/097_collage_7/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M595 100 H940 Q980 100 980 140 V485 Q980 525 940 525 H595 Q555 525 555 485 V140 Q555 100 595 100 Z",
+          "maskSvg": "10_collages/097_collage_7/foto_2_mascara.svg",
+          "maskPng": "10_collages/097_collage_7/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M140 555 H940 Q980 555 980 595 V940 Q980 980 940 980 H140 Q100 980 100 940 V595 Q100 555 140 555 Z",
+          "maskSvg": "10_collages/097_collage_7/foto_3_mascara.svg",
+          "maskPng": "10_collages/097_collage_7/foto_3_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/097_collage_7/borde.svg",
+      "overlayPng": "10_collages/097_collage_7/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "098_collage_8",
+      "name": "collage 8",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M154 100 H926 Q980 100 980 154 V316 Q980 370 926 370 H154 Q100 370 100 316 V154 Q100 100 154 100 Z",
+          "maskSvg": "10_collages/098_collage_8/foto_1_mascara.svg",
+          "maskPng": "10_collages/098_collage_8/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M154 400 H926 Q980 400 980 454 V616 Q980 670 926 670 H154 Q100 670 100 616 V454 Q100 400 154 400 Z",
+          "maskSvg": "10_collages/098_collage_8/foto_2_mascara.svg",
+          "maskPng": "10_collages/098_collage_8/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M154 700 H926 Q980 700 980 754 V926 Q980 980 926 980 H154 Q100 980 100 926 V754 Q100 700 154 700 Z",
+          "maskSvg": "10_collages/098_collage_8/foto_3_mascara.svg",
+          "maskPng": "10_collages/098_collage_8/foto_3_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/098_collage_8/borde.svg",
+      "overlayPng": "10_collages/098_collage_8/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "099_collage_9",
+      "name": "collage 9",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M112 100 H363 Q375 100 375 112 V513 Q375 525 363 525 H112 Q100 525 100 513 V112 Q100 100 112 100 Z",
+          "maskSvg": "10_collages/099_collage_9/foto_1_mascara.svg",
+          "maskPng": "10_collages/099_collage_9/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M417 100 H663 Q675 100 675 112 V513 Q675 525 663 525 H417 Q405 525 405 513 V112 Q405 100 417 100 Z",
+          "maskSvg": "10_collages/099_collage_9/foto_2_mascara.svg",
+          "maskPng": "10_collages/099_collage_9/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M717 100 H968 Q980 100 980 112 V513 Q980 525 968 525 H717 Q705 525 705 513 V112 Q705 100 717 100 Z",
+          "maskSvg": "10_collages/099_collage_9/foto_3_mascara.svg",
+          "maskPng": "10_collages/099_collage_9/foto_3_mascara.png"
+        },
+        {
+          "id": "foto_4",
+          "path": "M112 555 H513 Q525 555 525 567 V968 Q525 980 513 980 H112 Q100 980 100 968 V567 Q100 555 112 555 Z",
+          "maskSvg": "10_collages/099_collage_9/foto_4_mascara.svg",
+          "maskPng": "10_collages/099_collage_9/foto_4_mascara.png"
+        },
+        {
+          "id": "foto_5",
+          "path": "M567 555 H968 Q980 555 980 567 V968 Q980 980 968 980 H567 Q555 980 555 968 V567 Q555 555 567 555 Z",
+          "maskSvg": "10_collages/099_collage_9/foto_5_mascara.svg",
+          "maskPng": "10_collages/099_collage_9/foto_5_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/099_collage_9/borde.svg",
+      "overlayPng": "10_collages/099_collage_9/borde.png",
+      "fit": "cover"
+    },
+    {
+      "id": "100_collage_10",
+      "name": "collage 10",
+      "category": "10_collages",
+      "slots": [
+        {
+          "id": "foto_1",
+          "path": "M126 100 H499 Q525 100 525 126 V954 Q525 980 499 980 H126 Q100 980 100 954 V126 Q100 100 126 100 Z",
+          "maskSvg": "10_collages/100_collage_10/foto_1_mascara.svg",
+          "maskPng": "10_collages/100_collage_10/foto_1_mascara.png"
+        },
+        {
+          "id": "foto_2",
+          "path": "M581 100 H954 Q980 100 980 126 V344 Q980 370 954 370 H581 Q555 370 555 344 V126 Q555 100 581 100 Z",
+          "maskSvg": "10_collages/100_collage_10/foto_2_mascara.svg",
+          "maskPng": "10_collages/100_collage_10/foto_2_mascara.png"
+        },
+        {
+          "id": "foto_3",
+          "path": "M581 400 H954 Q980 400 980 426 V644 Q980 670 954 670 H581 Q555 670 555 644 V426 Q555 400 581 400 Z",
+          "maskSvg": "10_collages/100_collage_10/foto_3_mascara.svg",
+          "maskPng": "10_collages/100_collage_10/foto_3_mascara.png"
+        },
+        {
+          "id": "foto_4",
+          "path": "M581 700 H954 Q980 700 980 726 V954 Q980 980 954 980 H581 Q555 980 555 954 V726 Q555 700 581 700 Z",
+          "maskSvg": "10_collages/100_collage_10/foto_4_mascara.svg",
+          "maskPng": "10_collages/100_collage_10/foto_4_mascara.png"
+        }
+      ],
+      "width": 1080,
+      "height": 1080,
+      "overlaySvg": "10_collages/100_collage_10/borde.svg",
+      "overlayPng": "10_collages/100_collage_10/borde.png",
+      "fit": "cover"
+    }
+  ]
+}

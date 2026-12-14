@@ -120,9 +120,8 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 - [ ] Probar todo en un celular real: pellizco/zoom, paneles, manijas de
       costados, voltear, quitar fondo (memoria) y exportar.
-- [ ] Marcos para fotos con hueco real: foto recortada con la forma del
-      slot (paths/máscaras de los packs de marcos) + borde encima editable.
-      Hoy el borde entra como adorno.
+- [x] Marcos para fotos con hueco real: foto recortada con la forma del
+      slot (paths de los packs de marcos) + borde encima editable.
 - [ ] Collages: decoraciones editables (hoy van horneadas en el arte) y
       máscaras de slot como recorte real.
 - [ ] Varios contornos (más de un borde) en texto y formas.

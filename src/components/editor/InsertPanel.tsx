@@ -100,6 +100,7 @@ function esMarcoParaFoto(
   node: SceneNode | undefined,
 ): node is Extract<SceneNode, { type: 'image' }> {
   if (!node || node.type !== 'image') return false
+  if (node.clipPathData) return true
   if (node.frameShape && node.frameShape !== 'rect') return true
   return node.src.length < 500
 }
@@ -121,6 +122,129 @@ function agregarFondoPagina(page: Page, src: string, natW: number, natH: number)
   if (previousSelection.length > 0) state.select(previousSelection)
 }
 
+/**
+ * Marcos con hueco real: el catálogo de los packs de marcos trae por marco
+ * el borde (SVG) y el trazado de cada hueco de foto. Al insertar, las
+ * fotos van recortadas con ese trazado y el borde encima (bloqueado,
+ * para que el clic pase a la foto de abajo).
+ */
+type CatalogFrame = { viewW: number; viewH: number; border: string; slots: string[] }
+
+let frameCatalogCache: Promise<CatalogFrame[]> | null = null
+
+function loadFrameCatalog(): Promise<CatalogFrame[]> {
+  frameCatalogCache ??= (async () => {
+    const out: CatalogFrame[] = []
+    try {
+      const data = (await (
+        await fetch(`${import.meta.env.BASE_URL}packs/marcos/marcos-para-fotos/catalogo.json`)
+      ).json()) as {
+        frames?: Array<{
+          width?: number
+          height?: number
+          overlaySvg?: string
+          slots?: Array<{ path?: string }>
+        }>
+      }
+      for (const frame of data.frames ?? []) {
+        if (!frame.overlaySvg || !frame.width || !frame.height) continue
+        out.push({
+          viewW: frame.width,
+          viewH: frame.height,
+          border: frame.overlaySvg,
+          slots: (frame.slots ?? []).map((slot) => slot.path ?? '').filter(Boolean),
+        })
+      }
+    } catch {
+      // Sin catálogo: el marco entra como adorno simple.
+    }
+    try {
+      const data = (await (
+        await fetch(`${import.meta.env.BASE_URL}packs/marcos/collage-marcos/catalogo.json`)
+      ).json()) as Array<{
+        viewBox?: number[]
+        border?: string
+        maskPath?: string
+      }>
+      if (Array.isArray(data)) {
+        for (const frame of data) {
+          if (!frame.border || !frame.maskPath || !frame.viewBox) continue
+          out.push({
+            viewW: frame.viewBox[2] ?? 600,
+            viewH: frame.viewBox[3] ?? 600,
+            border: frame.border,
+            slots: [frame.maskPath],
+          })
+        }
+      }
+    } catch {
+      // Sin catálogo: el marco entra como adorno simple.
+    }
+    return out
+  })()
+  return frameCatalogCache
+}
+
+async function findCatalogFrame(url: string): Promise<CatalogFrame | null> {
+  if (!url.includes('/packs/marcos/')) return null
+  const frames = await loadFrameCatalog()
+  return frames.find((frame) => url.endsWith(`/${frame.border}`)) ?? null
+}
+
+function svgPathBounds(d: string): { x: number; y: number; width: number; height: number } {
+  try {
+    // getBBox necesita el elemento puesto en el documento: si no, da 0.
+    const NS = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(NS, 'svg')
+    svg.setAttribute('width', '0')
+    svg.setAttribute('height', '0')
+    svg.style.position = 'absolute'
+    const path = document.createElementNS(NS, 'path')
+    path.setAttribute('d', d)
+    svg.appendChild(path)
+    document.body.appendChild(svg)
+    const box = path.getBBox()
+    svg.remove()
+    if (box.width > 0 && box.height > 0) {
+      return { x: box.x, y: box.y, width: box.width, height: box.height }
+    }
+  } catch {
+    // Sin medición: hueco cuadrado completo.
+  }
+  return { x: 0, y: 0, width: 100, height: 100 }
+}
+
+function insertCatalogFrame(page: Page, svgText: string, frame: CatalogFrame) {
+  const state = useEditorStore.getState()
+  const scale = Math.min((page.width * 0.7) / frame.viewW, (page.height * 0.7) / frame.viewH)
+  const frameW = Math.max(1, Math.round(frame.viewW * scale))
+  const frameH = Math.max(1, Math.round(frame.viewH * scale))
+  const originX = Math.round((page.width - frameW) / 2)
+  const originY = Math.round((page.height - frameH) / 2)
+  let firstSlotId: string | null = null
+  for (const pathData of frame.slots) {
+    const bounds = svgPathBounds(pathData)
+    const w = Math.max(1, Math.round(bounds.width * scale))
+    const h = Math.max(1, Math.round(bounds.height * scale))
+    const node = createImageNode(page, TRANSPARENT_PNG, w, h)
+    node.x = Math.round(originX + bounds.x * scale)
+    node.y = Math.round(originY + bounds.y * scale)
+    node.width = w
+    node.height = h
+    node.clipPathData = pathData
+    state.addNode(node)
+    firstSlotId ??= node.id
+  }
+  const overlay = createSvgNode(page, svgText, frame.viewW, frame.viewH)
+  overlay.x = originX
+  overlay.y = originY
+  overlay.width = frameW
+  overlay.height = frameH
+  overlay.locked = true
+  state.addNode(overlay)
+  if (firstSlotId) state.select([firstSlotId])
+}
+
 function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
@@ -135,7 +259,11 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
     ...BIBLIOTECA_ITEMS.map((item) => ({ ...item, pack: 'Biblioteca' })),
     ...packItems,
   ]
-  const inFolder = allItems.filter((item) => item.folder === folder)
+  const inFolder = allItems.filter(
+    (item) =>
+      item.folder === folder &&
+      !(folder === 'Marcos' && item.url.includes('/packs/') && item.url.includes('mascara')),
+  )
   const themeCounts = new Map<string, number>()
   for (const item of inFolder) {
     const theme = themeOf(item)
@@ -160,6 +288,11 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
     if (item.url.endsWith('.svg')) {
       try {
         const text = await (await fetch(item.url)).text()
+        const frame = await findCatalogFrame(item.url)
+        if (frame) {
+          insertCatalogFrame(page, text, frame)
+          return
+        }
         const size = parseSvgSize(text)
         addNode(createSvgNode(page, text, size.width, size.height))
       } catch {
@@ -188,7 +321,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
           : undefined
       if (esMarcoParaFoto(selected)) {
         const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
-        if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+        if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
           state.run({
             type: 'updateNode',
             pageId: page.id,
@@ -311,7 +444,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
       <p className="mt-2 text-[11px] leading-relaxed text-[#7d6b91]">
         {folder === 'Fondos'
           ? 'Tocar un fondo lo pone en toda la página (o adentro del marco seleccionado).'
-          : 'Tocar un marco lo suma al diseño, listo para mover y recolorear si es SVG.'}
+          : 'Tocar un marco lo suma con su hueco listo: tocá el hueco y subí tu foto adentro.'}
       </p>
     </section>
   )
@@ -820,7 +953,7 @@ function ShapeOptions() {
       const natW = img.naturalWidth || 100
       const natH = img.naturalHeight || 100
       const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
-      if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+      if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
         state.run({
           type: 'updateNode',
           pageId: page.id,
@@ -1119,7 +1252,7 @@ function UploadOptions() {
             : undefined
         if (selected?.type === 'image') {
           const base = { src: image.src, naturalWidth: image.width, naturalHeight: image.height }
-          if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
+          if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
             state.run({
               type: 'updateNode',
               pageId: page.id,

@@ -877,7 +877,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       // En marcos (forma o esquinas redondeadas) la foto cubre la caja y el
       // sobrante se recorta, como un fondo de marco. En fotos sueltas entra
       // entera, sin deformarse y con el mismo centro.
-      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0) {
+      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0 || node.clipPathData) {
         patch({
           ...base,
           crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),
@@ -922,7 +922,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         naturalWidth: prepared.width,
         naturalHeight: prepared.height,
       }
-      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0) {
+      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0 || node.clipPathData) {
         patch({
           ...base,
           crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),

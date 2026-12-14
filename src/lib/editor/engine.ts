@@ -210,6 +210,35 @@ function makeFrameClip(
   }
 }
 
+/**
+ * Recorte con trazado libre (ruta SVG de un slot de marco). El trazado se
+ * escala para que sus límites coincidan con la caja visible de la foto,
+ * en coordenadas locales como el resto de los recortes.
+ */
+function makePathClip(
+  pathData: string,
+  visibleWidth: number,
+  visibleHeight: number,
+): FabricObject | undefined {
+  try {
+    const path = new Path(pathData, {
+      originX: 'center',
+      originY: 'center',
+      left: 0,
+      top: 0,
+    })
+    const boundsWidth = path.width || 1
+    const boundsHeight = path.height || 1
+    path.set({
+      scaleX: visibleWidth / boundsWidth,
+      scaleY: visibleHeight / boundsHeight,
+    })
+    return path
+  } catch {
+    return undefined
+  }
+}
+
 /** Puntos de un rombo centrado en el origen. */
 function diamondPoints(width: number, height: number): Array<{ x: number; y: number }> {
   return [
@@ -1713,6 +1742,9 @@ export class CanvasEngine {
       flipY: node.flipY === true,
       shadow: makeShadow(node.shadow, this.scale),
       clipPath:
+        (node.clipPathData
+          ? makePathClip(node.clipPathData, visibleWidth, visibleHeight)
+          : undefined) ??
         makeFrameClip(node.frameShape, visibleWidth, visibleHeight) ??
         (node.radius && node.radius > 0
           ? makeRoundedClip(node.radius, node.width, visibleWidth, visibleHeight)
