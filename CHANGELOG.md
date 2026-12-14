@@ -175,6 +175,9 @@
   y queda seleccionado, listo para mover.
 - **Manijas de los costados**: además de las esquinas, los elementos muestran
   manijas al medio de cada lado para estirar solo el ancho o solo el alto.
+- **Quitar fondo con IA**: botón en Propiedades de la imagen que recorta la
+  persona/objeto y deja el resto transparente, en el navegador y gratis
+  (la primera vez descarga el modelo liviano, ~40 MB, y queda en caché).
 - **13 collages realistas** como plantillas: el arte viene con huecos
   transparentes y tus fotos se ven con la forma de cada marco.
 

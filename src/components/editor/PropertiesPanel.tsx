@@ -24,6 +24,7 @@ import {
   Lock,
   PaintBucket,
   Paintbrush,
+  Scissors,
   Strikethrough,
   Trash2,
   Underline,
@@ -32,6 +33,7 @@ import {
 import { createId } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
+import { removeImageBackground } from '../../lib/assets/removeBg'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import {
@@ -829,6 +831,9 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
   const patch = useEditorStore((state) => state.patchSelection)
   const fileRef = useRef<HTMLInputElement | null>(null)
   const [savedToLibrary, setSavedToLibrary] = useState(false)
+  const [bgBusy, setBgBusy] = useState(false)
+  const [bgStatus, setBgStatus] = useState('')
+  const [bgError, setBgError] = useState<string | null>(null)
   const values = node.filters ?? {}
   const crop = node.crop ?? { left: 0, top: 0, right: 0, bottom: 0 }
   const radius = node.radius ?? 0
@@ -886,6 +891,55 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
     }
   }
 
+  async function removeBackground() {
+    setBgBusy(true)
+    setBgError(null)
+    setBgStatus('Leyendo la foto…')
+    try {
+      const response = await fetch(node.src)
+      if (!response.ok) throw new Error(`No se pudo leer la imagen (${response.status})`)
+      const source = await response.blob()
+      const cutout = await removeImageBackground(source, (key, percent) => {
+        setBgStatus(
+          key.includes('fetch')
+            ? `Descargando el modelo${percent !== null ? `… ${percent}%` : '…'}`
+            : `Quitando el fondo${percent !== null ? `… ${percent}%` : '…'}`,
+        )
+      })
+      const prepared = await prepareImage(cutout)
+      const base = {
+        src: prepared.src,
+        naturalWidth: prepared.width,
+        naturalHeight: prepared.height,
+      }
+      if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0) {
+        patch({
+          ...base,
+          crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),
+        })
+      } else {
+        const scale = Math.min(node.width / prepared.width, node.height / prepared.height)
+        const width = Math.max(1, Math.round(prepared.width * scale))
+        const height = Math.max(1, Math.round(prepared.height * scale))
+        patch({
+          ...base,
+          width,
+          height,
+          x: Math.round(node.x + node.width / 2 - width / 2),
+          y: Math.round(node.y + node.height / 2 - height / 2),
+          crop: { left: 0, top: 0, right: 0, bottom: 0 },
+        })
+      }
+    } catch {
+      setBgError(
+        'No se pudo quitar el fondo. Puede ser la conexión (el modelo se descarga la primera vez) o que la foto sea muy grande. Probá de nuevo.',
+      )
+    } finally {
+      setBgBusy(false)
+      setBgStatus('')
+    }
+  }
+
   return (
     <section className="space-y-3 border-t border-line pt-3">
       <input
@@ -911,6 +965,21 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           <span className="block text-[#7d6b91]">Mantiene el lugar y el tamaño</span>
         </span>
       </button>
+      <button
+        type="button"
+        disabled={bgBusy}
+        onClick={() => void removeBackground()}
+        className="flex w-full items-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2.5 text-left text-white shadow-lg shadow-accent/25 transition hover:brightness-110 disabled:opacity-60"
+      >
+        <Scissors size={20} />
+        <span className="text-[11px] leading-tight">
+          {bgBusy ? (bgStatus || 'Quitando el fondo…') : 'Quitar fondo'}
+          <span className="block text-white/80">
+            {bgBusy ? 'No cierres esta pestaña' : 'Deja solo la persona u objeto, sin el fondo'}
+          </span>
+        </span>
+      </button>
+      {bgError && <p className="text-[11px] leading-relaxed text-rose-500">{bgError}</p>}
       <button
         type="button"
         onClick={() => void saveToLibrary()}
