@@ -222,6 +222,17 @@ export const groupNodeSchema = z.object({
   children: z.array(z.lazy(() => nodeSchema)).max(200),
 })
 
+export const pathNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('path'),
+  /** Puntos del trazo relativos a la esquina del nodo, en píxeles de página. */
+  points: z.array(z.object({ x: z.number(), y: z.number() })).min(2).max(5000),
+  stroke: colorSchema,
+  strokeWidth: z.number().min(0.5).max(500),
+  fill: colorSchema.optional(),
+  shadow: textShadowSchema.nullable().optional(),
+})
+
 export const imageNodeSchema = z.object({
   ...baseShape,
   type: z.literal('image'),
@@ -255,6 +266,7 @@ export const nodeSchema: z.ZodType<SceneNode> = z.discriminatedUnion('type', [
   diamondNodeSchema,
   groupNodeSchema,
   svgNodeSchema,
+  pathNodeSchema,
   imageNodeSchema,
 ])
 
@@ -308,6 +320,7 @@ export type GroupNode = {
 }
 export type ImageNode = z.infer<typeof imageNodeSchema>
 export type SvgNode = z.infer<typeof svgNodeSchema>
+export type PathNode = z.infer<typeof pathNodeSchema>
 export type SceneNode =
   | TextNode
   | RectNode
@@ -318,6 +331,7 @@ export type SceneNode =
   | DiamondNode
   | GroupNode
   | SvgNode
+  | PathNode
   | ImageNode
 export type Page = Omit<z.infer<typeof pageSchema>, 'nodes'> & { nodes: SceneNode[] }
 export type DesignDocument = Omit<z.infer<typeof documentSchema>, 'pages'> & { pages: Page[] }
@@ -365,6 +379,7 @@ export type NodePatch = {
   partColors?: Record<string, string>
   blendMode?: string
   strokes?: Array<{ color: string; width: number }>
+  points?: Array<{ x: number; y: number }>
   color?: string
   src?: string
   naturalWidth?: number
@@ -416,6 +431,10 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   svg: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'src', 'naturalWidth', 'naturalHeight', 'color', 'partColors', 'shadow',
+  ],
+  path: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
+    'points', 'stroke', 'strokeWidth', 'fill', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',

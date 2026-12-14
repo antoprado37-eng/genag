@@ -46,7 +46,7 @@ export function previewOfPage(page: Page): Preview {
     width: page.width,
     height: page.height,
     nodes: flat.slice(0, 40).map((node) => ({
-      type: node.type === 'svg' ? 'image' : node.type,
+      type: node.type === 'svg' ? 'image' : node.type === 'path' ? 'rect' : node.type,
       x: node.x,
       y: node.y,
       width: node.width,
@@ -54,11 +54,13 @@ export function previewOfPage(page: Page): Preview {
       rotation: node.rotation,
       opacity: node.opacity,
       fill:
-        node.type === 'image' || node.type === 'svg'
-          ? undefined
-          : 'fillGradient' in node && node.fillGradient
-            ? node.fillGradient.stops[0]!.color
-            : node.fill,
+        node.type === 'path'
+          ? node.stroke
+          : node.type === 'image' || node.type === 'svg'
+            ? undefined
+            : 'fillGradient' in node && node.fillGradient
+              ? node.fillGradient.stops[0]!.color
+              : node.fill,
       radius: node.type === 'rect' ? node.radius : undefined,
       frameShape: node.type === 'image' ? node.frameShape : undefined,
       text: node.type === 'text' ? node.text : undefined,

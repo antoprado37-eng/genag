@@ -116,12 +116,28 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Configurar CI mínima (build + pruebas) en GitHub Actions.
 - [ ] Definir las 3 primeras plantillas del rubro.
 
+## Pendiente — lista grande (pedida 2026-12-14)
+
+- [ ] Video avanzado: transiciones entre escenas, keyframes (posición/
+      tamaño/rotación/opacidad en el tiempo), subtítulos, grabación de
+      pantalla/cámara, velocidad y reversa de clips importados.
+- [ ] Tablas y gráficos editables.
+- [ ] Texto: relleno con imagen/textura.
+- [ ] Dibujo: borrador que borra pedazos de imagen (hoy borra trazos).
+- [ ] Mockups (remeras/tazas/celulares) y kit de marca (logo/colores/letras).
+- [ ] Carpetas de proyectos y favoritos.
+- [ ] PDF para imprenta: márgenes, sangrado y medidas en cm/mm.
+- [ ] IA generativa (imágenes/fondos): necesita servicio pago o modelo
+      local pesado; no entra en "costo cero" por ahora.
+- [ ] Música de biblioteca con licencia: solo importar la propia por ahora.
+
 ## Pendiente — Etapa 3 y mejoras (2026-12-13)
 
 - [ ] Probar todo en un celular real: pellizco/zoom, paneles, manijas de
       costados, voltear, quitar fondo (memoria) y exportar.
 - [x] Marcos para fotos con hueco real: foto recortada con la forma del
       slot (paths de los packs de marcos) + borde encima editable.
+- [x] Dibujo libre: pincel (color/grosor) y borrador de trazos en Elementos.
 - [x] Collages: máscaras de slot como recorte real (contorno trazado).
 - [ ] Collages: decoraciones editables (hoy van horneadas en el arte).
 - [x] Varios contornos (más de un borde) en texto y formas.

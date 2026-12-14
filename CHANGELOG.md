@@ -176,6 +176,8 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Dibujo libre**: pincel (color y grosor) y borrador de trazos en
+  Elementos; el trazo queda como elemento editable que se puede mover.
 - **Plantillas por categoría**: tarjetas personales, currículums, flyers,
   logotipos, invitaciones, menús, catálogos, listas de precios, diplomas,
   presentaciones, calendarios, etiquetas, YouTube, infografías, portadas,

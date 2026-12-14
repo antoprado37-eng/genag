@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  Brush,
   Circle,
   Diamond,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
+  Eraser,
   Frame,
   Heart,
   ImagePlus,
@@ -716,6 +718,10 @@ function ShapeOptions() {
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
   const packItems = usePackItems()
+  const drawMode = useEditorStore((state) => state.drawMode)
+  const setDrawMode = useEditorStore((state) => state.setDrawMode)
+  const [drawColor, setDrawColor] = useState('#111827')
+  const [drawWidth, setDrawWidth] = useState(8)
   const elementResultsRef = useRef<HTMLDivElement>(null)
   const scrollToResultsOnQuery = useRef(false)
 
@@ -1011,6 +1017,76 @@ function ShapeOptions() {
 
   return (
     <section className="min-w-[200px]">
+      <SectionTitle>Dibujo</SectionTitle>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        <ChipButton
+          active={drawMode !== null && !drawMode.eraser}
+          onClick={() =>
+            setDrawMode(
+              drawMode && !drawMode.eraser
+                ? null
+                : { color: drawColor, width: drawWidth, eraser: false },
+            )
+          }
+        >
+          <span className="flex items-center gap-1">
+            <Brush size={13} /> Pincel
+          </span>
+        </ChipButton>
+        <ChipButton
+          active={drawMode?.eraser === true}
+          onClick={() =>
+            setDrawMode(
+              drawMode?.eraser
+                ? null
+                : { color: drawColor, width: drawWidth, eraser: true },
+            )
+          }
+        >
+          <span className="flex items-center gap-1">
+            <Eraser size={13} /> Borrador
+          </span>
+        </ChipButton>
+      </div>
+      {drawMode && !drawMode.eraser && (
+        <div className="mb-2 space-y-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              aria-label="Color del pincel"
+              value={drawColor}
+              onChange={(event) => {
+                setDrawColor(event.target.value)
+                setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
+              }}
+              className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+            />
+            <span className="text-xs text-violet-900/60">Grosor {drawWidth} px</span>
+          </div>
+          <input
+            type="range"
+            aria-label="Grosor del pincel"
+            min={2}
+            max={60}
+            step={1}
+            value={drawWidth}
+            onChange={(event) => {
+              const width = Number(event.target.value)
+              setDrawWidth(width)
+              setDrawMode({ color: drawColor, width, eraser: false })
+            }}
+            className="w-full accent-[#a855f7]"
+          />
+        </div>
+      )}
+      <p className="mb-1 text-[11px] leading-relaxed text-[#7d6b91]">
+        {drawMode?.eraser
+          ? 'Tocá un trazo para borrarlo.'
+          : drawMode
+            ? 'Dibujá sobre el lienzo. Sale como un elemento que podés mover y recolorear.'
+            : 'Dibujá libre sobre el lienzo o borrá trazos con el borrador.'}
+      </p>
+
       <SectionTitle>Buscar en los packs</SectionTitle>
       <input
         value={assetQuery}

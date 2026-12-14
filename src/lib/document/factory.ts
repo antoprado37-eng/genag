@@ -346,5 +346,7 @@ export function nodeLabel(node: SceneNode): string {
       return 'SVG'
     case 'image':
       return 'Imagen'
+    case 'path':
+      return 'Trazo'
   }
 }

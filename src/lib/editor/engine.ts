@@ -6,7 +6,9 @@ import {
   Gradient,
   Group,
   Path,
+  PencilBrush,
   Polygon,
+  Polyline,
   Rect,
   Shadow,
   Text as FabricText,
@@ -15,12 +17,14 @@ import {
   util,
   type FabricObject,
 } from 'fabric'
+import { createId } from '../document/factory'
 import type {
   DesignDocument,
   GroupNode,
   ImageNode,
   NodePatch,
   Page,
+  PathNode,
   PageGradient,
   GradientFill,
   SceneNode,
@@ -315,6 +319,11 @@ export class CanvasEngine {
   private motionFrame = 0
   private suspended: string[] | null = null
   private recording = false
+  private eraserMode = false
+  private drawColor = '#111827'
+  private drawWidth = 8
+  private isStroking = false
+  private drawingPoints: Array<{ x: number; y: number }> = []
 
   // Reencuadre con doble clic: foto que se está moviendo dentro de su marco.
   private cropPan: {
@@ -339,6 +348,58 @@ export class CanvasEngine {
     this.canvas.on('object:modified', ({ target }) => {
       this.emitGuides([])
       this.handleModified(target)
+    })
+    this.canvas.on('path:created', ({ path }) => this.handlePathCreated(path as unknown as Path))
+    this.canvas.on('mouse:down', ({ e }) => {
+      if (this.canvas.isDrawingMode) {
+        this.isStroking = true
+        this.drawingPoints = [this.pagePointFromEvent(e)]
+      }
+    })
+    this.canvas.on('mouse:move', ({ e }) => {
+      if (!this.isStroking || !this.canvas.isDrawingMode) return
+      const point = this.pagePointFromEvent(e)
+      const last = this.drawingPoints[this.drawingPoints.length - 1]
+      if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 2) {
+        this.drawingPoints.push(point)
+      }
+    })
+    this.canvas.on('mouse:up', ({ e }) => {
+      if (this.isStroking && this.canvas.isDrawingMode) {
+        this.drawingPoints.push(this.pagePointFromEvent(e))
+      }
+      this.isStroking = false
+    })
+    this.canvas.on('mouse:down', ({ e }) => {
+      if (!this.eraserMode || !this.page) return
+      const point = this.pagePointFromEvent(e)
+      // El borrador busca el último trazo que pasa cerca del toque
+      // (tolerancia generosa para el dedo), sin depender del hit-test fino.
+      for (let i = this.page.nodes.length - 1; i >= 0; i--) {
+        const node = this.page.nodes[i]!
+        if (node.type !== 'path') continue
+        const tolerance = node.strokeWidth / 2 + 8
+        let hit = false
+        for (let j = 1; j < node.points.length && !hit; j++) {
+          const a = node.points[j - 1]!
+          const b = node.points[j]!
+          const ax = node.x + a.x
+          const ay = node.y + a.y
+          const bx = node.x + b.x
+          const by = node.y + b.y
+          const dx = bx - ax
+          const dy = by - ay
+          const lenSq = dx * dx + dy * dy
+          const t = lenSq > 0 ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / lenSq)) : 0
+          const px = ax + dx * t
+          const py = ay + dy * t
+          if (Math.hypot(point.x - px, point.y - py) <= tolerance) hit = true
+        }
+        if (hit) {
+          this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
+          return
+        }
+      }
     })
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
     this.canvas.on('object:moving', ({ target }) => this.snapMoving(target))
@@ -602,6 +663,66 @@ export class CanvasEngine {
       this.applyMotionToAll()
     }
     this.canvas.requestRenderAll()
+  }
+
+  /**
+   * Activa el pincel de dibujo libre o el borrador de trazos.
+   * Con null apaga ambos y vuelve la selección normal.
+   */
+  setDrawing(mode: { color: string; width: number; eraser: boolean } | null): void {
+    if (this.disposed) return
+    this.eraserMode = mode?.eraser === true
+    if (!mode || mode.eraser) {
+      this.canvas.isDrawingMode = false
+      this.canvas.selection = !mode
+      return
+    }
+    this.drawColor = mode.color
+    this.drawWidth = mode.width
+    const brush = new PencilBrush(this.canvas)
+    brush.color = mode.color
+    brush.width = Math.max(1, mode.width * this.scale)
+    this.canvas.freeDrawingBrush = brush
+    this.canvas.isDrawingMode = true
+    this.canvas.selection = false
+  }
+
+  private handlePathCreated(path: Path): void {
+    this.canvas.remove(path)
+    if (!this.page || this.motionTime !== null) return
+    // Los puntos se registraron durante el trazo con la conversión del
+    // motor (clientes → página); el objeto temporal de Fabric se descarta.
+    const pagePoints = this.drawingPoints
+    this.drawingPoints = []
+    if (pagePoints.length < 2) return
+    const thinned =
+      pagePoints.length > 900
+        ? pagePoints.filter((_, i) => i % Math.ceil(pagePoints.length / 900) === 0)
+        : pagePoints
+    const minX = Math.min(...thinned.map((point) => point.x))
+    const minY = Math.min(...thinned.map((point) => point.y))
+    const maxX = Math.max(...thinned.map((point) => point.x))
+    const maxY = Math.max(...thinned.map((point) => point.y))
+    const node: PathNode = {
+      id: createId('p'),
+      type: 'path',
+      x: Math.round(minX),
+      y: Math.round(minY),
+      width: Math.max(1, Math.round(maxX - minX)),
+      height: Math.max(1, Math.round(maxY - minY)),
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      visible: true,
+      points: thinned.map((point) => ({
+        x: Math.round((point.x - minX) * 10) / 10,
+        y: Math.round((point.y - minY) * 10) / 10,
+      })),
+      stroke: this.drawColor,
+      strokeWidth: this.drawWidth,
+    }
+    this.handlers.onChange({ type: 'addNode', pageId: this.page.id, node })
+    this.handlers.onSelection([node.id])
   }
 
   /**
@@ -1101,7 +1222,7 @@ export class CanvasEngine {
     const bag = node as { shadows?: unknown; strokes?: unknown }
     const hasShadows = Array.isArray(bag.shadows) && bag.shadows.length > 0
     const hasStrokes = Array.isArray(bag.strokes) && bag.strokes.length > 0
-    if (node.type !== 'image' && node.type !== 'svg' && (hasShadows || hasStrokes)) {
+    if (node.type !== 'image' && node.type !== 'svg' && node.type !== 'path' && (hasShadows || hasStrokes)) {
       this.upsertWithShadows(node)
       return
     }
@@ -1170,7 +1291,7 @@ export class CanvasEngine {
         stroke: outline.color,
         strokeWidth: outline.width,
         shadow: null,
-      } as typeof node
+      } as unknown as SceneNode
       ;(copyNode as { fillGradient?: unknown }).fillGradient = null
       const copy = this.createShape(copyNode)
       this.applyShape(copy, copyNode)
@@ -1606,6 +1727,8 @@ export class CanvasEngine {
         return object instanceof Group && !(object instanceof ActiveSelection)
       case 'svg':
         return object instanceof FabricImage
+      case 'path':
+        return object instanceof Polyline
       default:
         return object instanceof FabricImage
     }
@@ -1701,6 +1824,14 @@ export class CanvasEngine {
           originX: 'left',
           originY: 'top',
         })
+      case 'path':
+        return new Polyline([], {
+          fill: 'rgba(0,0,0,0)',
+          strokeLineJoin: 'round',
+          strokeLineCap: 'round',
+          originX: 'left',
+          originY: 'top',
+        })
       default:
         throw new Error(`Tipo de nodo sin forma: ${node.type}`)
     }
@@ -1740,6 +1871,23 @@ export class CanvasEngine {
   private applyShape(object: FabricObject, node: SceneNode): void {
     const s = this.scale
     this.applyBase(object, node)
+
+    if (node.type === 'path' && object instanceof Polyline) {
+      object.set({
+        scaleX: 1,
+        scaleY: 1,
+        points: node.points.map((point) => ({ x: point.x * s, y: point.y * s })),
+        fill: node.fill ?? 'rgba(0,0,0,0)',
+        stroke: node.stroke,
+        strokeWidth: node.strokeWidth * s,
+        strokeLineJoin: 'round',
+        strokeLineCap: 'round',
+        shadow: makeShadow(node.shadow, s),
+      })
+      object.dirty = true
+      this.applyMotion(object, node)
+      return
+    }
 
     if (node.type === 'text' && object instanceof Textbox) {
       object.set({ scaleX: 1, scaleY: 1 })
@@ -2216,6 +2364,15 @@ export class CanvasEngine {
       height: round(height),
       rotation: round(matrix.angle),
       opacity: node.type === 'group' ? node.opacity : round(object.opacity),
+    }
+
+    if (node.type === 'path' && object instanceof Polyline) {
+      if (Math.abs(matrix.scaleX - 1) > 0.001 || Math.abs(matrix.scaleY - 1) > 0.001) {
+        patch.points = (object.get('points') as Array<{ x: number; y: number }>).map((point) => ({
+          x: Math.round(point.x * matrix.scaleX * 10) / 10 / s,
+          y: Math.round(point.y * matrix.scaleY * 10) / 10 / s,
+        }))
+      }
     }
 
     if (node.type === 'text' && object instanceof Textbox) {

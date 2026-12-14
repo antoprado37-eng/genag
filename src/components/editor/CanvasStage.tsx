@@ -28,6 +28,7 @@ export default function CanvasStage({ engineRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
+  const drawMode = useEditorStore((state) => state.drawMode)
   const lastAddedNodeId = useEditorStore((state) => state.lastAddedNodeId)
   const activePageIndex = useEditorStore((state) => state.activePageIndex)
   const setActivePage = useEditorStore((state) => state.setActivePage)
@@ -353,6 +354,11 @@ export default function CanvasStage({ engineRef }: Props) {
   useEffect(() => {
     engineRef.current?.setSelection(selection)
   }, [selection, engineRef])
+
+  // Modo dibujo (pincel/borrador) elegido desde el panel de Elementos.
+  useEffect(() => {
+    engineRef.current?.setDrawing(drawMode)
+  }, [drawMode, engineRef])
 
   const canZoomOut = zoom > MIN_ZOOM + 0.001
   const canZoomIn = zoom < MAX_ZOOM - 0.001

@@ -58,6 +58,9 @@ type EditorState = {
   videoAudioSrc: string | null
   videoAudioVolume: number
   setVideoAudio: (src: string | null, volume?: number) => void
+  /** Modo dibujo libre activo (pincel o borrador), si hay. */
+  drawMode: { color: string; width: number; eraser: boolean } | null
+  setDrawMode: (mode: { color: string; width: number; eraser: boolean } | null) => void
   /** Estilo copiado de un elemento, listo para aplicar a la selección. */
   styleClipboard: NodePatch | null
   copyStyle: () => void
@@ -132,6 +135,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   sceneDurations: {},
   videoAudioSrc: null,
   videoAudioVolume: 1,
+  drawMode: null,
   styleClipboard: null,
 
   init: (doc) => {
@@ -145,6 +149,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       canRedo: false,
       saveState: 'inactivo',
       videoAudioSrc: null,
+      drawMode: null,
       styleClipboard: null,
     })
   },
@@ -385,6 +390,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       videoAudioVolume:
         volume !== undefined ? Math.min(1, Math.max(0, volume)) : state.videoAudioVolume,
     })),
+
+  setDrawMode: (drawMode) => set({ drawMode }),
 
   setBackground: (color, gradient = null) => {
     const page = currentPage(get().doc, get().activePageIndex)
