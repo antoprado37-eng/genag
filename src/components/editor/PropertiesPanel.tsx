@@ -75,6 +75,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
   const applyStyle = useEditorStore((state) => state.applyStyle)
   const styleClipboard = useEditorStore((state) => state.styleClipboard)
   const [activeTab, setActiveTab] = useState('Posición')
+  const fillImageRef = useRef<HTMLInputElement | null>(null)
 
   if (!node || !page) {
     if (selection.length > 1) return <MultiPanel count={selection.length} onPreview={onPreview} />
@@ -259,6 +260,44 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       {(node.type === 'text' || node.type === 'rect' || node.type === 'ellipse' || node.type === 'star' || node.type === 'triangle' || node.type === 'heart' || node.type === 'diamond') && (
         <section className="space-y-2">
           <ColorField label="Color" value={node.fill} onChange={(fill) => patch({ fill })} />
+          {node.type === 'text' && (
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => fillImageRef.current?.click()}
+                className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
+              >
+                Relleno con imagen
+              </button>
+              {node.fillImageSrc ? (
+                <button
+                  type="button"
+                  onClick={() => patch({ fillImageSrc: '' })}
+                  className="h-8 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs text-rose-600 transition hover:bg-rose-100"
+                >
+                  Quitar imagen
+                </button>
+              ) : null}
+              <input
+                ref={fillImageRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Imagen para rellenar el texto"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) return
+                  try {
+                    const prepared = await prepareImage(file)
+                    patch({ fillImageSrc: prepared.src })
+                  } catch {
+                    window.alert('No se pudo leer esa imagen. Probá con otra.')
+                  }
+                }}
+              />
+            </div>
+          )}
           {node.fillGradient ? (
             <>
               <ColorField

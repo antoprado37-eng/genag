@@ -6,6 +6,7 @@ import {
   Gradient,
   Group,
   Path,
+  Pattern,
   PencilBrush,
   Polygon,
   Polyline,
@@ -326,6 +327,8 @@ export class CanvasEngine {
   private drawWidth = 8
   private isStroking = false
   private drawingPoints: Array<{ x: number; y: number }> = []
+  private readonly fillImageCache = new Map<string, HTMLImageElement>()
+  private readonly fillImageLoading = new Set<string>()
 
   // Reencuadre con doble clic: foto que se está moviendo dentro de su marco.
   private cropPan: {
@@ -2059,6 +2062,38 @@ export class CanvasEngine {
     }
   }
 
+  /** Patrón de imagen para rellenar letras; carga la foto la primera vez. */
+  private patternFor(src: string, targetHeight: number): Pattern | undefined {
+    const cached = this.fillImageCache.get(src)
+    if (!cached) {
+      if (!this.fillImageLoading.has(src)) {
+        this.fillImageLoading.add(src)
+        const image = new Image()
+        image.crossOrigin = 'anonymous'
+        image.onload = () => {
+          this.fillImageCache.set(src, image)
+          this.fillImageLoading.delete(src)
+          if (!this.disposed && this.doc) {
+            // Recién ahora el patrón existe: se re-aplica sobre el lienzo.
+            this.internalRender(this.doc, this.viewWidth, this.viewHeight)
+            this.canvas.requestRenderAll()
+          }
+        }
+        image.onerror = () => {
+          this.fillImageLoading.delete(src)
+        }
+        image.src = src
+      }
+      return undefined
+    }
+    const scale = targetHeight / Math.max(1, cached.naturalHeight)
+    return new Pattern({
+      source: cached,
+      repeat: 'repeat',
+      patternTransform: [scale, 0, 0, scale, 0, 0],
+    })
+  }
+
   private applyBase(object: FabricObject, node: SceneNode): void {
     object.set({
       left: node.x * this.scale,
@@ -2129,7 +2164,9 @@ export class CanvasEngine {
         // Fabric mide el espaciado en milésimas del tamaño de fuente.
         charSpacing: ((node.letterSpacing ?? 0) / node.fontSize) * 1000,
         textBackgroundColor: node.textBackground ?? '',
-        fill: fillOf(node),
+        fill: node.fillImageSrc
+          ? (this.patternFor(node.fillImageSrc, node.height * s) ?? fillOf(node))
+          : fillOf(node),
         stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
         strokeWidth: (node.strokeWidth ?? 0) * s,
         paintFirst: 'stroke',

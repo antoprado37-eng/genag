@@ -179,6 +179,8 @@
 - **Muchos colores**: paleta rápida completa (48 colores) en todos los
   selectores, **Mis colores** guardados en el dispositivo (botón “Guardar
   actual”, Shift+clic borra) y 13 degradados rápidos.
+- **Texto con relleno de imagen**: las letras se rellenan con una foto
+  subida (además del color y el degradado).
 - **Tablas y gráficos editables**: grillas con textos por celda y barras
   con datos (etiqueta + valor), colores y tamaños desde el panel.
 - **Dibujo libre**: pincel (color y grosor) y borrador de trazos en

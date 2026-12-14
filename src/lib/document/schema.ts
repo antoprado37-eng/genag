@@ -110,6 +110,8 @@ const textStyle = {
   textBackground: colorSchema.nullable().optional(),
   /** Degradado de relleno. Si está, reemplaza al color sólido. */
   fillGradient: gradientFillSchema.optional(),
+  /** Imagen que rellena las letras (tiene prioridad sobre color/degradado). */
+  fillImageSrc: z.string().max(8_000_000).optional(),
   fill: colorSchema,
   /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
   stroke: colorSchema.optional(),
@@ -399,6 +401,7 @@ export type NodePatch = {
   textDecorationColor?: string | null
   textCurve?: { radius: number } | null
   textVertical?: boolean
+  fillImageSrc?: string
   textBackground?: string | null
   fillGradient?: GradientFill | null
   fill?: string
@@ -439,7 +442,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'textVertical', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'textVertical', 'fillImageSrc', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
