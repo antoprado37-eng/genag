@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
   User,
+  X,
 } from 'lucide-react'
 import { createId } from '../lib/document/factory'
 import { parseTemplateZip } from '../lib/assets/templatesZip'
@@ -402,6 +403,32 @@ export default function Home({ onPick, onOpenProject }: Props) {
             <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
 
             {view === 'inicio' && (
+              <label className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm transition focus-within:border-accent/60">
+                <Search size={18} className="shrink-0 text-[#7d6b91]" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setQuery('')
+                  }}
+                  placeholder="Buscar tus diseños y plantillas…"
+                  aria-label="Buscar diseños y plantillas"
+                  className="w-full bg-transparent text-base text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Limpiar búsqueda"
+                    onClick={() => setQuery('')}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </label>
+            )}
+
+            {view === 'inicio' && (
               <>
                 <div className="mt-6 flex flex-wrap gap-1.5">
                   {GROUPS.map((g) => (
@@ -426,36 +453,6 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   ))}
                 </div>
 
-                <section className="mt-10">
-                  <SectionHeading
-                    title="Plantillas para arrancar"
-                    hint="Diseños listos para cambiar el texto y descargar."
-                    action={
-                      <button
-                        type="button"
-                        onClick={() => setView('plantillas')}
-                        className="flex items-center gap-1 text-xs text-violet-900/60 hover:text-violet-950"
-                      >
-                        Ver todas <ArrowRight size={13} />
-                      </button>
-                    }
-                  />
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {homeTemplates.slice(0, 4).map((template) => (
-                      <TemplateCard
-                        key={template.id}
-                        template={template}
-                        preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
-                        onOpen={() => openTemplate(template)}
-                        onDelete={
-                          template.id.startsWith('ct_')
-                            ? () => void removeCustomTemplate(template.id)
-                            : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                </section>
               </>
             )}
 
@@ -642,6 +639,38 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   )}
                 </div>
               </section>
+            )}
+            {view === 'inicio' && (
+                <section className="mt-10">
+                  <SectionHeading
+                    title="Plantillas para arrancar"
+                    hint="Diseños listos para cambiar el texto y descargar."
+                    action={
+                      <button
+                        type="button"
+                        onClick={() => setView('plantillas')}
+                        className="flex items-center gap-1 text-xs text-violet-900/60 hover:text-violet-950"
+                      >
+                        Ver todas <ArrowRight size={13} />
+                      </button>
+                    }
+                  />
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {homeTemplates.slice(0, 4).map((template) => (
+                      <TemplateCard
+                        key={template.id}
+                        template={template}
+                        preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
+                        onOpen={() => openTemplate(template)}
+                        onDelete={
+                          template.id.startsWith('ct_')
+                            ? () => void removeCustomTemplate(template.id)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                </section>
             )}
           </div>
         </div>

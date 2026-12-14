@@ -176,6 +176,8 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Inicio con buscador grande**: buscador prominente en la portada (filtra
+  diseños y plantillas) y “Tus proyectos” antes que las plantillas.
 - **Marcos con hueco real**: los marcos de los packs entran con la foto
   recortada con la forma del hueco (trazado libre) y el borde encima;
   tocás el hueco y subís tu foto adentro.
