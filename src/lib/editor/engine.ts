@@ -1088,6 +1088,11 @@ export class CanvasEngine {
       return
     }
 
+    if (node.type === 'text' && node.textVertical) {
+      this.upsertVerticalText(node)
+      return
+    }
+
     if (node.type === 'text' && node.textCurve) {
       this.upsertCurvedText(node)
       return
@@ -1344,6 +1349,109 @@ export class CanvasEngine {
       flipX: node.flipX === true,
       flipY: node.flipY === true,
       angle: state.angle,
+      opacity: state.opacity,
+      visible: node.visible,
+      selectable: !node.locked,
+      evented: true,
+      cornerSize: 12,
+      touchCornerSize: 32,
+      transparentCorners: false,
+      cornerColor: '#a855f7',
+      cornerStrokeColor: '#ffffff',
+      borderColor: '#a855f7',
+      borderScaleFactor: 1.5,
+    })
+    group.setCoords()
+  }
+
+  /** Texto vertical: letras apiladas de arriba hacia abajo, como un solo objeto. */
+  private upsertVerticalText(node: Extract<SceneNode, { type: 'text' }>): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const group = this.buildVerticalText(node)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    this.applyVerticalGroup(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
+  private buildVerticalText(node: Extract<SceneNode, { type: 'text' }>): Group {
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const fontSize = node.fontSize * s
+    const advance = fontSize * node.lineHeight + (node.letterSpacing ?? 0) * s
+    const chars = [...node.text]
+    const total = advance * chars.length
+
+    const kids: FabricObject[] = []
+    chars.forEach((char, index) => {
+      if (char === ' ') return
+      const letter = new FabricText(char, {
+        fontSize,
+        fontFamily: node.fontFamily,
+        fontWeight: node.fontWeight,
+        fontStyle: node.fontStyle,
+        fill: fillOf(node),
+        stroke: node.strokeWidth && node.strokeWidth > 0 ? node.stroke ?? null : null,
+        strokeWidth: (node.strokeWidth ?? 0) * s,
+        paintFirst: 'stroke',
+        shadow: makeShadow(node.shadow, s),
+        textDecorationColor: node.textDecorationColor ?? undefined,
+        underline: node.underline === true,
+        linethrough: node.linethrough === true,
+        overline: node.overline === true,
+        originX: 'center',
+        originY: 'center',
+        left: 0,
+        top: -total / 2 + advance * (index + 0.5),
+        angle: 0,
+        opacity: node.opacity,
+      })
+      kids.push(letter)
+    })
+
+    return new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
+  }
+
+  private applyVerticalGroup(group: Group, node: Extract<SceneNode, { type: 'text' }>): void {
+    const s = this.scale
+    const state =
+      this.motionTime === null
+        ? REST_MOTION
+        : motionAt(node.animation ?? undefined, this.motionTime)
+    group.set({
+      originX: 'center',
+      originY: 'center',
+      left: (node.x + node.width / 2 + state.dx * node.width) * s,
+      top: (node.y + node.height / 2 + state.dy * node.height) * s,
+      scaleX: state.scaleX ?? state.scale,
+      scaleY: state.scaleY ?? state.scale,
+      flipX: node.flipX === true,
+      flipY: node.flipY === true,
+      angle: node.rotation + state.angle,
       opacity: state.opacity,
       visible: node.visible,
       selectable: !node.locked,

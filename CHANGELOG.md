@@ -186,6 +186,8 @@
   páginas en orden con el audio mezclado.
 - **Herramientas de imagen**: cuentagotas en los colores, temperatura y
   nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
+- **Texto vertical y estilos rápidos**: letras apiladas de arriba hacia
+  abajo, y presets de un toque en Contorno: **Neón**, **3D** y **Hueco**.
 - **Animaciones nuevas**: rebote, giro 360°, elástico, gelatina, volteo 3D,
   vibración, temblor, resplandor, máquina de escribir, trayectoria y
   salidas (desvanece, sale de costado, se aleja). Agrupadas en Entrada /

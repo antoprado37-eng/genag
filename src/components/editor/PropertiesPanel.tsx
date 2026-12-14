@@ -595,6 +595,13 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
         >
           <AlignJustify size={15} />
         </IconButton>
+        <IconButton
+          label="Texto vertical"
+          active={node.textVertical === true}
+          onClick={() => patch({ textVertical: node.textVertical !== true })}
+        >
+          <ArrowDown size={15} />
+        </IconButton>
         <div className="mx-1 w-px bg-line" />
         <IconButton
           label="Todo en mayúsculas"
@@ -763,6 +770,44 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
           </div>
         )}
         <OutlinesEditor strokes={node.strokes} baseWidth={outline} patch={patch} />
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs text-violet-900/60">Estilos rápidos</div>
+        <div className="flex flex-wrap gap-1.5">
+          <ChipButton
+            onClick={() => {
+              const glowColor = /^#[0-9a-fA-F]{3,8}$/.test(node.fill) ? node.fill : '#22d3ee'
+              patch({
+                shadow: { color: glowColor, blur: 28, offsetX: 0, offsetY: 0 },
+                stroke: glowColor,
+                strokeWidth: Math.max(2, node.strokeWidth ?? 0),
+              })
+            }}
+          >
+            Neón
+          </ChipButton>
+          <ChipButton
+            onClick={() =>
+              patch({
+                shadows: [
+                  { color: '#000000', blur: 0, offsetX: 3, offsetY: 3 },
+                  { color: '#000000b3', blur: 0, offsetX: 6, offsetY: 6 },
+                  { color: '#00000066', blur: 0, offsetX: 9, offsetY: 9 },
+                ],
+              })
+            }
+          >
+            3D
+          </ChipButton>
+          <ChipButton
+            onClick={() =>
+              patch({ fill: '#00000000', strokeWidth: Math.max(2, node.strokeWidth ?? 0) })
+            }
+          >
+            Hueco
+          </ChipButton>
+        </div>
       </div>
 
       <div>
