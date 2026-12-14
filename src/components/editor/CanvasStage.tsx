@@ -28,6 +28,7 @@ export default function CanvasStage({ engineRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
   const selection = useEditorStore((state) => state.selection)
+  const lastAddedNodeId = useEditorStore((state) => state.lastAddedNodeId)
   const activePageIndex = useEditorStore((state) => state.activePageIndex)
   const setActivePage = useEditorStore((state) => state.setActivePage)
   const addPage = useEditorStore((state) => state.addPage)
@@ -340,6 +341,14 @@ export default function CanvasStage({ engineRef }: Props) {
 
     engine.render({ ...doc, pages: [page] }, Math.round(width), Math.round(height))
   }, [doc, page, box, engineRef])
+
+  // Recién agregado desde un panel: el lienzo se centra en ese elemento
+  // para que se vea enseguida, aunque la vista estaba alejada o paneada.
+  // Va después del efecto de renderizado para apoyarse en la vista nueva.
+  useEffect(() => {
+    if (!lastAddedNodeId) return
+    engineRef.current?.focusNode(lastAddedNodeId)
+  }, [lastAddedNodeId, engineRef])
 
   useEffect(() => {
     engineRef.current?.setSelection(selection)

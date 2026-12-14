@@ -379,6 +379,21 @@ export class CanvasEngine {
     this.commitView()
   }
 
+  /**
+   * Centra la vista en el nodo indicado (sin cambiar el zoom).
+   * Si el zoom es 1, la página entera ya se ve y el paneo queda en 0.
+   */
+  focusNode(nodeId: string): void {
+    if (this.disposed || !this.page) return
+    const node = this.page.nodes.find((candidate) => candidate.id === nodeId)
+    if (!node) return
+    const centerX = node.x + node.width / 2
+    const centerY = node.y + node.height / 2
+    this.viewX = this.viewWidth / 2 - centerX * this.scale * this.zoom
+    this.viewY = this.viewHeight / 2 - centerY * this.scale * this.zoom
+    this.commitView()
+  }
+
   /** Vista calculada por los gestos táctiles (pellizco y arrastre con dos dedos). */
   applyView(zoom: number, x: number, y: number): void {
     if (this.disposed) return

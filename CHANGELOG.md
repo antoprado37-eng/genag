@@ -165,6 +165,12 @@
   "corazon_001"). Nada mezclado si no buscás.
 - **Fondos por tema y color**: botones de tema (Fuego y lava, Coquette…)
   con conteos y colores (Rosa, Neón, Fuego, Hielo…) según el nombre.
+- **Panel que vuelve arriba solo**: al tocar una categoría (Fondos, Marcos,
+  Elementos…) o un tema/color, el panel lateral se scrollea arriba y se ven
+  los primeros resultados enseguida.
+- **El lienzo centra lo recién agregado**: al sumar un elemento desde el
+  panel, la vista se centra en ese elemento (aunque esté acercada o paneada)
+  y queda seleccionado, listo para mover.
 - **13 collages realistas** como plantillas: el arte viene con huecos
   transparentes y tus fotos se ven con la forma de cada marco.
 

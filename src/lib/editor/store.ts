@@ -14,6 +14,8 @@ export type DistributeAxis = 'horizontal' | 'vertical'
 type EditorState = {
   doc: DesignDocument
   selection: string[]
+  /** Último nodo agregado desde un panel: el lienzo lo centra en pantalla. */
+  lastAddedNodeId: string | null
   /** Índice de la página que se está editando. */
   activePageIndex: number
   canUndo: boolean
@@ -114,6 +116,7 @@ export function textReplacementPatches(
 export const useEditorStore = create<EditorState>((set, get) => ({
   doc: { version: 1, id: 'vacio', name: 'Sin proyecto', pages: [{ id: 'p0', width: 1080, height: 1080, background: '#ffffff', nodes: [] }] },
   selection: [],
+  lastAddedNodeId: null,
   activePageIndex: 0,
   canUndo: false,
   canRedo: false,
@@ -126,6 +129,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({
       doc,
       selection: [],
+      lastAddedNodeId: null,
       activePageIndex: 0,
       canUndo: false,
       canRedo: false,
@@ -185,7 +189,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
     get().run({ type: 'addNode', pageId: page.id, node })
-    set({ selection: [node.id] })
+    set({ selection: [node.id], lastAddedNodeId: node.id })
   },
 
   setName: (name) => {
@@ -218,7 +222,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       get().run({ type: 'addNode', pageId: page.id, node: copy })
       created.push(copy.id)
     }
-    if (created.length > 0) set({ selection: created })
+    if (created.length > 0) set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
   },
 
   copySelection: () => {
@@ -247,7 +251,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       get().run({ type: 'addNode', pageId: page.id, node: copy })
       created.push(copy.id)
     }
-    if (created.length > 0) set({ selection: created })
+    if (created.length > 0) set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
   },
 
   copyStyle: () => {

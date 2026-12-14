@@ -52,8 +52,21 @@ const TEXT_KINDS = [
 ]
 
 export default function InsertPanel({ tool }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // Al cambiar de categoría, el panel vuelve arriba: los primeros
+  // resultados se ven enseguida, sin scrollear hasta abajo.
+  useEffect(() => {
+    const panel = panelRef.current
+    if (panel) panel.scrollTo({ top: 0, left: 0 })
+  }, [tool])
+
   return (
-    <div className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:w-full max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r">
+    <div
+      ref={panelRef}
+      data-insert-panel
+      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:w-full max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
+    >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
       {tool === 'elementos' && <ShapeOptions />}
@@ -64,6 +77,11 @@ export default function InsertPanel({ tool }: Props) {
       {tool === 'capas' && <LayersOptions />}
     </div>
   )
+}
+
+/** Lleva el panel lateral arriba para mostrar los primeros resultados. */
+function scrollInsertPanelTop() {
+  document.querySelector('[data-insert-panel]')?.scrollTo({ top: 0, left: 0 })
 }
 
 function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
@@ -192,7 +210,10 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
           <ChipButton
             key={theme}
             active={themeFilter === theme}
-            onClick={() => setThemeFilter(theme)}
+            onClick={() => {
+              setThemeFilter(theme)
+              scrollInsertPanelTop()
+            }}
           >
             {theme === 'Todos'
               ? `Todos (${inFolder.length})`
@@ -206,7 +227,10 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
             <ChipButton
               key={color}
               active={colorFilter === color}
-              onClick={() => setColorFilter(color)}
+              onClick={() => {
+                setColorFilter(color)
+                scrollInsertPanelTop()
+              }}
             >
               {color === 'Todos' ? 'Todos los colores' : color}
             </ChipButton>
@@ -378,7 +402,10 @@ function TemplatesPanel() {
           <ChipButton
             key={item}
             active={category === item}
-            onClick={() => setCategory(item)}
+            onClick={() => {
+              setCategory(item)
+              scrollInsertPanelTop()
+            }}
           >
             {item}
           </ChipButton>
@@ -815,7 +842,10 @@ function ShapeOptions() {
           <ChipButton
             key={word}
             active={assetQuery.trim().toLowerCase() === word}
-            onClick={() => setAssetQuery(word)}
+            onClick={() => {
+              setAssetQuery(word)
+              scrollInsertPanelTop()
+            }}
           >
             {word}
           </ChipButton>
