@@ -124,7 +124,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
       slot (paths de los packs de marcos) + borde encima editable.
 - [ ] Collages: decoraciones editables (hoy van horneadas en el arte) y
       máscaras de slot como recorte real.
-- [ ] Varios contornos (más de un borde) en texto y formas.
+- [x] Varios contornos (más de un borde) en texto y formas.
 - [ ] SVG: recolorear por parte/capa (hoy el color es global).
 - [x] Barra contextual rica sobre el lienzo según lo seleccionado
       (texto: fuente/tamaño/B-I-U; foto: cambiar/recortar/marco;

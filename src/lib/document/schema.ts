@@ -58,6 +58,12 @@ export const gradientFillSchema = z.object({
   angle: z.number().min(0).max(360),
 })
 
+/** Contornos adicionales detrás del principal (texto y formas). */
+const strokesSchema = z
+  .array(z.object({ color: colorSchema, width: z.number().min(1).max(200) }))
+  .max(6)
+  .optional()
+
 const textStyle = {
   text: z.string().max(5000),
   fontSize: z.number().min(4).max(500),
@@ -82,6 +88,8 @@ const textStyle = {
   /** Contorno del texto. Opcional para abrir documentos viejos sin migración. */
   stroke: colorSchema.optional(),
   strokeWidth: z.number().min(0).max(50).optional(),
+  /** Contornos adicionales detrás del principal. */
+  strokes: strokesSchema,
   shadow: textShadowSchema.nullable().optional(),
   /** Sombras adicionales detrás de la principal. */
   shadows: z.array(textShadowSchema).max(3).optional(),
@@ -112,6 +120,8 @@ const shapeStyle = {
   fill: colorSchema,
   /** Sombras adicionales detrás de la principal. */
   shadows: z.array(textShadowSchema).max(3).optional(),
+  /** Contornos adicionales detrás del principal. */
+  strokes: strokesSchema,
   /** Degradado de relleno. Si está, reemplaza al color sólido. */
   fillGradient: gradientFillSchema.optional(),
   stroke: colorSchema,
@@ -321,6 +331,7 @@ export type NodePatch = {
   frameShape?: 'rect' | 'circle' | 'star' | 'triangle' | 'heart'
   clipPathData?: string
   partColors?: Record<string, string>
+  strokes?: Array<{ color: string; width: number }>
   color?: string
   src?: string
   naturalWidth?: number
@@ -340,31 +351,31 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
-    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow', 'shadows', 'shadows',
+    'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   ellipse: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows',
   ],
   star: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   triangle: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   heart: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   diamond: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'radius', 'shadow', 'shadows',
+    'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   group: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',

@@ -321,6 +321,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
               onChange={(stroke) => patch({ stroke })}
             />
           )}
+          <OutlinesEditor strokes={node.strokes} baseWidth={node.strokeWidth} patch={patch} />
         </section>
       )}
       {node.type === 'rect' && (
@@ -732,12 +733,88 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
             />
           </div>
         )}
+        <OutlinesEditor strokes={node.strokes} baseWidth={outline} patch={patch} />
       </div>
 
       <div>
         <SectionTitle>Sombra</SectionTitle>
         <ShadowPresets shadow={shadow} shadows={node.shadows} glowColor={node.fill} />
       </div>
+    </div>
+  )
+}
+
+/** Contornos adicionales apilados detrás del principal (hasta 6). */
+function OutlinesEditor({
+  strokes,
+  baseWidth,
+  patch,
+}: {
+  strokes?: Array<{ color: string; width: number }>
+  baseWidth: number
+  patch: (patch: NodePatch) => void
+}) {
+  const list = strokes ?? []
+  const hex6 = (value: string) => (/^#[0-9a-fA-F]{6}$/.test(value) ? value : '#111827')
+  const update = (index: number, next: { color: string; width: number }) =>
+    patch({ strokes: list.map((stroke, i) => (i === index ? next : stroke)) })
+
+  return (
+    <div className="mt-2">
+      <div className="mb-1 text-xs text-violet-900/60">Contornos extra</div>
+      {list.map((stroke, i) => (
+        <div key={i} className="mb-1.5 flex items-center gap-2">
+          <input
+            type="color"
+            aria-label={`Color del contorno extra ${i + 1}`}
+            value={hex6(stroke.color)}
+            onChange={(event) => update(i, { ...stroke, color: event.target.value })}
+            className="h-7 w-9 shrink-0 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+          />
+          <input
+            type="number"
+            aria-label={`Grosor del contorno extra ${i + 1}`}
+            value={stroke.width}
+            min={1}
+            max={200}
+            onChange={(event) => {
+              const width = Number(event.target.value)
+              if (Number.isFinite(width)) {
+                update(i, { ...stroke, width: Math.max(1, Math.min(200, width)) })
+              }
+            }}
+            className="w-16 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+          />
+          <span className="text-[11px] text-[#7d6b91]">px</span>
+          <button
+            type="button"
+            aria-label={`Quitar contorno extra ${i + 1}`}
+            title="Quitar contorno"
+            onClick={() => patch({ strokes: list.filter((_, j) => j !== i) })}
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition hover:bg-rose-200"
+          >
+            <Trash2 size={13} />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        disabled={list.length >= 6}
+        onClick={() =>
+          patch({
+            strokes: [
+              ...list,
+              {
+                color: '#111827',
+                width: Math.min(200, (list[list.length - 1]?.width ?? baseWidth) + 8),
+              },
+            ],
+          })
+        }
+        className="h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        + Agregar contorno
+      </button>
     </div>
   )
 }

@@ -1041,13 +1041,10 @@ export class CanvasEngine {
       return
     }
 
-    if (
-      node.type !== 'image' &&
-      node.type !== 'svg' &&
-      'shadows' in node &&
-      node.shadows &&
-      node.shadows.length > 0
-    ) {
+    const bag = node as { shadows?: unknown; strokes?: unknown }
+    const hasShadows = Array.isArray(bag.shadows) && bag.shadows.length > 0
+    const hasStrokes = Array.isArray(bag.strokes) && bag.strokes.length > 0
+    if (node.type !== 'image' && node.type !== 'svg' && (hasShadows || hasStrokes)) {
       this.upsertWithShadows(node)
       return
     }
@@ -1106,6 +1103,28 @@ export class CanvasEngine {
     const centerX = (node.x + node.width / 2) * s
     const centerY = (node.y + node.height / 2) * s
     const kids: FabricObject[] = []
+
+    const outlines = [...('strokes' in node ? node.strokes ?? [] : [])].sort(
+      (a, b) => b.width - a.width,
+    )
+    for (const outline of outlines) {
+      const copyNode = {
+        ...node,
+        stroke: outline.color,
+        strokeWidth: outline.width,
+        shadow: null,
+      } as typeof node
+      ;(copyNode as { fillGradient?: unknown }).fillGradient = null
+      const copy = this.createShape(copyNode)
+      this.applyShape(copy, copyNode)
+      copy.set({
+        fill: outline.color,
+        stroke: outline.color,
+        selectable: false,
+        evented: false,
+      })
+      kids.push(copy)
+    }
 
     const extras = node.shadows ?? []
     for (let i = extras.length - 1; i >= 0; i -= 1) {

@@ -176,6 +176,8 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Varios contornos**: contornos extra apilados (color y grosor) en textos
+  y formas, además del contorno principal.
 - **SVG por partes**: cada relleno/trazo del adorno tiene su propio color
   en Propiedades (además del color general).
 - **Pestañas del panel**: Posición · Texto · Estilo · Efectos arriba de
