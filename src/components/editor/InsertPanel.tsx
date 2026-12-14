@@ -79,9 +79,17 @@ export default function InsertPanel({ tool }: Props) {
   )
 }
 
-/** Lleva el panel lateral arriba para mostrar los primeros resultados. */
-function scrollInsertPanelTop() {
-  document.querySelector('[data-insert-panel]')?.scrollTo({ top: 0, left: 0 })
+/** Desliza el panel hasta dejar ese bloque (los resultados) visible arriba. */
+function scrollPanelElementIntoView(target: HTMLElement | null) {
+  const panel = document.querySelector('[data-insert-panel]')
+  if (!panel || !target) return
+  const panelRect = panel.getBoundingClientRect()
+  const targetRect = target.getBoundingClientRect()
+  panel.scrollTo({
+    top: panel.scrollTop + (targetRect.top - panelRect.top) - 12,
+    left: 0,
+    behavior: 'smooth',
+  })
 }
 
 function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
@@ -91,6 +99,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
   const [themeFilter, setThemeFilter] = useState('Todos')
   const [colorFilter, setColorFilter] = useState('Todos')
   const packItems = usePackItems()
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   const terms = searchTerms(query)
   const allItems: PackItem[] = [
@@ -205,14 +214,16 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         aria-label={`Buscar ${folder.toLowerCase()}`}
         className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
-      <div className="mb-2 flex flex-wrap gap-1.5">
+      <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {themeOptions.map((theme) => (
           <ChipButton
             key={theme}
             active={themeFilter === theme}
             onClick={() => {
               setThemeFilter(theme)
-              scrollInsertPanelTop()
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => scrollPanelElementIntoView(resultsRef.current)),
+              )
             }}
           >
             {theme === 'Todos'
@@ -222,14 +233,16 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         ))}
       </div>
       {folder === 'Fondos' && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
           {['Todos', ...COLOR_FILTERS.map((color) => color.label)].map((color) => (
             <ChipButton
               key={color}
               active={colorFilter === color}
               onClick={() => {
                 setColorFilter(color)
-                scrollInsertPanelTop()
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => scrollPanelElementIntoView(resultsRef.current)),
+                )
               }}
             >
               {color === 'Todos' ? 'Todos los colores' : color}
@@ -246,7 +259,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
               Mostrando {visibleItems.length} de {items.length}. Buscá para acotar.
             </p>
           )}
-          <div className="grid grid-cols-3 gap-2">
+          <div ref={resultsRef} className="grid grid-cols-3 gap-2">
             {visibleItems.map((item) => (
             <button
               key={item.url}
@@ -345,6 +358,7 @@ function TemplatesPanel() {
   const [customs, setCustoms] = useState<CustomTemplate[]>([])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<TemplateCategory | 'Todas'>('Todas')
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
@@ -397,21 +411,23 @@ function TemplatesPanel() {
         aria-label="Buscar plantillas"
         className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
-      <div className="mb-3 flex flex-wrap gap-1.5">
+      <div className="mb-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
           <ChipButton
             key={item}
             active={category === item}
             onClick={() => {
               setCategory(item)
-              scrollInsertPanelTop()
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => scrollPanelElementIntoView(resultsRef.current)),
+              )
             }}
           >
             {item}
           </ChipButton>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div ref={resultsRef} className="grid grid-cols-2 gap-2">
         {filteredTemplates.map((template) => (
           <button
             key={template.id}
@@ -542,6 +558,20 @@ function ShapeOptions() {
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
   const packItems = usePackItems()
+  const elementResultsRef = useRef<HTMLDivElement>(null)
+  const scrollToResultsOnQuery = useRef(false)
+
+  // Palabra rápida tocada: cuando aparecen los resultados, el panel
+  // desliza hasta dejar la primera fila visible arriba. Escribir a mano
+  // no dispara este scroll (no interrumpe la escritura).
+  useEffect(() => {
+    if (!scrollToResultsOnQuery.current) return
+    scrollToResultsOnQuery.current = false
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => scrollPanelElementIntoView(elementResultsRef.current)),
+    )
+    return () => cancelAnimationFrame(id)
+  }, [assetQuery])
 
   function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
@@ -826,7 +856,7 @@ function ShapeOptions() {
         aria-label="Buscar elementos en los packs"
         className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
       />
-      <div className="mb-2 flex flex-wrap gap-1.5">
+      <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {[
           'corazones',
           'flores',
@@ -843,8 +873,8 @@ function ShapeOptions() {
             key={word}
             active={assetQuery.trim().toLowerCase() === word}
             onClick={() => {
+              scrollToResultsOnQuery.current = true
               setAssetQuery(word)
-              scrollInsertPanelTop()
             }}
           >
             {word}
@@ -863,7 +893,7 @@ function ShapeOptions() {
               {elementResults.length > visibleResults.length &&
                 ` (mostrando ${visibleResults.length})`}
             </p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div ref={elementResultsRef} className="grid grid-cols-4 gap-1.5">
               {visibleResults.map((item) => (
                 <button
                   key={item.url}

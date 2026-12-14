@@ -165,9 +165,11 @@
   "corazon_001"). Nada mezclado si no buscás.
 - **Fondos por tema y color**: botones de tema (Fuego y lava, Coquette…)
   con conteos y colores (Rosa, Neón, Fuego, Hielo…) según el nombre.
-- **Panel que vuelve arriba solo**: al tocar una categoría (Fondos, Marcos,
-  Elementos…) o un tema/color, el panel lateral se scrollea arriba y se ven
-  los primeros resultados enseguida.
+- **Panel que lleva los resultados hasta arriba**: al tocar una categoría
+  (Fondos, Marcos, Elementos…) el panel vuelve arriba; al tocar un tema,
+  color o palabra rápida, desliza solo hasta dejar visible la primera fila
+  de resultados. Los botones van en una sola fila (con scroll lateral) para
+  no ocupar toda la pantalla.
 - **El lienzo centra lo recién agregado**: al sumar un elemento desde el
   panel, la vista se centra en ese elemento (aunque esté acercada o paneada)
   y queda seleccionado, listo para mover.
