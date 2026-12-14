@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Pipette } from 'lucide-react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
@@ -99,13 +100,31 @@ export function ColorField({
   value: string
   onChange: (value: string) => void
 }) {
+  const [canPick] = useState(
+    () => typeof window !== 'undefined' && 'EyeDropper' in window,
+  )
+
+  async function pickFromScreen() {
+    try {
+      const EyeDropperCtor = (
+        window as unknown as {
+          EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> }
+        }
+      ).EyeDropper
+      const result = await new EyeDropperCtor().open()
+      onChange(result.sRGBHex)
+    } catch {
+      // El usuario canceló el cuentagotas.
+    }
+  }
+
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
         <span className="text-xs text-violet-900/60">{label}</span>
         <span className="font-mono text-[10px] uppercase text-[#7d6b91]">{value}</span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           type="color"
           value={toHex6(value)}
@@ -113,6 +132,17 @@ export function ColorField({
           className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
           aria-label={label}
         />
+        {canPick && (
+          <button
+            type="button"
+            aria-label={`Cuentagotas de ${label}`}
+            title="Cuentagotas: tocá un color de la pantalla"
+            onClick={() => void pickFromScreen()}
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
+          >
+            <Pipette size={14} /> Cuentagotas
+          </button>
+        )}
         <div className="flex flex-wrap gap-1">
           {['#111827', '#ffffff', '#0b0b0d', '#c6ff00', '#7c5cff', '#22d3ee', '#f43f5e', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'].map(
             (color) => (

@@ -176,6 +176,8 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Herramientas de imagen**: cuentagotas en los colores, temperatura y
+  nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
 - **Animaciones nuevas**: rebote, giro 360°, elástico, gelatina, volteo 3D,
   vibración, temblor, resplandor, máquina de escribir, trayectoria y
   salidas (desvanece, sale de costado, se aleja). Agrupadas en Entrada /

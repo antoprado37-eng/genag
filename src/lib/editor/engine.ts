@@ -912,6 +912,8 @@ export class CanvasEngine {
         scaleY: state.scaleY ?? state.scale,
         flipX: node.type === 'group' ? node.flipX === true : false,
         flipY: node.type === 'group' ? node.flipY === true : false,
+        globalCompositeOperation:
+          node.blendMode && node.blendMode !== 'normal' ? node.blendMode : 'source-over',
         angle: state.angle,
         opacity: state.opacity,
       })
@@ -1588,6 +1590,8 @@ export class CanvasEngine {
       originY: 'top',
       angle: node.rotation,
       opacity: node.opacity,
+      globalCompositeOperation:
+        node.blendMode && node.blendMode !== 'normal' ? node.blendMode : 'source-over',
       visible: node.visible,
       selectable: !node.locked,
       evented: true,
@@ -1832,6 +1836,27 @@ export class CanvasEngine {
     if (values?.blur) list.push(new filters.Blur({ blur: values.blur }))
     if (values?.grayscale) list.push(new filters.Grayscale())
     if (values?.sepia) list.push(new filters.Sepia())
+    if (values?.temperature) {
+      const t = values.temperature
+      list.push(
+        new filters.ColorMatrix({
+          matrix: [
+            1 + 0.28 * t, 0, 0, 0, 0,
+            0, 1 + 0.06 * t, 0, 0, 0,
+            0, 0, 1 - 0.32 * t, 0, 0,
+            0, 0, 0, 1, 0,
+          ],
+        }),
+      )
+    }
+    if (values?.sharpness) {
+      const s = values.sharpness
+      list.push(
+        new filters.Convolute({
+          matrix: [0, -s, 0, -s, 1 + 4 * s, -s, 0, -s, 0],
+        }),
+      )
+    }
 
     object.filters = list
     object.applyFilters()

@@ -186,6 +186,35 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           Espeja la imagen: que mire para el otro lado (izquierda a derecha o
           arriba a abajo).
         </p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <label htmlFor="blend-mode" className="text-xs text-violet-900/60">
+            Modo de fusión
+          </label>
+          <select
+            id="blend-mode"
+            aria-label="Modo de fusión"
+            value={node.blendMode ?? 'normal'}
+            onChange={(event) => patch({ blendMode: event.target.value })}
+            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs text-violet-950 focus:border-accent focus:outline-none"
+          >
+            <option value="normal">Normal</option>
+            <option value="multiply">Multiplicar</option>
+            <option value="screen">Aclarar</option>
+            <option value="overlay">Superponer</option>
+            <option value="darken">Oscurecer</option>
+            <option value="lighten">Iluminar</option>
+            <option value="color-dodge">Esquivar color</option>
+            <option value="color-burn">Quemar color</option>
+            <option value="hard-light">Luz dura</option>
+            <option value="soft-light">Luz suave</option>
+            <option value="difference">Diferencia</option>
+            <option value="exclusion">Exclusión</option>
+            <option value="hue">Tono</option>
+            <option value="saturation">Saturación</option>
+            <option value="color">Color</option>
+            <option value="luminosity">Luminosidad</option>
+          </select>
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -1333,6 +1362,24 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         step={0.01}
         format={(value) => `${Math.round(value * 100)} %`}
         onChange={(blur) => patch({ filters: { ...values, blur } })}
+      />
+      <SliderField
+        label="Temperatura"
+        value={values.temperature ?? 0}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(temperature) => patch({ filters: { ...values, temperature } })}
+      />
+      <SliderField
+        label="Nitidez"
+        value={values.sharpness ?? 0}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={(value) => `${Math.round(value * 100)} %`}
+        onChange={(sharpness) => patch({ filters: { ...values, sharpness } })}
       />
       <div className="flex flex-wrap gap-1.5">
         <button

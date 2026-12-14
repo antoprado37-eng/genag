@@ -53,6 +53,14 @@ const baseShape = {
   visible: z.boolean(),
   flipX: z.boolean().optional(),
   flipY: z.boolean().optional(),
+  /** Modo de fusión con lo que está debajo. */
+  blendMode: z
+    .enum([
+      'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
+      'color-dodge', 'color-burn', 'hard-light', 'soft-light',
+      'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity',
+    ])
+    .optional(),
   /** Animación opcional. Sin animación o en null, el elemento queda quieto. */
   animation: nodeAnimationSchema,
 }
@@ -118,6 +126,10 @@ export const imageFiltersSchema = z.object({
   blur: z.number().min(0).max(1).optional(),
   grayscale: z.boolean().optional(),
   sepia: z.boolean().optional(),
+  /** Temperatura: -1 frío (azulado) a 1 cálido (anaranjado). */
+  temperature: z.number().min(-1).max(1).optional(),
+  /** Nitidez: -1 suave a 1 bien definido. */
+  sharpness: z.number().min(-1).max(1).optional(),
 })
 
 /** Recorte como fracción de la imagen original (0 a 1 por lado). */
@@ -287,6 +299,7 @@ export type GroupNode = {
   visible: boolean
   flipX?: boolean
   flipY?: boolean
+  blendMode?: string
   animation?: NodeAnimation | null
   type: 'group'
   children: SceneNode[]
@@ -347,6 +360,7 @@ export type NodePatch = {
   frameShape?: 'rect' | 'circle' | 'star' | 'triangle' | 'heart'
   clipPathData?: string
   partColors?: Record<string, string>
+  blendMode?: string
   strokes?: Array<{ color: string; width: number }>
   color?: string
   src?: string
@@ -365,43 +379,43 @@ export type NodePatch = {
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   ellipse: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows',
   ],
   star: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   triangle: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   heart: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   diamond: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'radius', 'shadow', 'shadows',
   ],
   group: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
   ],
   svg: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'src', 'naturalWidth', 'naturalHeight', 'color', 'partColors', 'shadow',
   ],
   image: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'clipPathData', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
   ],
 }
