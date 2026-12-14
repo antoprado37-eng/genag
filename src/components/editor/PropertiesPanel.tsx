@@ -15,6 +15,7 @@ import {
   ArrowUp,
   ArrowUpToLine,
   Bold,
+  Contrast,
   Copy,
   FlipHorizontal2,
   FlipVertical2,
@@ -33,7 +34,7 @@ import {
 import { createId } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
-import { removeImageBackground } from '../../lib/assets/removeBg'
+import { removeImageBackground, toGrayscaleImage } from '../../lib/assets/removeBg'
 import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import {
@@ -891,7 +892,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
     }
   }
 
-  async function removeBackground() {
+  async function removeBackground(sinColor = false) {
     setBgBusy(true)
     setBgError(null)
     setBgStatus('Leyendo la foto…')
@@ -906,7 +907,8 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
             : `Quitando el fondo${percent !== null ? `… ${percent}%` : '…'}`,
         )
       })
-      const prepared = await prepareImage(cutout)
+      const finalImage = sinColor ? await toGrayscaleImage(cutout) : cutout
+      const prepared = await prepareImage(finalImage)
       const base = {
         src: prepared.src,
         naturalWidth: prepared.width,
@@ -976,6 +978,20 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           {bgBusy ? (bgStatus || 'Quitando el fondo…') : 'Quitar fondo'}
           <span className="block text-white/80">
             {bgBusy ? 'No cierres esta pestaña' : 'Deja solo la persona u objeto, sin el fondo'}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        disabled={bgBusy}
+        onClick={() => void removeBackground(true)}
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-900 transition hover:border-accent/60 hover:text-violet-950 disabled:opacity-60"
+      >
+        <Contrast size={20} />
+        <span className="text-[11px] leading-tight">
+          Quitar fondo y color
+          <span className="block text-[#7d6b91]">
+            Recorta y deja la imagen en blanco y negro, para siluetas
           </span>
         </span>
       </button>
