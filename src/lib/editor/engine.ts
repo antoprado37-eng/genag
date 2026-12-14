@@ -1116,7 +1116,6 @@ export class CanvasEngine {
       borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
-    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
     this.applyMotion(group, node)
     this.canvas.add(group)
 
@@ -1246,7 +1245,6 @@ export class CanvasEngine {
       borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
-    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
     group.setCoords()
   }
 
@@ -1366,7 +1364,6 @@ export class CanvasEngine {
       borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
-    group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
     this.applyMotion(group, node)
   }
 
@@ -1512,8 +1509,8 @@ export class CanvasEngine {
       borderColor: '#a855f7',
       borderScaleFactor: 1.5,
     })
-    // Solo esquinas: escalar desde los lados deforma las imágenes y confunde.
-    object.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+    // Esquinas y lados: las esquinas escalan parejo y los lados estiran
+    // solo el ancho o solo el alto, como en el editor de referencia.
     // Fabric cachea el recuadro de colisión. Sin esto, un objeto creado en 0,0
     // y movido por código sigue "escuchando" los clics en su posición vieja.
     object.setCoords()

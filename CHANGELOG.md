@@ -173,6 +173,8 @@
 - **El lienzo centra lo recién agregado**: al sumar un elemento desde el
   panel, la vista se centra en ese elemento (aunque esté acercada o paneada)
   y queda seleccionado, listo para mover.
+- **Manijas de los costados**: además de las esquinas, los elementos muestran
+  manijas al medio de cada lado para estirar solo el ancho o solo el alto.
 - **13 collages realistas** como plantillas: el arte viene con huecos
   transparentes y tus fotos se ven con la forma de cada marco.
 
