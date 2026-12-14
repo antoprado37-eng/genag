@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -35,7 +35,7 @@ import { createId } from '../../lib/document/factory'
 import { PRESETS } from '../../lib/formats'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import { removeImageBackground, toGrayscaleImage } from '../../lib/assets/removeBg'
-import type { NodeAnimation, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
+import type { NodeAnimation, NodePatch, PageGradient, SceneNode, TextShadow } from '../../lib/document/schema'
 import { useEditorStore, useSelectedNode, type AlignEdge } from '../../lib/editor/store'
 import {
   deleteSnapshot,
@@ -222,6 +222,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           <p className="mt-1 text-[10px] leading-relaxed text-[#9b8ab0]">
             Recolorea los rellenos del SVG. Sin color elegido se ve el original.
           </p>
+          <SvgPartsColors node={node} patch={patch} />
         </section>
       )}
 
@@ -872,6 +873,67 @@ const FILTER_PRESETS: Array<{ label: string; value: NonNullable<Extract<SceneNod
   { label: 'Retro', value: { sepia: true, contrast: 0.05 } },
   { label: 'Blanco y negro', value: { grayscale: true } },
 ]
+
+/** Lista los rellenos/trazo de un SVG para colorearlos por separado. */
+function SvgPartsColors({
+  node,
+  patch,
+}: {
+  node: Extract<SceneNode, { type: 'svg' }>
+  patch: (patch: NodePatch) => void
+}) {
+  const parts = useMemo(() => {
+    const out: Array<{ index: number; value: string }> = []
+    const regex = /\b(fill|stroke)="([^"]*)"/gi
+    let match: RegExpExecArray | null
+    let counter = 0
+    while ((match = regex.exec(node.src)) !== null) {
+      const index = counter++
+      if (/none/i.test(match[2] ?? '')) continue
+      if (out.length < 24) out.push({ index, value: match[2] ?? '#111827' })
+    }
+    return out
+  }, [node.src])
+
+  if (parts.length === 0) return null
+
+  const toHex6 = (value: string): string => {
+    if (/^#[0-9a-fA-F]{6}$/.test(value)) return value
+    if (/^#[0-9a-fA-F]{3}$/.test(value)) return `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`
+    return '#111827'
+  }
+
+  return (
+    <div className="mt-3">
+      <SectionTitle>Colores por parte</SectionTitle>
+      <div className="space-y-1.5">
+        {parts.map((part, position) => (
+          <div key={part.index} className="flex items-center justify-between gap-2">
+            <span className="text-xs text-violet-900/60">Parte {position + 1}</span>
+            <input
+              type="color"
+              aria-label={`Color de la parte ${position + 1}`}
+              value={toHex6(node.partColors?.[String(part.index)] ?? node.color ?? part.value)}
+              onChange={(event) =>
+                patch({
+                  partColors: {
+                    ...(node.partColors ?? {}),
+                    [String(part.index)]: event.target.value,
+                  },
+                })
+              }
+              className="h-7 w-10 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+            />
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-[10px] leading-relaxed text-[#9b8ab0]">
+        Cada parte guarda su color. Las que no tocaste usan el color general
+        de arriba (o el original del dibujo).
+      </p>
+    </div>
+  )
+}
 
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)

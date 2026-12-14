@@ -171,6 +171,8 @@ export const svgNodeSchema = z.object({
   naturalHeight: z.number().positive().max(20_000),
   /** Color aplicado a los rellenos/trazo del SVG. Sin color: el original. */
   color: colorSchema.optional(),
+  /** Color por parte: clave = orden de aparición del relleno/trazo en el texto SVG. */
+  partColors: z.record(z.string(), colorSchema).optional(),
   shadow: textShadowSchema.nullable().optional(),
 })
 
@@ -318,6 +320,7 @@ export type NodePatch = {
   radius?: number
   frameShape?: 'rect' | 'circle' | 'star' | 'triangle' | 'heart'
   clipPathData?: string
+  partColors?: Record<string, string>
   color?: string
   src?: string
   naturalWidth?: number
@@ -368,7 +371,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   svg: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',
-    'src', 'naturalWidth', 'naturalHeight', 'color', 'shadow',
+    'src', 'naturalWidth', 'naturalHeight', 'color', 'partColors', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY',

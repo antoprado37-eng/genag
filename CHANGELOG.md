@@ -176,6 +176,8 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **SVG por partes**: cada relleno/trazo del adorno tiene su propio color
+  en Propiedades (además del color general).
 - **Pestañas del panel**: Posición · Texto · Estilo · Efectos arriba de
   Propiedades, deslizan hasta cada sección.
 - **Barra contextual según selección**: la franja sobre el lienzo suma

@@ -250,18 +250,29 @@ function diamondPoints(width: number, height: number): Array<{ x: number; y: num
 }
 
 /** Recolorea los rellenos/trazo de un SVG (salvo los `none`). */
-function recolorSvg(text: string, color?: string): string {
-  if (!color) return text
-  return text
-    .replace(/\b(fill|stroke)="[^"]*"/gi, (match, _attr: string, offset: number, whole: string) =>
-      /none/i.test(whole.slice(offset, offset + 40)) ? match : match.replace(/"[^"]*"/, `"${color}"`),
-    )
-    .replace(/fill\s*:\s*[^;"}]+/gi, `fill:${color}`)
+function recolorSvg(
+  text: string,
+  color?: string,
+  partColors?: Record<string, string>,
+): string {
+  if (!color && !partColors) return text
+  let counter = 0
+  const result = text.replace(
+    /\b(fill|stroke)="[^"]*"/gi,
+    (match, _attr: string, offset: number, whole: string) => {
+      const index = counter++
+      const target = partColors?.[String(index)] ?? color
+      if (!target) return match
+      if (/none/i.test(whole.slice(offset, offset + 40))) return match
+      return match.replace(/"[^"]*"/, `"${target}"`)
+    },
+  )
+  return color ? result.replace(/fill\s*:\s*[^;"}]+/gi, `fill:${color}`) : result
 }
 
 /** URL de datos del SVG ya recoloreado, lista para cargar como imagen. */
 function svgDataUrl(nodeSvg: SvgNode): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(recolorSvg(nodeSvg.src, nodeSvg.color))}`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(recolorSvg(nodeSvg.src, nodeSvg.color, nodeSvg.partColors))}`
 }
 
 /**
