@@ -136,7 +136,7 @@ export default function VideoTimeline({ engineRef }: Props) {
   }
 
   return (
-    <section className="border-t border-line bg-surface px-3 py-2" aria-label="Línea de tiempo de video">
+    <section className="max-h-72 shrink-0 overflow-y-auto border-t border-line bg-surface px-3 py-2" aria-label="Línea de tiempo de video">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-violet-900">
           <Clapperboard size={14} /> Línea de tiempo

@@ -352,7 +352,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             }`}
           >
             <Clapperboard size={15} />
-            <span className="hidden sm:inline">Video</span>
+            <span>Video</span>
           </button>
         )}
 
