@@ -24,9 +24,10 @@ export async function removeImageBackground(
  * 1. Endurece el alfa (lo casi transparente a 0, lo casi opaco a 255):
  *    saca el borde lavado/semiborroso que deja la máscara suave.
  * 2. Rellena los huecos interiores: todo píxel transparente que no se
- *    conecta con el borde de la imagen era sujeto comido por el modelo
- *    (pasa a opaco). Arregla personajes/fotos con partes claras u oscuras
- *    que el modelo confunde con el fondo.
+ *    conecta con el borde de la imagen era sujeto comido por el modelo;
+ *    se rellena con el color del píxel sólido más cercano (el RGB de la
+ *    máscara en lo transparente suele ser basura). Arregla personajes/
+ *    fotos con partes claras u oscuras que el modelo confunde con el fondo.
  * 3. Erosiona el alfa 1 píxel para comerse el halo residual del borde.
  */
 async function cleanCutoutEdges(source: File): Promise<File> {
@@ -78,8 +79,48 @@ async function cleanCutoutEdges(source: File): Promise<File> {
       if (y > 0) seed(index - width)
       if (y < height - 1) seed(index + width)
     }
+    // Relleno de huecos tomando el color del sólido más cercano: el RGB
+    // que trae la máscara en las zonas transparentes suele ser basura
+    // (negro), y dejarlo se ve como manchas de otro color adentro.
+    const isHole = new Uint8Array(total)
     for (let i = 0; i < total; i++) {
-      if (!seen[i] && (alpha[i] ?? 255) < 80) alpha[i] = 255
+      if (!seen[i] && (alpha[i] ?? 255) < 80) isHole[i] = 1
+    }
+    const filled = new Uint8Array(total)
+    for (let i = 0; i < total; i++) {
+      if (!isHole[i] && (alpha[i] ?? 0) >= 80) filled[i] = 1
+    }
+    const queue: number[] = []
+    const tryFillFrom = (target: number, sourceIndex: number) => {
+      if (!isHole[target] || filled[target]) return
+      pixels[target * 4] = pixels[sourceIndex * 4] ?? 0
+      pixels[target * 4 + 1] = pixels[sourceIndex * 4 + 1] ?? 0
+      pixels[target * 4 + 2] = pixels[sourceIndex * 4 + 2] ?? 0
+      filled[target] = 1
+      alpha[target] = 255
+      queue.push(target)
+    }
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x
+        if (!isHole[index] || filled[index]) continue
+        if (x > 0 && filled[index - 1]) tryFillFrom(index, index - 1)
+        else if (x < width - 1 && filled[index + 1]) tryFillFrom(index, index + 1)
+        else if (y > 0 && filled[index - width]) tryFillFrom(index, index - width)
+        else if (y < height - 1 && filled[index + width]) tryFillFrom(index, index + width)
+      }
+    }
+    for (let head = 0; head < queue.length; head++) {
+      const index = queue[head]!
+      const x = index % width
+      const y = Math.floor(index / width)
+      if (x > 0) tryFillFrom(index - 1, index)
+      if (x < width - 1) tryFillFrom(index + 1, index)
+      if (y > 0) tryFillFrom(index - width, index)
+      if (y < height - 1) tryFillFrom(index + width, index)
+    }
+    for (let i = 0; i < total; i++) {
+      if (isHole[i] && !filled[i]) alpha[i] = 255
     }
     // Erosión 1px del borde (mínimo del entorno 3×3).
     for (let y = 0; y < height; y++) {
