@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
+  Clapperboard,
   Download,
   Film,
   Loader2,
@@ -11,6 +12,7 @@ import {
   SlidersHorizontal,
   Undo2,
 } from 'lucide-react'
+import { motionEndTime } from '../../lib/editor/motion'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { copyDesignImage, downloadDesign, downloadJson, downloadPageImages, downloadPageImagesZip, safeFileName, type ExportFormat } from '../../lib/export/download'
@@ -29,6 +31,8 @@ type Props = {
   onReset: () => void
   panelOpen: boolean
   onTogglePanel: () => void
+  onToggleVideo?: () => void
+  videoActive?: boolean
 }
 
 const FORMATS: Array<{ id: ExportFormat; label: string; hint: string }> = [
@@ -44,7 +48,34 @@ const SAVE_LABEL: Record<string, string> = {
   error: 'No se pudo guardar',
 }
 
-export default function TopBar({ engineRef, onExit, onReset, panelOpen, onTogglePanel }: Props) {
+/** Reproduce la música importada y la vuelca a una pista para el video. */
+function startMixedAudio(src: string, volume: number) {
+  const audio = new Audio(src)
+  audio.loop = true
+  audio.volume = volume
+  const context = new AudioContext()
+  const sourceNode = context.createMediaElementSource(audio)
+  const gain = context.createGain()
+  gain.gain.value = volume
+  const destination = context.createMediaStreamDestination()
+  sourceNode.connect(gain)
+  gain.connect(destination)
+  gain.connect(context.destination)
+  void audio.play().catch(() => {})
+  return {
+    stream: destination.stream,
+    stop: () => {
+      try {
+        audio.pause()
+      } catch {
+        // Ya estaba parado.
+      }
+      void context.close().catch(() => {})
+    },
+  }
+}
+
+export default function TopBar({ engineRef, onExit, onReset, panelOpen, onTogglePanel, onToggleVideo, videoActive }: Props) {
   const doc = useEditorStore((state) => state.doc)
   const canUndo = useEditorStore((state) => state.canUndo)
   const canRedo = useEditorStore((state) => state.canRedo)
@@ -60,6 +91,10 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
+  const [videoAllPages, setVideoAllPages] = useState(false)
+  const sceneDurations = useEditorStore((state) => state.sceneDurations)
+  const videoAudioSrc = useEditorStore((state) => state.videoAudioSrc)
+  const videoAudioVolume = useEditorStore((state) => state.videoAudioVolume)
   const [videoQuality, setVideoQuality] = useState<VideoQuality>(defaultVideoQuality)
   const videoJob = useEditorStore((state) => state.videoJob)
   const setVideoJob = useEditorStore((state) => state.setVideoJob)
@@ -83,16 +118,34 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     const engine = engineRef.current
     if (!engine || videoJob !== null) return
     setVideoJob(0)
+    const scenes =
+      videoAllPages && doc.pages.length > 1
+        ? doc.pages.map((scenePage) => ({
+            page: scenePage,
+            duration: Math.min(
+              15,
+              Math.max(
+                2,
+                sceneDurations[scenePage.id] ??
+                  Math.max(2.5, motionEndTime(scenePage.nodes) + 0.5),
+              ),
+            ),
+          }))
+        : undefined
+    const audio = videoAudioSrc ? startMixedAudio(videoAudioSrc, videoAudioVolume) : null
     try {
       const recorded = await engine.recordMotion({
         duration: videoSeconds,
         quality: videoQuality,
         onProgress: setVideoJob,
+        scenes,
+        audioTracks: audio?.stream.getAudioTracks(),
       })
       downloadBlob(recorded.blob, `${safeFileName(doc.name)}.${recorded.extension}`)
     } catch {
       window.alert('No se pudo grabar el video. Probá con una versión reciente de Chrome o Edge.')
     } finally {
+      audio?.stop()
       setVideoJob(null)
     }
   }
@@ -286,6 +339,23 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           <RotateCcw size={16} />
         </button>
 
+        {onToggleVideo && (
+          <button
+            type="button"
+            title="Modo video: línea de tiempo"
+            aria-pressed={videoActive === true}
+            onClick={onToggleVideo}
+            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+              videoActive
+                ? 'bg-accent/25 text-white'
+                : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+            }`}
+          >
+            <Clapperboard size={15} />
+            <span className="hidden sm:inline">Video</span>
+          </button>
+        )}
+
         <details className="relative ml-1">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95 [&::-webkit-details-marker]:hidden">
             <Download size={15} />
@@ -465,6 +535,21 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                     ))}
                   </select>
                 </div>
+                <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-surface">
+                  <input
+                    type="checkbox"
+                    checked={videoAllPages}
+                    onChange={(event) => setVideoAllPages(event.target.checked)}
+                    disabled={videoJob !== null}
+                    className="h-4 w-4 accent-[#7c5cff]"
+                  />
+                  <span className="flex flex-col">
+                    <span className="text-xs text-slate-200">Todas las páginas en orden</span>
+                    <span className="text-[10px] text-slate-500">
+                      Cada página es una escena, con la duración de la línea de tiempo
+                    </span>
+                  </span>
+                </label>
                 <button
                   type="button"
                   disabled={videoJob !== null}

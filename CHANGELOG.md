@@ -180,6 +180,10 @@
   logotipos, invitaciones, menús, catálogos, listas de precios, diplomas,
   presentaciones, calendarios, etiquetas, YouTube, infografías, portadas,
   agradecimiento y estampados — todas editables por nodo.
+- **Modo Video**: línea de tiempo con tus páginas como escenas (duración
+  arrastrando el borde), barras de animación por elemento (movés y
+  acortás), música importada con volumen y exportación de todas las
+  páginas en orden con el audio mezclado.
 - **Herramientas de imagen**: cuentagotas en los colores, temperatura y
   nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
 - **Animaciones nuevas**: rebote, giro 360°, elástico, gelatina, volteo 3D,

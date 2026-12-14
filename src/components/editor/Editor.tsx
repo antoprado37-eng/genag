@@ -10,6 +10,7 @@ import { useEditorStore } from '../../lib/editor/store'
 import type { Preset } from '../../lib/formats'
 import { clearCurrent, saveCurrent } from '../../lib/storage/local'
 import CanvasStage from './CanvasStage'
+import VideoTimeline from './VideoTimeline'
 import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
 import ToolRail, { type Tool } from './ToolRail'
@@ -29,6 +30,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   const [tool, setTool] = useState<Tool>('texto')
   const [ready, setReady] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
+  const [videoMode, setVideoMode] = useState(false)
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
@@ -270,6 +272,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         onReset={handleReset}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen((open) => !open)}
+        onToggleVideo={() => setVideoMode((on) => !on)}
+        videoActive={videoMode}
       />
 
       {selectedNode && (
@@ -436,7 +440,10 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         <div className={panelOpen ? 'hidden lg:contents' : 'contents'}>
           <InsertPanel tool={tool} />
         </div>
-        <CanvasStage engineRef={engineRef} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <CanvasStage engineRef={engineRef} />
+          {videoMode && <VideoTimeline engineRef={engineRef} />}
+        </div>
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
           <PropertiesPanel onPreview={previewMotion} />
         </aside>

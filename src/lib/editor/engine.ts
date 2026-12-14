@@ -645,6 +645,10 @@ export class CanvasEngine {
     fps?: number
     quality?: VideoQuality
     onProgress?: (progress: number) => void
+    /** Escenas (páginas) en orden; reemplaza a `duration` si viene. */
+    scenes?: Array<{ page: Page; duration: number }>
+    /** Pistas de audio ya mezcladas para sumar al video. */
+    audioTracks?: MediaStreamTrack[]
   }): Promise<RecordedVideo> {
     const doc = this.doc
     const page = this.page
@@ -658,11 +662,17 @@ export class CanvasEngine {
 
     const fps = options.fps ?? 30
     const quality = options.quality ?? defaultVideoQuality()
+    const scenes =
+      options.scenes && options.scenes.length > 0
+        ? options.scenes
+        : [{ page, duration: options.duration }]
+    const totalDuration = scenes.reduce((sum, scene) => sum + scene.duration, 0)
+    const firstPage = scenes[0]!.page
     const display = { width: this.viewWidth, height: this.viewHeight }
-    const fit = Math.min(1, VIDEO_MAX_SIDE[quality] / Math.max(page.width, page.height))
+    const fit = Math.min(1, VIDEO_MAX_SIDE[quality] / Math.max(firstPage.width, firstPage.height))
     // Medidas pares: los reproductores de video las piden.
-    const width = Math.max(2, Math.round((page.width * fit) / 2) * 2)
-    const height = Math.max(2, Math.round((page.height * fit) / 2) * 2)
+    const width = Math.max(2, Math.round((firstPage.width * fit) / 2) * 2)
+    const height = Math.max(2, Math.round((firstPage.height * fit) / 2) * 2)
 
     this.stopMotion()
     this.recording = true
@@ -692,6 +702,7 @@ export class CanvasEngine {
       if (!outputContext) throw new Error('No se pudo preparar el video.')
       renderer.skipControlsDrawing = true
       stream = output.captureStream(fps)
+      for (const track of options.audioTracks ?? []) stream.addTrack(track)
       const capture = stream.getVideoTracks()[0] as
         | (MediaStreamTrack & { requestFrame?: () => void })
         | undefined
@@ -705,25 +716,32 @@ export class CanvasEngine {
       })
 
       recorder.start(500)
-      const started = performance.now()
       const frameMs = 1000 / fps
-      let time = 0
-      let last = started
-      while (time < options.duration) {
-        // Ritmo fijo de cuadros por segundo, medido con el reloj: si el
-        // equipo es lento, el video tiene menos cuadros pero dura lo mismo.
-        await sleepUntil(last + frameMs)
-        last = performance.now()
-        time = Math.min(options.duration, (last - started) / 1000)
-        this.setMotionTime(time)
-        // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
-        // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
-        // hace falta que el cuadro ya esté pintado antes de pedir su captura.
-        renderer.renderCanvas(outputContext, this.canvas.getObjects())
-        // Pide capturar el cuadro recién dibujado. Sin esto, el navegador
-        // solo captura cuando redibuja la pantalla y el video queda entrecortado.
-        capture?.requestFrame?.()
-        options.onProgress?.(time / options.duration)
+      let elapsedBefore = 0
+      for (const scene of scenes) {
+        this.internalRender({ ...doc, pages: [scene.page] }, width, height)
+        await this.whenImagesReady()
+        this.setMotionTime(0)
+        const sceneStarted = performance.now()
+        let last = sceneStarted
+        let time = 0
+        while (time < scene.duration) {
+          // Ritmo fijo de cuadros por segundo, medido con el reloj: si el
+          // equipo es lento, el video tiene menos cuadros pero dura lo mismo.
+          await sleepUntil(last + frameMs)
+          last = performance.now()
+          time = Math.min(scene.duration, (last - sceneStarted) / 1000)
+          this.setMotionTime(time)
+          // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
+          // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
+          // hace falta que el cuadro ya esté pintado antes de pedir su captura.
+          renderer.renderCanvas(outputContext, this.canvas.getObjects())
+          // Pide capturar el cuadro recién dibujado. Sin esto, el navegador
+          // solo captura cuando redibuja la pantalla y el video queda entrecortado.
+          capture?.requestFrame?.()
+          options.onProgress?.((elapsedBefore + time) / totalDuration)
+        }
+        elapsedBefore += scene.duration
       }
       // Un instante más con el cuadro final, así el reproductor no corta la
       // última animación.

@@ -51,6 +51,13 @@ type EditorState = {
   /** Progreso del video que se está grabando (0 a 1), o null si no hay grabación. */
   videoJob: number | null
   setVideoJob: (progress: number | null) => void
+  /** Duración en segundos de cada escena (página) en el modo Video. */
+  sceneDurations: Record<string, number>
+  setSceneDuration: (pageId: string, seconds: number) => void
+  /** Música importada para el video (URL de sesión, no se guarda en el doc). */
+  videoAudioSrc: string | null
+  videoAudioVolume: number
+  setVideoAudio: (src: string | null, volume?: number) => void
   /** Estilo copiado de un elemento, listo para aplicar a la selección. */
   styleClipboard: NodePatch | null
   copyStyle: () => void
@@ -122,6 +129,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canRedo: false,
   saveState: 'inactivo',
   videoJob: null,
+  sceneDurations: {},
+  videoAudioSrc: null,
+  videoAudioVolume: 1,
   styleClipboard: null,
 
   init: (doc) => {
@@ -134,6 +144,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       canUndo: false,
       canRedo: false,
       saveState: 'inactivo',
+      videoAudioSrc: null,
       styleClipboard: null,
     })
   },
@@ -359,6 +370,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setSaveState: (saveState) => set({ saveState }),
 
   setVideoJob: (videoJob) => set({ videoJob }),
+
+  setSceneDuration: (pageId, seconds) =>
+    set((state) => ({
+      sceneDurations: {
+        ...state.sceneDurations,
+        [pageId]: Math.min(15, Math.max(1, Math.round(seconds * 2) / 2)),
+      },
+    })),
+
+  setVideoAudio: (videoAudioSrc, volume) =>
+    set((state) => ({
+      videoAudioSrc,
+      videoAudioVolume:
+        volume !== undefined ? Math.min(1, Math.max(0, volume)) : state.videoAudioVolume,
+    })),
 
   setBackground: (color, gradient = null) => {
     const page = currentPage(get().doc, get().activePageIndex)
