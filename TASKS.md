@@ -113,7 +113,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 - [ ] Elegir nombre definitivo y verificar que la marca esté libre.
 - [x] Crear el repositorio en GitHub y subir la Etapa 0 y 1.
-- [ ] Configurar CI mínima (build + pruebas) en GitHub Actions.
+- [x] Configurar CI mínima (build + pruebas) en GitHub Actions.
 - [ ] Definir las 3 primeras plantillas del rubro.
 
 ## Pendiente — Etapa 3 y mejoras (2026-12-13)
@@ -126,11 +126,11 @@ Estados: `pendiente` · `en curso` · `hecho`.
       máscaras de slot como recorte real.
 - [ ] Varios contornos (más de un borde) en texto y formas.
 - [ ] SVG: recolorear por parte/capa (hoy el color es global).
-- [ ] Barra contextual rica sobre el lienzo según lo seleccionado
+- [x] Barra contextual rica sobre el lienzo según lo seleccionado
       (texto: fuente/tamaño/B-I-U; foto: cambiar/recortar/marco;
       forma: color/borde). Hoy la franja es básica.
-- [ ] Panel de propiedades con pestañas: Texto / Estilo / Efectos / Posición.
-- [ ] Inicio estilo referencia: buscador grande arriba y “Tus proyectos”
+- [x] Panel de propiedades con pestañas: Texto / Estilo / Efectos / Posición.
+- [x] Inicio estilo referencia: buscador grande arriba y “Tus proyectos”
       antes que las plantillas.
 - [ ] Quitar fondo: seguir mejorando en fotos oscuras/realistas (hoy
       fp16 en el navegador; la primera vez descarga ~85 MB).
