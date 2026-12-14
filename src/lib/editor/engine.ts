@@ -25,6 +25,7 @@ import type {
   NodePatch,
   Page,
   PathNode,
+  ChartNode,
   PageGradient,
   GradientFill,
   SceneNode,
@@ -1215,6 +1216,11 @@ export class CanvasEngine {
       return
     }
 
+    if (node.type === 'chart') {
+      this.upsertChart(node)
+      return
+    }
+
     if (node.type === 'table') {
       this.upsertTable(node)
       return
@@ -1565,7 +1571,7 @@ export class CanvasEngine {
 
   private applyVerticalGroup(
     group: Group,
-    node: Extract<SceneNode, { type: 'text' }> | TableNode,
+    node: Extract<SceneNode, { type: 'text' }> | TableNode | ChartNode,
   ): void {
     const s = this.scale
     const state =
@@ -1674,6 +1680,120 @@ export class CanvasEngine {
         }
       }
     }
+
+    return new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
+  }
+
+  /** Gráfico de barras: barras con valor arriba y etiqueta abajo. */
+  private upsertChart(node: ChartNode): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const group = this.buildChart(node)
+    this.effectWrappers.add(group)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    this.applyVerticalGroup(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
+  private buildChart(node: ChartNode): Group {
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const totalW = node.width * s
+    const totalH = node.height * s
+    const fontSize = (node.fontSize ?? 26) * s
+    const labelH = Math.max(fontSize * 1.6, totalH * 0.14)
+    const plotTop = -totalH / 2
+    const baseline = totalH / 2 - labelH
+    const plotH = baseline - plotTop
+    const plotW = totalW * 0.92
+    const plotX = -plotW / 2
+    const count = Math.max(1, node.values.length)
+    const slotW = plotW / count
+    const barW = slotW * 0.62
+    const maxValue = Math.max(1, ...node.values)
+    const barColor = node.barColor ?? '#7c5cff'
+    const textColor = node.textColor ?? '#241d2e'
+
+    const kids: FabricObject[] = []
+    kids.push(
+      new Rect({
+        left: 0,
+        top: baseline,
+        width: plotW,
+        height: Math.max(1, s),
+        originX: 'center',
+        originY: 'center',
+        fill: textColor,
+      }),
+    )
+    node.values.forEach((value, index) => {
+      const barH = Math.max(1, (value / maxValue) * plotH)
+      const cx = plotX + slotW * (index + 0.5)
+      kids.push(
+        new Rect({
+          left: cx,
+          top: baseline - barH / 2,
+          width: barW,
+          height: barH,
+          originX: 'center',
+          originY: 'center',
+          fill: barColor,
+          rx: Math.min(barW / 3, 6 * s),
+          ry: Math.min(barW / 3, 6 * s),
+        }),
+      )
+      kids.push(
+        new Textbox(String(Math.round(value * 10) / 10), {
+          left: cx,
+          top: baseline - barH - fontSize * 0.9,
+          width: Math.max(8, slotW * 0.95),
+          originX: 'center',
+          originY: 'center',
+          fontSize,
+          fontFamily: 'Montserrat',
+          fontWeight: 700,
+          textAlign: 'center',
+          fill: textColor,
+        }),
+      )
+      kids.push(
+        new Textbox(node.labels[index] ?? '', {
+          left: cx,
+          top: baseline + labelH / 2,
+          width: Math.max(8, slotW * 0.95),
+          originX: 'center',
+          originY: 'center',
+          fontSize: fontSize * 0.85,
+          fontFamily: 'Montserrat',
+          textAlign: 'center',
+          fill: textColor,
+        }),
+      )
+    })
 
     return new Group(kids, {
       left: centerX,
@@ -1822,6 +1942,10 @@ export class CanvasEngine {
       case 'diamond':
         return object instanceof Rect
       case 'group':
+        return object instanceof Group && !(object instanceof ActiveSelection)
+      case 'chart':
+        return object instanceof Group && !(object instanceof ActiveSelection)
+      case 'table':
         return object instanceof Group && !(object instanceof ActiveSelection)
       case 'svg':
         return object instanceof FabricImage

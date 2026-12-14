@@ -247,6 +247,17 @@ export const tableNodeSchema = z.object({
   shadow: textShadowSchema.nullable().optional(),
 })
 
+export const chartNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('chart'),
+  labels: z.array(z.string().max(40)).max(8),
+  values: z.array(z.number().min(0).max(1_000_000)).max(8),
+  barColor: colorSchema.optional(),
+  textColor: colorSchema.optional(),
+  fontSize: z.number().min(8).max(200).optional(),
+  shadow: textShadowSchema.nullable().optional(),
+})
+
 export const imageNodeSchema = z.object({
   ...baseShape,
   type: z.literal('image'),
@@ -282,6 +293,7 @@ export const nodeSchema: z.ZodType<SceneNode> = z.discriminatedUnion('type', [
   svgNodeSchema,
   pathNodeSchema,
   tableNodeSchema,
+  chartNodeSchema,
   imageNodeSchema,
 ])
 
@@ -337,6 +349,7 @@ export type ImageNode = z.infer<typeof imageNodeSchema>
 export type SvgNode = z.infer<typeof svgNodeSchema>
 export type PathNode = z.infer<typeof pathNodeSchema>
 export type TableNode = z.infer<typeof tableNodeSchema>
+export type ChartNode = z.infer<typeof chartNodeSchema>
 export type SceneNode =
   | TextNode
   | RectNode
@@ -349,6 +362,7 @@ export type SceneNode =
   | SvgNode
   | PathNode
   | TableNode
+  | ChartNode
   | ImageNode
 export type Page = Omit<z.infer<typeof pageSchema>, 'nodes'> & { nodes: SceneNode[] }
 export type DesignDocument = Omit<z.infer<typeof documentSchema>, 'pages'> & { pages: Page[] }
@@ -403,6 +417,9 @@ export type NodePatch = {
   headerFill?: string
   cellFill?: string
   textColor?: string
+  labels?: string[]
+  values?: number[]
+  barColor?: string
   color?: string
   src?: string
   naturalWidth?: number
@@ -462,6 +479,10 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   table: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'rows', 'cols', 'cells', 'headerFill', 'cellFill', 'textColor', 'fontSize', 'shadow',
+  ],
+  chart: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
+    'labels', 'values', 'barColor', 'textColor', 'fontSize', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',

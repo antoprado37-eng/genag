@@ -373,6 +373,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       )}
       {node.type === 'image' && <ImageProperties node={node} />}
       {node.type === 'table' && <TableProperties node={node} />}
+      {node.type === 'chart' && <ChartProperties node={node} />}
 
       <AnimationSection animation={node.animation} onPreview={onPreview} />
 
@@ -1163,6 +1164,97 @@ function TableProperties({ node }: { node: Extract<SceneNode, { type: 'table' }>
             ),
           )}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Editor de gráfico: datos (etiqueta + valor) y colores. */
+function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }> }) {
+  const patch = useEditorStore((state) => state.patchSelection)
+
+  function updateBar(index: number, label: string, value: number) {
+    patch({
+      labels: node.labels.map((item, i) => (i === index ? label : item)),
+      values: node.values.map((item, i) => (i === index ? value : item)),
+    })
+  }
+
+  return (
+    <section className="space-y-3 border-t border-line pt-3">
+      <SectionTitle>Gráfico</SectionTitle>
+      <ColorField
+        label="Color de las barras"
+        value={node.barColor ?? '#7c5cff'}
+        onChange={(barColor) => patch({ barColor })}
+      />
+      <ColorField
+        label="Color del texto"
+        value={node.textColor ?? '#241d2e'}
+        onChange={(textColor) => patch({ textColor })}
+      />
+      <SliderField
+        label="Tamaño de letra"
+        value={node.fontSize ?? 26}
+        min={10}
+        max={80}
+        step={1}
+        format={(value) => `${Math.round(value)} px`}
+        onChange={(fontSize) => patch({ fontSize })}
+      />
+      <div>
+        <div className="mb-1 text-xs text-violet-900/60">Datos</div>
+        <div className="space-y-1.5">
+          {node.values.map((value, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <input
+                value={node.labels[i] ?? ''}
+                aria-label={`Etiqueta ${i + 1}`}
+                onChange={(event) => updateBar(i, event.target.value, value)}
+                className="w-full min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+              />
+              <input
+                type="number"
+                value={value}
+                aria-label={`Valor ${i + 1}`}
+                min={0}
+                onChange={(event) => {
+                  const next = Number(event.target.value)
+                  if (Number.isFinite(next)) updateBar(i, node.labels[i] ?? '', Math.max(0, next))
+                }}
+                className="w-20 shrink-0 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label={`Quitar barra ${i + 1}`}
+                title="Quitar barra"
+                disabled={node.values.length <= 1}
+                onClick={() =>
+                  patch({
+                    labels: node.labels.filter((_, j) => j !== i),
+                    values: node.values.filter((_, j) => j !== i),
+                  })
+                }
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          disabled={node.values.length >= 8}
+          onClick={() =>
+            patch({
+              labels: [...node.labels, `Dato ${node.values.length + 1}`],
+              values: [...node.values, 50],
+            })
+          }
+          className="mt-2 h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          + Agregar barra
+        </button>
       </div>
     </section>
   )

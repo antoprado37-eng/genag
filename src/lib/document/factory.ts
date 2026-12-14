@@ -10,6 +10,7 @@ import type {
   SceneNode,
   StarNode,
   SvgNode,
+  ChartNode,
   TableNode,
   TextNode,
   TriangleNode,
@@ -184,6 +185,30 @@ export function createTableNode(page: Page): TableNode {
     cellFill: '#ffffff',
     textColor: '#241d2e',
     fontSize: 28,
+    shadow: null,
+  }
+}
+
+/** Gráfico de barras de ejemplo, listo para editar los datos. */
+export function createChartNode(page: Page): ChartNode {
+  const width = Math.round(page.width * 0.7)
+  const height = Math.round(page.height * 0.45)
+  return {
+    id: createId('c'),
+    type: 'chart',
+    x: Math.round((page.width - width) / 2),
+    y: Math.round((page.height - height) / 2),
+    width,
+    height,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    labels: ['Ene', 'Feb', 'Mar', 'Abr'],
+    values: [40, 75, 55, 90],
+    barColor: '#7c5cff',
+    textColor: '#241d2e',
+    fontSize: 26,
     shadow: null,
   }
 }
@@ -385,5 +410,7 @@ export function nodeLabel(node: SceneNode): string {
       return 'Trazo'
     case 'table':
       return 'Tabla'
+    case 'chart':
+      return 'Gráfico'
   }
 }
