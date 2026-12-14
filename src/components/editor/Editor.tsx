@@ -94,6 +94,10 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         : (selectedNode as { fill?: unknown }).fill
     return typeof raw === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '#7c5cff'
   })()
+  const textStripColor =
+    selectedNode?.type === 'text' && /^#[0-9a-fA-F]{6}$/.test(selectedNode.fill)
+      ? selectedNode.fill
+      : '#111827'
 
   // Abre el proyecto elegido o arranca un diseño nuevo. Nunca reutiliza un
   // guardado por su tamaño: cada diseño es un proyecto independiente.
@@ -340,6 +344,24 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               >
                 <Underline size={15} /> Subrayar
               </button>
+              <label
+                title="Color del texto"
+                className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+              >
+                <span
+                  className="border-b-[3px] text-sm font-bold leading-none"
+                  style={{ borderColor: textStripColor }}
+                >
+                  A
+                </span>
+                <input
+                  type="color"
+                  aria-label="Color del texto"
+                  value={textStripColor}
+                  onChange={(event) => patchSelection({ fill: event.target.value })}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
               <span className="flex items-center gap-0.5" aria-label="Tamaño del texto">
                 <button
                   type="button"

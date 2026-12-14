@@ -100,7 +100,38 @@ const SWATCH_COLORS = [
   '#a5f3fc', '#581c87', '#7c3aed', '#a855f7', '#c084fc', '#db2777', '#ec4899', '#f472b6',
   '#f9a8d4', '#fecdd3', '#c6ff00', '#7c5cff', '#22d3ee', '#f43f5e', '#92400e', '#78350f',
   '#451a03', '#111827', '#0b0b0d', '#10b981',
+  // Metálicos
+  '#ffd700', '#daa520', '#b8860b', '#c9a227', '#f6e27a', '#8c6a1d',
+  '#c0c0c0', '#e5e4e2', '#a8a8a8', '#f4f4f4', '#8a8d93',
+  '#b87333', '#da8a67', '#e0bfb8', '#cd7f32', '#7a4a21',
 ]
+
+function hexToHsl(hex: string): [number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16) / 255
+  const g = parseInt(hex.slice(3, 5), 16) / 255
+  const b = parseInt(hex.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const lightness = (max + min) / 2
+  if (max === min) return [0, 0, lightness]
+  const delta = max - min
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let hue = 0
+  if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) * 60
+  else if (max === g) hue = ((b - r) / delta + 2) * 60
+  else hue = ((r - g) / delta + 4) * 60
+  return [hue, saturation, lightness]
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = l - c / 2
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+}
 
 const CUSTOM_COLORS_KEY = 'genag-colores'
 const CUSTOM_COLORS_EVENT = 'genag-colores-cambio'
@@ -152,6 +183,28 @@ export function ColorField({
   function saveCurrent() {
     if (alreadySaved) return
     saveCustomColors([currentHex, ...customs].slice(0, 24))
+  }
+
+  const isHex = /^#[0-9a-fA-F]{3,8}$/.test(value)
+  const baseHex = toHex6(value)
+  const [hue, saturation, lightness] = isHex ? hexToHsl(baseHex) : [0, 0, 0.07]
+  const alpha = value.length === 9 ? parseInt(value.slice(7, 9), 16) / 255 : 1
+
+  function setShade(nextLightness: number) {
+    const shaded = hslToHex(hue, saturation, nextLightness)
+    onChange(
+      alpha < 1
+        ? `${shaded}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
+        : shaded,
+    )
+  }
+
+  function setOpacity(next: number) {
+    onChange(
+      next >= 1
+        ? baseHex
+        : `${baseHex}${Math.round(next * 255).toString(16).padStart(2, '0')}`,
+    )
   }
 
   async function pickFromScreen() {
@@ -206,6 +259,45 @@ export function ColorField({
             />
           ))}
         </div>
+        {isHex && (
+          <div className="mt-2 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="w-16 shrink-0 text-[11px] text-violet-900/60">Intensidad</span>
+              <input
+                type="range"
+                aria-label={`Intensidad de ${label}`}
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(lightness * 100)}
+                onChange={(event) => setShade(Number(event.target.value) / 100)}
+                className="h-3 flex-1 cursor-pointer appearance-none rounded-full border border-black/10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-black/25 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
+                style={{
+                  background: `linear-gradient(90deg,#000000,${baseHex} 50%,#ffffff)`,
+                }}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-16 shrink-0 text-[11px] text-violet-900/60">Opacidad</span>
+              <input
+                type="range"
+                aria-label={`Opacidad de ${label}`}
+                min={5}
+                max={100}
+                step={1}
+                value={Math.round(alpha * 100)}
+                onChange={(event) => setOpacity(Number(event.target.value) / 100)}
+                className="h-3 flex-1 cursor-pointer appearance-none rounded-full border border-black/10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-black/25 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
+                style={{
+                  background: `linear-gradient(90deg,transparent,${baseHex}), repeating-conic-gradient(#d6d3e0 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`,
+                }}
+              />
+              <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-violet-900/60">
+                {Math.round(alpha * 100)}%
+              </span>
+            </div>
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-violet-900/60">Mis colores</span>
           {customs.map((color) => (

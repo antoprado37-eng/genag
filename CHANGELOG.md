@@ -176,9 +176,10 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
-- **Muchos colores**: paleta rápida completa (48 colores) en todos los
-  selectores, **Mis colores** guardados en el dispositivo (botón “Guardar
-  actual”, Shift+clic borra) y 13 degradados rápidos.
+- **Colores tipo Canva**: paleta rápida completa con **metálicos** (dorado,
+  plateado, cobre, oro rosa, bronce), slider de **intensidad** (claro a
+  oscuro del color elegido) y de **opacidad** en cada selector, degradados
+  metálicos y botón **“A”** de color en la barra del texto.
 - **Texto con relleno de imagen**: las letras se rellenan con una foto
   subida (además del color y el degradado).
 - **Tablas y gráficos editables**: grillas con textos por celda y barras

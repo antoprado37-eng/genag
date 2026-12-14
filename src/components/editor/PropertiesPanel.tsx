@@ -1679,6 +1679,11 @@ const GRADIENT_PRESETS: Array<PageGradient & { label: string }> = [
   { label: 'Menta', from: '#6ee7b7', to: '#0f766e', angle: 120 },
   { label: 'Lavanda', from: '#ddd6fe', to: '#8b5cf6', angle: 125 },
   { label: 'Tierra', from: '#d6a05a', to: '#78350f', angle: 115 },
+  { label: 'Oro metálico', from: '#f6e27a', to: '#b8860b', angle: 120 },
+  { label: 'Plateado', from: '#f4f4f4', to: '#8a8d93', angle: 120 },
+  { label: 'Cobre', from: '#e8b48c', to: '#9a5b33', angle: 120 },
+  { label: 'Oro rosa', from: '#f6c9b8', to: '#b76e79', angle: 120 },
+  { label: 'Bronce', from: '#d9a05b', to: '#7a4a21', angle: 120 },
   { label: 'Blanco suave', from: '#ffffff', to: '#e5e7eb', angle: 120 },
 ]
 
