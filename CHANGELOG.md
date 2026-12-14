@@ -176,6 +176,10 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Plantillas por categoría**: tarjetas personales, currículums, flyers,
+  logotipos, invitaciones, menús, catálogos, listas de precios, diplomas,
+  presentaciones, calendarios, etiquetas, YouTube, infografías, portadas,
+  agradecimiento y estampados — todas editables por nodo.
 - **Herramientas de imagen**: cuentagotas en los colores, temperatura y
   nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
 - **Animaciones nuevas**: rebote, giro 360°, elástico, gelatina, volteo 3D,
