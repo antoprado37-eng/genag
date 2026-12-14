@@ -173,9 +173,9 @@
 - **El lienzo centra lo recién agregado**: al sumar un elemento desde el
   panel, la vista se centra en ese elemento (aunque esté acercada o paneada)
   y queda seleccionado, listo para mover.
-- **Voltear imágenes (espejar)**: botón “Voltear” en la barra de selección
-  para que mire para el otro lado, y voltear horizontal/vertical también en
-  Propiedades. Antes las imágenes no tenían esos botones.
+- **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
+  Posición debajo de Orden, para que la imagen mire para el otro lado
+  (izquierda a derecha o arriba a abajo).
 - **El fondo va atrás, no pisa tu imagen**: al poner un fondo ya no reemplaza
   ni tapa la foto que tenías seleccionada; queda detrás de todo. Solo entra
   adentro si tenés seleccionado un marco/casillero vacío.

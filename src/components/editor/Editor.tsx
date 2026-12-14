@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, FlipHorizontal2, Loader2, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, Loader2, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { safeParseDocument } from '../../lib/document/schema'
 import type { DesignDocument, SceneNode } from '../../lib/document/schema'
@@ -263,19 +263,6 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
             className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
           >
             <ArrowDownToLine size={15} /> Al fondo
-          </button>
-          <button
-            type="button"
-            aria-pressed={selectedNode.flipX === true}
-            title="Voltear de izquierda a derecha (mirar para el otro lado)"
-            onClick={() => patchSelection({ flipX: selectedNode.flipX !== true })}
-            className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
-              selectedNode.flipX === true
-                ? 'bg-accent/20 text-violet-950'
-                : 'text-violet-900 hover:bg-surface-2'
-            }`}
-          >
-            <FlipHorizontal2 size={15} /> Voltear
           </button>
           <span className="mx-1 h-5 w-px bg-line" aria-hidden />
           <button

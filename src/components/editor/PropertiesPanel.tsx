@@ -125,6 +125,32 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </div>
       </section>
 
+      <section>
+        <SectionTitle>Posición</SectionTitle>
+        <div className="grid grid-cols-2 gap-1.5">
+          <ChipButton
+            active={node.flipX === true}
+            onClick={() => patch({ flipX: node.flipX !== true })}
+          >
+            <span className="flex items-center justify-center gap-1.5">
+              <FlipHorizontal2 size={14} /> Horizontal
+            </span>
+          </ChipButton>
+          <ChipButton
+            active={node.flipY === true}
+            onClick={() => patch({ flipY: node.flipY !== true })}
+          >
+            <span className="flex items-center justify-center gap-1.5">
+              <FlipVertical2 size={14} /> Vertical
+            </span>
+          </ChipButton>
+        </div>
+        <p className="mt-1 text-[10px] text-[#9b8ab0]">
+          Espeja la imagen: que mire para el otro lado (izquierda a derecha o
+          arriba a abajo).
+        </p>
+      </section>
+
       <section className="space-y-3">
         <SliderField
           label="Rotación"
@@ -293,20 +319,6 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </IconButton>
         <IconButton label="Bajar una capa (Ctrl+[)" onClick={() => moveSelection('backward')}>
           <ArrowDown size={15} />
-        </IconButton>
-        <IconButton
-          label="Voltear horizontal"
-          active={node.flipX === true}
-          onClick={() => patch({ flipX: node.flipX !== true })}
-        >
-          <FlipHorizontal2 size={15} />
-        </IconButton>
-        <IconButton
-          label="Voltear vertical"
-          active={node.flipY === true}
-          onClick={() => patch({ flipY: node.flipY !== true })}
-        >
-          <FlipVertical2 size={15} />
         </IconButton>
         {node.type === 'group' && (
           <IconButton label="Desagrupar (Ctrl+Shift+G)" onClick={ungroupSelection}>
@@ -1165,20 +1177,6 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         >
           Restablecer
         </button>
-        <IconButton
-          label="Voltear horizontal"
-          active={node.flipX === true}
-          onClick={() => patch({ flipX: !node.flipX })}
-        >
-          <FlipHorizontal2 size={15} />
-        </IconButton>
-        <IconButton
-          label="Voltear vertical"
-          active={node.flipY === true}
-          onClick={() => patch({ flipY: !node.flipY })}
-        >
-          <FlipVertical2 size={15} />
-        </IconButton>
       </div>
 
       <SectionTitle>Sombra</SectionTitle>
