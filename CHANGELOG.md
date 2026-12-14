@@ -173,6 +173,9 @@
 - **El lienzo centra lo recién agregado**: al sumar un elemento desde el
   panel, la vista se centra en ese elemento (aunque esté acercada o paneada)
   y queda seleccionado, listo para mover.
+- **El fondo va atrás, no pisa tu imagen**: al poner un fondo ya no reemplaza
+  ni tapa la foto que tenías seleccionada; queda detrás de todo. Solo entra
+  adentro si tenés seleccionado un marco/casillero vacío.
 - **Manijas de los costados**: además de las esquinas, los elementos muestran
   manijas al medio de cada lado para estirar solo el ancho o solo el alto.
 - **Quitar fondo con IA**: botón en Propiedades de la imagen que recorta la

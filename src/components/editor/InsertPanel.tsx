@@ -32,7 +32,7 @@ import {
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
-import type { DesignDocument, GroupNode, SceneNode } from '../../lib/document/schema'
+import type { DesignDocument, GroupNode, Page, SceneNode } from '../../lib/document/schema'
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib/templates'
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
@@ -90,6 +90,35 @@ function scrollPanelElementIntoView(target: HTMLElement | null) {
     left: 0,
     behavior: 'smooth',
   })
+}
+
+/**
+ * ¿La imagen seleccionada es un marco/casillero vacío listo para recibir
+ * una foto? Solo ahí el fondo va adentro. Una foto normal nunca se pisa.
+ */
+function esMarcoParaFoto(
+  node: SceneNode | undefined,
+): node is Extract<SceneNode, { type: 'image' }> {
+  if (!node || node.type !== 'image') return false
+  if (node.frameShape && node.frameShape !== 'rect') return true
+  return node.src.length < 500
+}
+
+/**
+ * Pone un fondo a página completa detrás de todo lo demás (al fondo de
+ * las capas), sin tocar la selección que había: tu imagen queda encima.
+ */
+function agregarFondoPagina(page: Page, src: string, natW: number, natH: number) {
+  const state = useEditorStore.getState()
+  const previousSelection = state.selection
+  const node = createImageNode(page, src, natW, natH)
+  node.x = 0
+  node.y = 0
+  node.width = page.width
+  node.height = page.height
+  state.addNode(node)
+  state.run({ type: 'moveNode', pageId: page.id, nodeId: node.id, toIndex: 0 })
+  if (previousSelection.length > 0) state.select(previousSelection)
 }
 
 function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
@@ -150,13 +179,14 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
     const natH = img.naturalHeight || 100
 
     if (folder === 'Fondos') {
-      // Fondo elegido con una imagen/marco seleccionado: va adentro de ese marco.
+      // Solo un marco/casillero vacío recibe el fondo adentro. Una foto
+      // normal seleccionada queda intacta: el fondo va atrás de todo.
       const state = useEditorStore.getState()
       const selected =
         state.selection.length === 1
           ? page.nodes.find((node) => node.id === state.selection[0])
           : undefined
-      if (selected?.type === 'image') {
+      if (esMarcoParaFoto(selected)) {
         const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
         if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0) {
           state.run({
@@ -185,13 +215,8 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         }
         return
       }
-      // Sin selección: el fondo llena la página entera.
-      const node = createImageNode(page, item.url, natW, natH)
-      node.x = 0
-      node.y = 0
-      node.width = page.width
-      node.height = page.height
-      addNode(node)
+      // Fondo común: llena la página pero queda atrás de tu imagen.
+      agregarFondoPagina(page, item.url, natW, natH)
       return
     }
 
@@ -783,14 +808,15 @@ function ShapeOptions() {
     } catch {
       return
     }
-    // Un fondo elegido con una imagen/marco seleccionado va adentro de ese
-    // marco, no como foto nueva encima.
+    // Un fondo con un marco/casillero vacío seleccionado va adentro de ese
+    // marco. Con una foto normal seleccionada, el fondo va atrás de todo
+    // y la foto queda intacta.
     const state = useEditorStore.getState()
     const selected =
       state.selection.length === 1
         ? page.nodes.find((node) => node.id === state.selection[0])
         : undefined
-    if (item.folder === 'Fondos' && selected?.type === 'image') {
+    if (item.folder === 'Fondos' && esMarcoParaFoto(selected)) {
       const natW = img.naturalWidth || 100
       const natH = img.naturalHeight || 100
       const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
@@ -819,6 +845,10 @@ function ShapeOptions() {
           },
         })
       }
+      return
+    }
+    if (item.folder === 'Fondos') {
+      agregarFondoPagina(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
       return
     }
     const node = createImageNode(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
