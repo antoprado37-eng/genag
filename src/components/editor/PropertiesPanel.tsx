@@ -1393,16 +1393,23 @@ function AnimationSection({
               preset,
               delay: current?.delay ?? 0,
               duration: current?.duration ?? MOTION_DURATION,
+              intensity: current?.intensity,
+              repeat: current?.repeat,
+              direction: current?.direction,
+              path: current?.path,
             },
     })
   }
 
-  const entrance = MOTION_PRESETS.filter((preset) => !preset.loop)
-  const loops = MOTION_PRESETS.filter((preset) => preset.loop)
+  const entrance = MOTION_PRESETS.filter((preset) => preset.kind === 'entrada')
+  const loops = MOTION_PRESETS.filter((preset) => preset.kind === 'continuo')
+  const exits = MOTION_PRESETS.filter((preset) => preset.kind === 'salida')
+  const showDirection = current?.preset === 'slide' || current?.preset === 'slideOut'
 
   return (
     <section className="space-y-3 border-t border-line pt-3">
       <SectionTitle>Animación</SectionTitle>
+      <p className="text-[10px] text-[#7d6b91]">Entrada</p>
       <div className="flex flex-wrap gap-1.5">
         <ChipButton active={!current} onClick={() => apply(null)}>
           Ninguna
@@ -1413,9 +1420,17 @@ function AnimationSection({
           </ChipButton>
         ))}
       </div>
-      <p className="text-[10px] text-[#7d6b91]">Que se repiten durante todo el video</p>
+      <p className="text-[10px] text-[#7d6b91]">Movimiento continuo (durante todo el video)</p>
       <div className="flex flex-wrap gap-1.5">
         {loops.map((preset) => (
+          <ChipButton key={preset.id} active={current?.preset === preset.id} onClick={() => apply(preset.id)}>
+            {preset.label}
+          </ChipButton>
+        ))}
+      </div>
+      <p className="text-[10px] text-[#7d6b91]">Salida</p>
+      <div className="flex flex-wrap gap-1.5">
+        {exits.map((preset) => (
           <ChipButton key={preset.id} active={current?.preset === preset.id} onClick={() => apply(preset.id)}>
             {preset.label}
           </ChipButton>
@@ -1434,15 +1449,60 @@ function AnimationSection({
             onChange={(delay) => patch({ animation: { ...current, delay } })}
           />
           {!looping && (
-            <SliderField
-              label="Duración"
-              value={current.duration}
-              min={0.2}
-              max={2}
-              step={0.1}
-              format={(value) => `${value.toFixed(1)} s`}
-              onChange={(duration) => patch({ animation: { ...current, duration } })}
-            />
+            <>
+              <SliderField
+                label="Duración"
+                value={current.duration}
+                min={0.2}
+                max={5}
+                step={0.1}
+                format={(value) => `${value.toFixed(1)} s`}
+                onChange={(duration) => patch({ animation: { ...current, duration } })}
+              />
+              <SliderField
+                label="Repeticiones"
+                value={current.repeat ?? 1}
+                min={1}
+                max={5}
+                step={1}
+                format={(value) => `${Math.round(value)}`}
+                onChange={(repeat) =>
+                  patch({ animation: { ...current, repeat: Math.round(repeat) } })
+                }
+              />
+            </>
+          )}
+          <SliderField
+            label="Intensidad"
+            value={current.intensity ?? 1}
+            min={0.2}
+            max={3}
+            step={0.1}
+            format={(value) => `${value.toFixed(1)}×`}
+            onChange={(intensity) => patch({ animation: { ...current, intensity } })}
+          />
+          {showDirection && (
+            <div>
+              <div className="mb-1 text-xs text-violet-900/60">Dirección</div>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ['left', 'Izquierda'],
+                    ['right', 'Derecha'],
+                    ['up', 'Arriba'],
+                    ['down', 'Abajo'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <ChipButton
+                    key={value}
+                    active={(current.direction ?? 'left') === value}
+                    onClick={() => patch({ animation: { ...current, direction: value } })}
+                  >
+                    {label}
+                  </ChipButton>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}

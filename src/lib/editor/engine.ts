@@ -908,8 +908,8 @@ export class CanvasEngine {
       object.set({
         left: (node.x + node.width / 2 + state.dx * node.width) * s,
         top: (node.y + node.height / 2 + state.dy * node.height) * s,
-        scaleX: state.scale,
-        scaleY: state.scale,
+        scaleX: state.scaleX ?? state.scale,
+        scaleY: state.scaleY ?? state.scale,
         flipX: node.type === 'group' ? node.flipX === true : false,
         flipY: node.type === 'group' ? node.flipY === true : false,
         angle: state.angle,
@@ -935,13 +935,45 @@ export class CanvasEngine {
     object.set({
       left: (node.x + state.dx * node.width) * s,
       top: (node.y + state.dy * node.height) * s,
-      scaleX: baseX * state.scale,
-      scaleY: baseY * state.scale,
+      scaleX: baseX * (state.scaleX ?? state.scale),
+      scaleY: baseY * (state.scaleY ?? state.scale),
       flipX: node.flipX === true,
       flipY: node.flipY === true,
       angle: node.rotation + state.angle,
       opacity: node.opacity * state.opacity,
     })
+
+    // Resplandor animado: sombra que pulsa alrededor del elemento.
+    if (state.glow !== undefined || node.animation?.preset === 'glow') {
+      const fillValue = (node as { fill?: unknown }).fill
+      const glowColor =
+        typeof fillValue === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(fillValue)
+          ? fillValue
+          : '#a855f7'
+      object.set({
+        shadow:
+          state.glow !== undefined
+            ? new Shadow({
+                color: glowColor,
+                blur: (4 + state.glow * 36) * s,
+                offsetX: 0,
+                offsetY: 0,
+              })
+            : makeShadow((node as { shadow?: TextShadow | null }).shadow, s),
+      })
+    }
+
+    // Máquina de escribir: durante la reproducción se ven letras de a una.
+    if (object instanceof Textbox && node.type === 'text') {
+      if (state.textProgress !== undefined) {
+        object.set(
+          'text',
+          node.text.slice(0, Math.ceil(state.textProgress * node.text.length)),
+        )
+      } else if (node.animation?.preset === 'typewriter') {
+        object.set('text', node.text)
+      }
+    }
     object.setCoords()
   }
 

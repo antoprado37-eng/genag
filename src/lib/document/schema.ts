@@ -16,11 +16,27 @@ const colorSchema = z
 
 export const nodeAnimationSchema = z
   .object({
-    preset: z.enum(['fade', 'rise', 'drop', 'slide', 'pop', 'zoom', 'pulse', 'float', 'sway']),
+    preset: z.enum([
+      'fade', 'rise', 'drop', 'slide', 'pop', 'zoom',
+      'bounce', 'spin', 'elastic', 'jelly', 'flip3d', 'typewriter', 'path',
+      'pulse', 'float', 'sway', 'shake', 'tremble', 'glow',
+      'fadeOut', 'slideOut', 'zoomOut',
+    ]),
     /** Segundos que espera antes de arrancar. */
     delay: z.number().min(0).max(10),
     /** Duración de la entrada en segundos. */
-    duration: z.number().min(0.1).max(5),
+    duration: z.number().min(0.1).max(10),
+    /** Fuerza de la animación (1 = normal). */
+    intensity: z.number().min(0.2).max(3).optional(),
+    /** Cuántas veces se repite la entrada. */
+    repeat: z.number().int().min(1).max(5).optional(),
+    /** Dirección de salida/entrada lateral. */
+    direction: z.enum(['left', 'right', 'up', 'down']).optional(),
+    /** Trayectoria personalizada (fracciones del tamaño, -2..2). */
+    path: z
+      .array(z.object({ x: z.number().min(-2).max(2), y: z.number().min(-2).max(2) }))
+      .max(12)
+      .optional(),
   })
   .nullable()
   .optional()

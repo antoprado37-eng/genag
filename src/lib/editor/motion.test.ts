@@ -46,12 +46,13 @@ describe('animaciones', () => {
   })
 
   it('las animaciones en bucle nunca dejan invisible al elemento', () => {
-    for (const preset of MOTION_PRESETS.filter((item) => item.loop)) {
+    for (const preset of MOTION_PRESETS.filter((item) => item.kind === 'continuo')) {
       const loop = animation(preset.id)
       for (let time = 0; time <= 6; time += 0.05) {
         const state = motionAt(loop, time)
         expect(state.opacity).toBe(1)
-        expect(state.dx).toBe(0)
+        expect(Number.isFinite(state.dx)).toBe(true)
+        expect(Number.isFinite(state.dy)).toBe(true)
         expect(state.scale).toBeGreaterThanOrEqual(1)
       }
     }
