@@ -112,9 +112,34 @@ Estados: `pendiente` · `en curso` · `hecho`.
 ## Pendiente — producto
 
 - [ ] Elegir nombre definitivo y verificar que la marca esté libre.
-- [ ] Crear el repositorio en GitHub y subir la Etapa 0 y 1.
+- [x] Crear el repositorio en GitHub y subir la Etapa 0 y 1.
 - [ ] Configurar CI mínima (build + pruebas) en GitHub Actions.
 - [ ] Definir las 3 primeras plantillas del rubro.
+
+## Pendiente — Etapa 3 y mejoras (2026-12-13)
+
+- [ ] Probar todo en un celular real: pellizco/zoom, paneles, manijas de
+      costados, voltear, quitar fondo (memoria) y exportar.
+- [ ] Marcos para fotos con hueco real: foto recortada con la forma del
+      slot (paths/máscaras de los packs de marcos) + borde encima editable.
+      Hoy el borde entra como adorno.
+- [ ] Collages: decoraciones editables (hoy van horneadas en el arte) y
+      máscaras de slot como recorte real.
+- [ ] Varios contornos (más de un borde) en texto y formas.
+- [ ] SVG: recolorear por parte/capa (hoy el color es global).
+- [ ] Barra contextual rica sobre el lienzo según lo seleccionado
+      (texto: fuente/tamaño/B-I-U; foto: cambiar/recortar/marco;
+      forma: color/borde). Hoy la franja es básica.
+- [ ] Panel de propiedades con pestañas: Texto / Estilo / Efectos / Posición.
+- [ ] Inicio estilo referencia: buscador grande arriba y “Tus proyectos”
+      antes que las plantillas.
+- [ ] Quitar fondo: seguir mejorando en fotos oscuras/realistas (hoy
+      fp16 en el navegador; la primera vez descarga ~85 MB).
+- [ ] Packs: nombres lindos por ítem en los packs genéricos de 100
+      (sus catálogos solo traen números) y, si se quiere, los PNG duplicados
+      de los packs SVG.
+- [ ] Optimizar peso del repo (packs ~340 MB en `public/`): comprimir o
+      bajar resolución donde se pueda sin perder calidad visible.
 
 ## Notas
 
