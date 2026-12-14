@@ -176,10 +176,7 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
-- **Colores tipo Canva**: paleta rápida completa con **metálicos** (dorado,
-  plateado, cobre, oro rosa, bronce), slider de **intensidad** (claro a
-  oscuro del color elegido) y de **opacidad** en cada selector, degradados
-  metálicos y botón **“A”** de color en la barra del texto.
+- Botón **“A”** de color en la barra del texto y degradados metálicos rápidos.
 - **Texto con relleno de imagen**: las letras se rellenan con una foto
   subida (además del color y el degradado).
 - **Tablas y gráficos editables**: grillas con textos por celda y barras
@@ -198,6 +195,9 @@
   nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
 - **Texto vertical y estilos rápidos**: letras apiladas de arriba hacia
   abajo, y presets de un toque en Contorno: **Neón**, **3D** y **Hueco**.
+- **Rueda de color e intensidad**: en cada selector de color, rueda de tono
+  y saturación tocable, sliders de intensidad (claro→oscuro) y opacidad,
+  paleta con metálicos y **Mis colores** guardados.
 - **Animaciones nuevas**: rebote, giro 360°, elástico, gelatina, volteo 3D,
   vibración, temblor, resplandor, máquina de escribir, trayectoria y
   salidas (desvanece, sale de costado, se aleja). Agrupadas en Entrada /

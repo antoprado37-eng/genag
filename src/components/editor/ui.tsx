@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Pipette, Plus } from 'lucide-react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -124,13 +124,117 @@ function hexToHsl(hex: string): [number, number, number] {
 }
 
 function hslToHex(h: number, s: number, l: number): string {
+  const [r, g, b] = hslToRgb(h, s, l)
+  const toHex = (v: number) => Math.round(v).toString(16).padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * s
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
   const m = l - c / 2
   const [r, g, b] =
     h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
-  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255]
+}
+
+/**
+ * Rueda de color: anillo de tonos + disco de saturación. La claridad la
+ * maneja el slider de Intensidad de abajo (o queda la que ya tenía).
+ */
+function ColorWheel({
+  value,
+  onPick,
+}: {
+  value: string
+  onPick: (hex: string) => void
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const size = 132
+  const baseHex = toHex6(value)
+  const [hue, saturation] = hexToHsl(baseHex)
+  const innerRadius = size / 2 - 14
+  const markerAngle = (hue * Math.PI) / 180
+  const markerX = size / 2 + Math.cos(markerAngle) * saturation * innerRadius
+  const markerY = size / 2 + Math.sin(markerAngle) * saturation * innerRadius
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const context = canvas.getContext('2d')
+    if (!context) return
+    const imageData = context.createImageData(size, size)
+    const center = size / 2
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - center
+        const dy = y - center
+        const dist = Math.hypot(dx, dy)
+        if (dist > center) continue
+        const angle = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
+        const inRing = dist > innerRadius
+        const saturationAt = inRing ? 1 : dist / innerRadius
+        const [r, g, b] = hslToRgb(angle, saturationAt, 0.5)
+        const offset = (y * size + x) * 4
+        imageData.data[offset] = r
+        imageData.data[offset + 1] = g
+        imageData.data[offset + 2] = b
+        imageData.data[offset + 3] = 255
+      }
+    }
+    context.putImageData(imageData, 0, 0)
+  }, [])
+
+  function pick(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const cx = rect.width / 2
+    const cy = rect.height / 2
+    const dx = event.clientX - rect.left - cx
+    const dy = event.clientY - rect.top - cy
+    const dist = Math.hypot(dx, dy)
+    const maxDist = (rect.width / 2) * (innerRadius / (size / 2))
+    const nextSaturation = Math.min(1, dist / Math.max(1, maxDist))
+    const nextHue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
+    onPick(hslToHex(nextHue, nextSaturation, 0.5))
+  }
+
+  return (
+    <div className="mt-2 flex flex-col items-center">
+      <div className="relative" style={{ width: size, height: size }}>
+        <canvas
+          ref={canvasRef}
+          width={size}
+          height={size}
+          role="slider"
+          aria-label="Rueda de color: tocá para elegir tono y saturación"
+          onPointerDown={(event) => {
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId)
+            } catch {
+              // Puntero sintético sin captura: el toque igual se procesa.
+            }
+            pick(event)
+          }}
+          onPointerMove={(event) => {
+            if (event.buttons > 0) pick(event)
+          }}
+          className="cursor-pointer touch-none rounded-full shadow-inner"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute h-3.5 w-3.5 rounded-full border-2 border-white shadow-md"
+          style={{
+            left: markerX - 7,
+            top: markerY - 7,
+            backgroundColor: baseHex,
+          }}
+        />
+      </div>
+      <span className="mt-1 text-[10px] text-[#9b8ab0]">
+        Tocá la rueda para el tono; Intensidad ajusta claro/oscuro
+      </span>
+    </div>
+  )
 }
 
 const CUSTOM_COLORS_KEY = 'genag-colores'
@@ -259,6 +363,18 @@ export function ColorField({
             />
           ))}
         </div>
+        {isHex && (
+          <ColorWheel
+            value={baseHex}
+            onPick={(hex) =>
+              onChange(
+                alpha < 1
+                  ? `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
+                  : hex,
+              )
+            }
+          />
+        )}
         {isHex && (
           <div className="mt-2 space-y-1.5">
             <div className="flex items-center gap-2">
