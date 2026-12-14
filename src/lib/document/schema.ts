@@ -233,6 +233,20 @@ export const pathNodeSchema = z.object({
   shadow: textShadowSchema.nullable().optional(),
 })
 
+export const tableNodeSchema = z.object({
+  ...baseShape,
+  type: z.literal('table'),
+  rows: z.number().int().min(1).max(12),
+  cols: z.number().int().min(1).max(8),
+  /** Textos de las celdas en orden fila por fila. */
+  cells: z.array(z.string().max(200)).max(96),
+  headerFill: colorSchema.optional(),
+  cellFill: colorSchema.optional(),
+  textColor: colorSchema.optional(),
+  fontSize: z.number().min(8).max(200).optional(),
+  shadow: textShadowSchema.nullable().optional(),
+})
+
 export const imageNodeSchema = z.object({
   ...baseShape,
   type: z.literal('image'),
@@ -267,6 +281,7 @@ export const nodeSchema: z.ZodType<SceneNode> = z.discriminatedUnion('type', [
   groupNodeSchema,
   svgNodeSchema,
   pathNodeSchema,
+  tableNodeSchema,
   imageNodeSchema,
 ])
 
@@ -321,6 +336,7 @@ export type GroupNode = {
 export type ImageNode = z.infer<typeof imageNodeSchema>
 export type SvgNode = z.infer<typeof svgNodeSchema>
 export type PathNode = z.infer<typeof pathNodeSchema>
+export type TableNode = z.infer<typeof tableNodeSchema>
 export type SceneNode =
   | TextNode
   | RectNode
@@ -332,6 +348,7 @@ export type SceneNode =
   | GroupNode
   | SvgNode
   | PathNode
+  | TableNode
   | ImageNode
 export type Page = Omit<z.infer<typeof pageSchema>, 'nodes'> & { nodes: SceneNode[] }
 export type DesignDocument = Omit<z.infer<typeof documentSchema>, 'pages'> & { pages: Page[] }
@@ -380,6 +397,12 @@ export type NodePatch = {
   blendMode?: string
   strokes?: Array<{ color: string; width: number }>
   points?: Array<{ x: number; y: number }>
+  rows?: number
+  cols?: number
+  cells?: string[]
+  headerFill?: string
+  cellFill?: string
+  textColor?: string
   color?: string
   src?: string
   naturalWidth?: number
@@ -435,6 +458,10 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   path: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
     'points', 'stroke', 'strokeWidth', 'fill', 'shadow',
+  ],
+  table: [
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
+    'rows', 'cols', 'cells', 'headerFill', 'cellFill', 'textColor', 'fontSize', 'shadow',
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',

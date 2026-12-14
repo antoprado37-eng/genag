@@ -372,6 +372,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         </section>
       )}
       {node.type === 'image' && <ImageProperties node={node} />}
+      {node.type === 'table' && <TableProperties node={node} />}
 
       <AnimationSection animation={node.animation} onPreview={onPreview} />
 
@@ -1083,6 +1084,87 @@ function SvgPartsColors({
         de arriba (o el original del dibujo).
       </p>
     </div>
+  )
+}
+
+/** Editor de tabla: filas, columnas, colores y textos de cada celda. */
+function TableProperties({ node }: { node: Extract<SceneNode, { type: 'table' }> }) {
+  const patch = useEditorStore((state) => state.patchSelection)
+
+  function resize(rows: number, cols: number) {
+    const cells = Array.from({ length: rows * cols }, (_, i) => node.cells[i] ?? '')
+    patch({ rows, cols, cells })
+  }
+
+  return (
+    <section className="space-y-3 border-t border-line pt-3">
+      <SectionTitle>Tabla</SectionTitle>
+      <SliderField
+        label="Filas"
+        value={node.rows}
+        min={1}
+        max={12}
+        step={1}
+        format={(value) => `${Math.round(value)}`}
+        onChange={(rows) => resize(Math.round(rows), node.cols)}
+      />
+      <SliderField
+        label="Columnas"
+        value={node.cols}
+        min={1}
+        max={8}
+        step={1}
+        format={(value) => `${Math.round(value)}`}
+        onChange={(cols) => resize(node.rows, Math.round(cols))}
+      />
+      <ColorField
+        label="Fondo del encabezado"
+        value={node.headerFill ?? '#241d2e'}
+        onChange={(headerFill) => patch({ headerFill })}
+      />
+      <ColorField
+        label="Fondo de las celdas"
+        value={node.cellFill ?? '#ffffff'}
+        onChange={(cellFill) => patch({ cellFill })}
+      />
+      <ColorField
+        label="Color del texto"
+        value={node.textColor ?? '#241d2e'}
+        onChange={(textColor) => patch({ textColor })}
+      />
+      <SliderField
+        label="Tamaño de letra"
+        value={node.fontSize ?? 28}
+        min={10}
+        max={80}
+        step={1}
+        format={(value) => `${Math.round(value)} px`}
+        onChange={(fontSize) => patch({ fontSize })}
+      />
+      <div>
+        <div className="mb-1 text-xs text-violet-900/60">Textos de las celdas</div>
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${node.cols}, minmax(0, 1fr))` }}
+        >
+          {Array.from({ length: node.rows * node.cols }, (_, i) => node.cells[i] ?? '').map(
+            (cell, i) => (
+              <input
+                key={i}
+                value={cell}
+                aria-label={`Celda ${i + 1}`}
+                onChange={(event) => {
+                  const cells = [...node.cells]
+                  cells[i] = event.target.value
+                  patch({ cells })
+                }}
+                className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+              />
+            ),
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 

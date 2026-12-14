@@ -10,6 +10,7 @@ import type {
   SceneNode,
   StarNode,
   SvgNode,
+  TableNode,
   TextNode,
   TriangleNode,
 } from './schema'
@@ -150,6 +151,40 @@ export function createEllipseNode(page: Page): EllipseNode {
     stroke: '#111827',
     strokeWidth: 0,
     radius: 0,
+  }
+}
+
+/** Tabla editable básica: encabezado + filas de ejemplo. */
+export function createTableNode(page: Page): TableNode {
+  const width = Math.round(page.width * 0.7)
+  const height = Math.round(page.height * 0.4)
+  const cols = 3
+  const rows = 4
+  const cells: string[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      cells.push(r === 0 ? `Columna ${c + 1}` : `Dato ${r},${c + 1}`)
+    }
+  }
+  return {
+    id: createId('t'),
+    type: 'table',
+    x: Math.round((page.width - width) / 2),
+    y: Math.round((page.height - height) / 2),
+    width,
+    height,
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    visible: true,
+    rows,
+    cols,
+    cells,
+    headerFill: '#241d2e',
+    cellFill: '#ffffff',
+    textColor: '#241d2e',
+    fontSize: 28,
+    shadow: null,
   }
 }
 
@@ -348,5 +383,7 @@ export function nodeLabel(node: SceneNode): string {
       return 'Imagen'
     case 'path':
       return 'Trazo'
+    case 'table':
+      return 'Tabla'
   }
 }

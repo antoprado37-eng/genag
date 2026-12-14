@@ -29,6 +29,7 @@ import type {
   GradientFill,
   SceneNode,
   SvgNode,
+  TableNode,
   TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
@@ -1214,6 +1215,11 @@ export class CanvasEngine {
       return
     }
 
+    if (node.type === 'table') {
+      this.upsertTable(node)
+      return
+    }
+
     if (node.type === 'text' && node.textCurve) {
       this.upsertCurvedText(node)
       return
@@ -1557,7 +1563,10 @@ export class CanvasEngine {
     })
   }
 
-  private applyVerticalGroup(group: Group, node: Extract<SceneNode, { type: 'text' }>): void {
+  private applyVerticalGroup(
+    group: Group,
+    node: Extract<SceneNode, { type: 'text' }> | TableNode,
+  ): void {
     const s = this.scale
     const state =
       this.motionTime === null
@@ -1586,6 +1595,95 @@ export class CanvasEngine {
       borderScaleFactor: 1.5,
     })
     group.setCoords()
+  }
+
+  /** Tabla editable: celdas como rectángulos con su texto, en un grupo. */
+  private upsertTable(node: TableNode): void {
+    const existing = this.objects.get(node.id)
+    const wasActive = Boolean(existing) && this.canvas.getActiveObject() === existing
+    if (existing) {
+      this.objects.delete(node.id)
+      this.canvas.remove(existing)
+    }
+
+    const group = this.buildTable(node)
+    this.effectWrappers.add(group)
+    this.ids.set(group, node.id)
+    this.objects.set(node.id, group)
+    this.applyVerticalGroup(group, node)
+    this.canvas.add(group)
+
+    if (wasActive) {
+      this.applying = true
+      try {
+        this.canvas.setActiveObject(group)
+      } finally {
+        this.applying = false
+      }
+    }
+  }
+
+  private buildTable(node: TableNode): Group {
+    const s = this.scale
+    const centerX = (node.x + node.width / 2) * s
+    const centerY = (node.y + node.height / 2) * s
+    const totalW = node.width * s
+    const totalH = node.height * s
+    const cellW = totalW / Math.max(1, node.cols)
+    const cellH = totalH / Math.max(1, node.rows)
+    const fontSize = (node.fontSize ?? 28) * s
+    const headerText =
+      node.textColor && node.textColor.toLowerCase() !== '#241d2e'
+        ? node.textColor
+        : '#ffffff'
+
+    const kids: FabricObject[] = []
+    for (let row = 0; row < node.rows; row++) {
+      for (let col = 0; col < node.cols; col++) {
+        const cx = -totalW / 2 + cellW * (col + 0.5)
+        const cy = -totalH / 2 + cellH * (row + 0.5)
+        kids.push(
+          new Rect({
+            left: cx,
+            top: cy,
+            width: Math.max(1, cellW - Math.max(1, s)),
+            height: Math.max(1, cellH - Math.max(1, s)),
+            originX: 'center',
+            originY: 'center',
+            fill: row === 0 ? node.headerFill ?? '#241d2e' : node.cellFill ?? '#ffffff',
+            stroke: '#d8d3e8',
+            strokeWidth: Math.max(1, s),
+          }),
+        )
+        const cellText = node.cells[row * node.cols + col] ?? ''
+        if (cellText) {
+          kids.push(
+            new Textbox(cellText, {
+              left: cx,
+              top: cy,
+              width: Math.max(8, cellW * 0.92),
+              originX: 'center',
+              originY: 'center',
+              fontSize,
+              fontFamily: 'Montserrat',
+              fontWeight: row === 0 ? 700 : 400,
+              textAlign: 'center',
+              fill: row === 0 ? headerText : node.textColor ?? '#241d2e',
+            }),
+          )
+        }
+      }
+    }
+
+    return new Group(kids, {
+      left: centerX,
+      top: centerY,
+      originX: 'center',
+      originY: 'center',
+      angle: 0,
+      scaleX: 1,
+      scaleY: 1,
+    })
   }
 
   private upsertGroup(node: GroupNode): void {

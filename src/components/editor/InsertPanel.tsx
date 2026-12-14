@@ -18,6 +18,7 @@ import {
   RectangleHorizontal,
   Square,
   Star,
+  Table,
   Trash2,
   Triangle,
 } from 'lucide-react'
@@ -33,7 +34,7 @@ import {
 } from '../../lib/packs'
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTableNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
 import type { DesignDocument, GroupNode, Page, SceneNode } from '../../lib/document/schema'
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib/templates'
 import { previewOf } from '../../lib/preview'
@@ -1171,6 +1172,14 @@ function ShapeOptions() {
         <ShapeButton label="Línea" icon={Minus} onClick={() => add('line')} />
         <ShapeButton label="Marco" icon={Frame} onClick={() => add('frame')} />
         <ShapeButton label="Botón" icon={RectangleHorizontal} onClick={() => add('pill')} />
+        <ShapeButton
+          label="Tabla"
+          icon={Table}
+          onClick={() => {
+            const tablePage = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+            if (tablePage) addNode(createTableNode(tablePage))
+          }}
+        />
       </div>
 
       <SectionTitle>Marcos para fotos</SectionTitle>
