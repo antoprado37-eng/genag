@@ -276,7 +276,12 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         onReset={handleReset}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen((open) => !open)}
-        onToggleVideo={() => setVideoMode((on) => !on)}
+        onToggleVideo={() => {
+          setVideoMode((on) => {
+            if (!on) setPanelOpen(false)
+            return !on
+          })
+        }}
         videoActive={videoMode}
       />
 

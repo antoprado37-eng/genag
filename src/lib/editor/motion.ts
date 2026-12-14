@@ -228,8 +228,8 @@ export function motionAt(animation: NodeMotion | undefined, time: number): Motio
     return {
       ...REST_MOTION,
       opacity: 0,
-      scale: animation.preset === 'pop' || animation.preset === 'flip3d' ? 0 : 1,
-      scaleX: animation.preset === 'flip3d' ? 0 : undefined,
+      scale: animation.preset === 'pop' ? 0 : 1,
+      scaleX: animation.preset === 'flip3d' ? 0.12 : undefined,
       textProgress: animation.preset === 'typewriter' ? 0 : undefined,
     }
   }
@@ -299,7 +299,8 @@ export function motionAt(animation: NodeMotion | undefined, time: number): Motio
         ...REST_MOTION,
         opacity: clamp01(progress * 3),
         scale: 1,
-        scaleX: Math.max(0.02, Math.abs(Math.cos((1 - eased) * (Math.PI / 2)))),
+        // Nunca llega a 0: un ancho invisible se siente como "texto borrado".
+        scaleX: Math.max(0.12, Math.abs(Math.cos((1 - eased) * (Math.PI / 2)))),
         scaleY: 1,
       }
     case 'typewriter':
