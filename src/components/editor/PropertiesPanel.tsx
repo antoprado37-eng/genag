@@ -294,24 +294,20 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
         <IconButton label="Bajar una capa (Ctrl+[)" onClick={() => moveSelection('backward')}>
           <ArrowDown size={15} />
         </IconButton>
-        {node.type !== 'image' && (
-          <>
-            <IconButton
-              label="Voltear horizontal"
-              active={node.flipX === true}
-              onClick={() => patch({ flipX: node.flipX !== true })}
-            >
-              <FlipHorizontal2 size={15} />
-            </IconButton>
-            <IconButton
-              label="Voltear vertical"
-              active={node.flipY === true}
-              onClick={() => patch({ flipY: node.flipY !== true })}
-            >
-              <FlipVertical2 size={15} />
-            </IconButton>
-          </>
-        )}
+        <IconButton
+          label="Voltear horizontal"
+          active={node.flipX === true}
+          onClick={() => patch({ flipX: node.flipX !== true })}
+        >
+          <FlipHorizontal2 size={15} />
+        </IconButton>
+        <IconButton
+          label="Voltear vertical"
+          active={node.flipY === true}
+          onClick={() => patch({ flipY: node.flipY !== true })}
+        >
+          <FlipVertical2 size={15} />
+        </IconButton>
         {node.type === 'group' && (
           <IconButton label="Desagrupar (Ctrl+Shift+G)" onClick={ungroupSelection}>
             <Ungroup size={15} />
