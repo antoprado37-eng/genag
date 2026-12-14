@@ -20,6 +20,15 @@ import {
   Triangle,
 } from 'lucide-react'
 import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
+import {
+  COLOR_FILTERS,
+  colorMatches,
+  matchesTerms,
+  searchTerms,
+  themeOf,
+  usePackItems,
+  type PackItem,
+} from '../../lib/packs'
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
 import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createRectNode, createStarNode, createSvgNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
@@ -61,13 +70,34 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const [query, setQuery] = useState('')
+  const [themeFilter, setThemeFilter] = useState('Todos')
+  const [colorFilter, setColorFilter] = useState('Todos')
+  const packItems = usePackItems()
 
-  const items = BIBLIOTECA_ITEMS.filter(
+  const terms = searchTerms(query)
+  const allItems: PackItem[] = [
+    ...BIBLIOTECA_ITEMS.map((item) => ({ ...item, pack: 'Biblioteca' })),
+    ...packItems,
+  ]
+  const inFolder = allItems.filter((item) => item.folder === folder)
+  const themeCounts = new Map<string, number>()
+  for (const item of inFolder) {
+    const theme = themeOf(item)
+    themeCounts.set(theme, (themeCounts.get(theme) ?? 0) + 1)
+  }
+  const themeOptions = [
+    'Todos',
+    ...[...themeCounts.keys()].sort((a, b) => a.localeCompare(b, 'es')),
+  ]
+  const items = inFolder.filter(
     (item) =>
-      item.folder === folder && item.search.includes(query.trim().toLowerCase()),
+      (themeFilter === 'Todos' || themeOf(item) === themeFilter) &&
+      (folder !== 'Fondos' || colorMatches(item, colorFilter)) &&
+      matchesTerms(item.search, terms),
   )
+  const visibleItems = items.slice(0, 120)
 
-  async function pick(item: (typeof BIBLIOTECA_ITEMS)[number]) {
+  async function pick(item: PackItem) {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
 
@@ -157,11 +187,43 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         aria-label={`Buscar ${folder.toLowerCase()}`}
         className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {themeOptions.map((theme) => (
+          <ChipButton
+            key={theme}
+            active={themeFilter === theme}
+            onClick={() => setThemeFilter(theme)}
+          >
+            {theme === 'Todos'
+              ? `Todos (${inFolder.length})`
+              : `${theme} (${themeCounts.get(theme) ?? 0})`}
+          </ChipButton>
+        ))}
+      </div>
+      {folder === 'Fondos' && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {['Todos', ...COLOR_FILTERS.map((color) => color.label)].map((color) => (
+            <ChipButton
+              key={color}
+              active={colorFilter === color}
+              onClick={() => setColorFilter(color)}
+            >
+              {color === 'Todos' ? 'Todos los colores' : color}
+            </ChipButton>
+          ))}
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="text-[11px] text-[#7d6b91]">Sin resultados para tu búsqueda.</p>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
-          {items.map((item) => (
+        <>
+          {items.length > visibleItems.length && (
+            <p className="mb-2 text-[11px] text-[#7d6b91]">
+              Mostrando {visibleItems.length} de {items.length}. Buscá para acotar.
+            </p>
+          )}
+          <div className="grid grid-cols-3 gap-2">
+            {visibleItems.map((item) => (
             <button
               key={item.url}
               type="button"
@@ -180,8 +242,9 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
                 {item.name}
               </span>
             </button>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
       <p className="mt-2 text-[11px] leading-relaxed text-[#7d6b91]">
         {folder === 'Fondos'
@@ -451,7 +514,7 @@ function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
-  const [assetCategory, setAssetCategory] = useState('Todas')
+  const packItems = usePackItems()
 
   function add(kind: 'rect' | 'ellipse' | 'star' | 'triangle' | 'heart' | 'diamond' | 'line' | 'frame' | 'pill') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
@@ -643,7 +706,7 @@ function ShapeOptions() {
     addNode(node)
   }
 
-  async function addAsset(item: (typeof BIBLIOTECA_ITEMS)[number]) {
+  async function addAsset(item: PackItem) {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     if (item.url.endsWith('.svg')) {
@@ -716,14 +779,88 @@ function ShapeOptions() {
     addNode(createSvgNode(page, item.svg, 100, 100))
   }
 
-  const visibleAssets = BIBLIOTECA_ITEMS.filter(
-    (item) =>
-      (assetCategory === 'Todas' || item.folder === assetCategory) &&
-      item.search.includes(assetQuery.trim().toLowerCase()),
-  )
+  const allAssets: PackItem[] = [
+    ...BIBLIOTECA_ITEMS.map((item) => ({ ...item, pack: 'Biblioteca' })),
+    ...packItems,
+  ]
+  const elementTerms = searchTerms(assetQuery)
+  const elementResults = assetQuery.trim()
+    ? allAssets.filter((item) => matchesTerms(item.search, elementTerms))
+    : []
+  const visibleResults = elementResults.slice(0, 120)
 
   return (
     <section className="min-w-[200px]">
+      <SectionTitle>Buscar en los packs</SectionTitle>
+      <input
+        value={assetQuery}
+        onChange={(event) => setAssetQuery(event.target.value)}
+        placeholder="Buscar corazón, flores, gamer…"
+        aria-label="Buscar elementos en los packs"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+      />
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {[
+          'corazones',
+          'flores',
+          'animales',
+          'gamer',
+          'estrellas',
+          'hojas',
+          'profesiones',
+          'cumpleaños',
+          'fondos',
+          'marcos',
+        ].map((word) => (
+          <ChipButton
+            key={word}
+            active={assetQuery.trim().toLowerCase() === word}
+            onClick={() => setAssetQuery(word)}
+          >
+            {word}
+          </ChipButton>
+        ))}
+      </div>
+      {assetQuery.trim() ? (
+        elementResults.length === 0 ? (
+          <p className="text-[11px] text-[#7d6b91]">
+            Sin resultados para “{assetQuery.trim()}”. Probá con otra palabra.
+          </p>
+        ) : (
+          <>
+            <p className="mb-2 text-[11px] text-[#7d6b91]">
+              {elementResults.length} resultados para “{assetQuery.trim()}”
+              {elementResults.length > visibleResults.length &&
+                ` (mostrando ${visibleResults.length})`}
+            </p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {visibleResults.map((item) => (
+                <button
+                  key={item.url}
+                  type="button"
+                  title={item.name}
+                  aria-label={`Agregar ${item.name}`}
+                  onClick={() => void addAsset(item)}
+                  className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
+                >
+                  <img
+                    src={item.url}
+                    alt={item.name}
+                    loading="lazy"
+                    className="h-14 w-full object-contain"
+                  />
+                </button>
+              ))}
+            </div>
+          </>
+        )
+      ) : (
+        <p className="text-[11px] leading-relaxed text-[#7d6b91]">
+          Escribí una palabra y aparecen <strong>todos</strong> los que coinciden,
+          de todos los packs juntos. No hace falta saber en cuál pack está.
+        </p>
+      )}
+
       <SectionTitle>Formas</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
         <ShapeButton label="Rectángulo" icon={Square} onClick={() => add('rect')} />
@@ -801,49 +938,6 @@ function ShapeOptions() {
           <span className="block text-[#7d6b91]">Para menú, WhatsApp o tu web</span>
         </span>
       </button>
-
-      <SectionTitle>Biblioteca Genag</SectionTitle>
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {['Todas', 'Fondos', 'Marcos', 'Elementos', 'Recursos'].map((category) => (
-          <ChipButton
-            key={category}
-            active={assetCategory === category}
-            onClick={() => setAssetCategory(category)}
-          >
-            {category}
-          </ChipButton>
-        ))}
-      </div>
-      <input
-        value={assetQuery}
-        onChange={(event) => setAssetQuery(event.target.value)}
-        placeholder="Buscar fondo, marco o adorno…"
-        aria-label="Buscar en la biblioteca Genag"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
-      />
-      {visibleAssets.length === 0 ? (
-        <p className="text-[11px] text-[#7d6b91]">Sin resultados para tu búsqueda.</p>
-      ) : (
-        <div className="grid grid-cols-4 gap-1.5">
-          {visibleAssets.map((item) => (
-            <button
-              key={item.url}
-              type="button"
-              title={item.name}
-              aria-label={`Agregar ${item.name}`}
-              onClick={() => void addAsset(item)}
-              className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
-            >
-              <img
-                src={item.url}
-                alt={item.name}
-                loading="lazy"
-                className="h-14 w-full object-contain"
-              />
-            </button>
-          ))}
-        </div>
-      )}
 
       <SectionTitle>Genag SVG</SectionTitle>
       <div className="grid grid-cols-4 gap-1.5">

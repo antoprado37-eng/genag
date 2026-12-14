@@ -1,0 +1,49 @@
+{
+  "name": "Cine en blanco y negro",
+  "width": 232,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        25,
+        27,
+        90,
+        85
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        37,
+        117,
+        91,
+        84
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        68,
+        205,
+        70,
+        77
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        136,
+        20,
+        90,
+        128
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

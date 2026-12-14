@@ -1,6 +1,7 @@
-import type { DesignDocument } from './document/schema'
+import type { DesignDocument, Page } from './document/schema'
 import type { Preview } from './preview'
 import { parseDocument } from './document/schema'
+import { createId, createImageNode } from './document/factory'
 import { sceneToDocument, type BibliotecaScene, type BibliotecaTextStyle } from './biblioteca'
 import aniversarioJson from './templates-json/aniversario.json'
 import bibliotecaJson from './templates-json/biblioteca.json'
@@ -16,6 +17,24 @@ import servidorNativoPreview from './templates-json/nativo-previews/07-servidor.
 import torneoNativoPreview from './templates-json/nativo-previews/08-torneo.preview.json'
 import tarjetaNativoPreview from './templates-json/nativo-previews/09-tarjeta.preview.json'
 import bannerNativoPreview from './templates-json/nativo-previews/10-banner.preview.json'
+import collagesIndex from './templates-json/collages/index.json'
+
+const COLLAGE_PREVIEWS = import.meta.glob('./templates-json/collages/*.preview.json', {
+  eager: true,
+  import: 'default',
+}) as Record<string, unknown>
+
+const TRANSPARENT_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII='
+
+type CollageSlot = { x: number; y: number; w: number; h: number }
+type CollageEntry = {
+  slug: string
+  name: string
+  width: number
+  height: number
+  slots: CollageSlot[]
+}
 
 export type TemplateCategory =
   | 'Promos'
@@ -177,12 +196,63 @@ const colaboracionClan = templateFromJson(
   colaboracionJson,
 )
 
+/**
+ * Collage realista: el arte viene con huecos transparentes y las fotos van
+ * debajo, visibles con la forma de cada marco.
+ */
+function collageTemplate(entry: CollageEntry): Template {
+  const previewKey = Object.keys(COLLAGE_PREVIEWS).find((key) =>
+    key.endsWith(`/${entry.slug}.preview.json`),
+  )
+  return {
+    id: `col-${entry.slug}`,
+    name: `Collage • ${entry.name}`,
+    description: 'Huecos listos para tus fotos: soltalas o cambialas una por una.',
+    category: entry.height > entry.width ? 'Historias' : 'Eventos',
+    presetId: 'ig-post',
+    swatches: ['#241d2e'],
+    preview: previewKey ? (COLLAGE_PREVIEWS[previewKey] as Preview) : undefined,
+    build: async () => {
+      const base = `${import.meta.env.BASE_URL}templates/collages/${entry.slug}`
+      const page = {
+        id: createId('p'),
+        width: entry.width,
+        height: entry.height,
+        background: '#241d2e',
+        nodes: [],
+      } as unknown as Page
+      const slots = entry.slots.map((slot) => {
+        const node = createImageNode(page, TRANSPARENT_PNG, slot.w, slot.h)
+        node.x = slot.x
+        node.y = slot.y
+        node.width = slot.w
+        node.height = slot.h
+        return node
+      })
+      const artwork = createImageNode(page, `${base}/artwork.png`, entry.width, entry.height)
+      artwork.x = 0
+      artwork.y = 0
+      artwork.width = entry.width
+      artwork.height = entry.height
+      artwork.locked = true
+      return parseDocument({
+        id: createId('d'),
+        name: `Collage ${entry.name}`,
+        pages: [{ ...page, nodes: [...slots, artwork] }],
+      })
+    },
+  }
+}
+
+const COLLAGE_TEMPLATES: Template[] = (collagesIndex as CollageEntry[]).map(collageTemplate)
+
 export const TEMPLATES: Template[] = [
   cumpleCollage,
   aniversarioClan,
   colaboracionClan,
   ...BIBLIOTECA_TEMPLATES,
   ...NATIVO_TEMPLATES,
+  ...COLLAGE_TEMPLATES,
 ]
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [

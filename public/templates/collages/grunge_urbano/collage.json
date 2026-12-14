@@ -1,0 +1,49 @@
+{
+  "name": "Grunge urbano",
+  "width": 504,
+  "height": 504,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        250,
+        7,
+        231,
+        178
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        82,
+        111,
+        195,
+        193
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        51,
+        301,
+        220,
+        178
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        286,
+        258,
+        218,
+        197
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Atardecer tropical",
+  "width": 232,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        29,
+        26,
+        142,
+        136
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        12,
+        154,
+        147,
+        129
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

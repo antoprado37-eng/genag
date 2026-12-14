@@ -1,0 +1,29 @@
+{
+  "name": "Gaming neon",
+  "width": 232,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        28,
+        38,
+        117,
+        143
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        110,
+        141,
+        110,
+        124
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

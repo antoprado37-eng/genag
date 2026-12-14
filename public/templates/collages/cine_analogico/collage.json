@@ -1,0 +1,49 @@
+{
+  "name": "Cine analogico",
+  "width": 504,
+  "height": 504,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        134,
+        82,
+        193,
+        200
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        331,
+        34,
+        134,
+        172
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        48,
+        270,
+        139,
+        157
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        238,
+        234,
+        241,
+        177
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

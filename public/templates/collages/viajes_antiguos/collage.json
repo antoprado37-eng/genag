@@ -1,0 +1,49 @@
+{
+  "name": "Viajes antiguos",
+  "width": 504,
+  "height": 504,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        153,
+        99,
+        206,
+        210
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        301,
+        20,
+        192,
+        187
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        114,
+        301,
+        119,
+        140
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        238,
+        338,
+        187,
+        142
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

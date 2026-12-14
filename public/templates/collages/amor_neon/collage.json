@@ -1,0 +1,29 @@
+{
+  "name": "Amor neon",
+  "width": 232,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        105,
+        7,
+        112,
+        135
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        39,
+        131,
+        122,
+        151
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Lujo dorado",
+  "width": 231,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        26,
+        66,
+        96,
+        120
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        124,
+        44,
+        94,
+        81
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        112,
+        140,
+        101,
+        121
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

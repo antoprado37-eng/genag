@@ -157,6 +157,16 @@
   (sin bloqueos), favicon y metadatos GENAG Studio.
 - **Limpieza de galería**: fuera las plantillas de código repetidas; quedan
   solo las de tus packs (ZIP del clan, Biblioteca y Nativo), 23 en total.
+- **Packs GENAG nuevos (29 ZIP)**: 2.881 archivos en Elementos
+  (PNG/SVG por tema: animales, gamer, profesiones, delicados…), Fondos JPG
+  (400) y Marcos SVG (422). El índice se baja al abrir el panel.
+- **Elementos con buscador único**: escribís "corazón" y aparecen todos los
+  corazones de todos los packs (con plurales: "corazones" también encuentra
+  "corazon_001"). Nada mezclado si no buscás.
+- **Fondos por tema y color**: botones de tema (Fuego y lava, Coquette…)
+  con conteos y colores (Rosa, Neón, Fuego, Hielo…) según el nombre.
+- **13 collages realistas** como plantillas: el arte viene con huecos
+  transparentes y tus fotos se ven con la forma de cada marco.
 
 ### Corregido
 

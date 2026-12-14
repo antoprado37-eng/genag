@@ -1,0 +1,49 @@
+{
+  "name": "Atlas celestial",
+  "width": 504,
+  "height": 504,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        114,
+        66,
+        207,
+        386
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        212,
+        286,
+        212,
+        171
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        318,
+        61,
+        138,
+        145
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        37,
+        247,
+        130,
+        140
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

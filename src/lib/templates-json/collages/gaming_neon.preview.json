@@ -1,0 +1,27 @@
+{
+  "background": "#241d2e",
+  "width": 232,
+  "height": 320,
+  "nodes": [
+    {
+      "type": "image",
+      "x": 28,
+      "y": 38,
+      "width": 117,
+      "height": 143,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    },
+    {
+      "type": "image",
+      "x": 110,
+      "y": 141,
+      "width": 110,
+      "height": 124,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    }
+  ]
+}

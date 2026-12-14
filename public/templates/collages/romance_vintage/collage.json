@@ -1,0 +1,49 @@
+{
+  "name": "Romance vintage",
+  "width": 504,
+  "height": 504,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        142,
+        88,
+        195,
+        236
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        333,
+        20,
+        152,
+        165
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        22,
+        206,
+        145,
+        165
+      ]
+    },
+    {
+      "id": "foto_04",
+      "mask": "masks/foto_04.png",
+      "bounds": [
+        141,
+        315,
+        233,
+        173
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

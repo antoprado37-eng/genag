@@ -1,0 +1,39 @@
+{
+  "name": "Desierto",
+  "width": 231,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        101,
+        17,
+        122,
+        124
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        15,
+        107,
+        118,
+        131
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        99,
+        185,
+        116,
+        128
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}

@@ -1,0 +1,47 @@
+{
+  "background": "#241d2e",
+  "width": 504,
+  "height": 504,
+  "nodes": [
+    {
+      "type": "image",
+      "x": 250,
+      "y": 7,
+      "width": 231,
+      "height": 178,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    },
+    {
+      "type": "image",
+      "x": 82,
+      "y": 111,
+      "width": 195,
+      "height": 193,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    },
+    {
+      "type": "image",
+      "x": 51,
+      "y": 301,
+      "width": 220,
+      "height": 178,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    },
+    {
+      "type": "image",
+      "x": 286,
+      "y": 258,
+      "width": 218,
+      "height": 197,
+      "rotation": 0,
+      "opacity": 1,
+      "frameShape": "rect"
+    }
+  ]
+}

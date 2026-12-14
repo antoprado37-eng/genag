@@ -1,0 +1,39 @@
+{
+  "name": "Retro Y2K",
+  "width": 232,
+  "height": 320,
+  "artwork": "artwork.png",
+  "slots": [
+    {
+      "id": "foto_01",
+      "mask": "masks/foto_01.png",
+      "bounds": [
+        27,
+        13,
+        117,
+        129
+      ]
+    },
+    {
+      "id": "foto_02",
+      "mask": "masks/foto_02.png",
+      "bounds": [
+        115,
+        108,
+        108,
+        135
+      ]
+    },
+    {
+      "id": "foto_03",
+      "mask": "masks/foto_03.png",
+      "bounds": [
+        18,
+        157,
+        105,
+        118
+      ]
+    }
+  ],
+  "decorationsEditable": false
+}
