@@ -1,128 +1,74 @@
 /**
- * Quita el fondo de una foto/silueta con IA, 100% en el navegador.
- * El modelo (isnet fp16) se descarga una sola vez desde el CDN de la
- * librería y queda en caché del navegador. Es más grande que el
- * cuantizado pero recorta mucho mejor los bordes en fotos reales.
+ * Quita el fondo de una foto/silueta, 100% en el navegador.
+ *
+ * La IA (isnet) se usa solo para obtener la máscara de recorte; el color
+ * siempre es el de la foto original. Usar el RGB que devuelve el modelo
+ * dejaba manchas negras/basura donde la máscara fallaba adentro del
+ * sujeto. Con la máscara sobre el original:
+ * - los huecos interiores se rellenan con el píxel real de la foto;
+ * - ningún detalle interior cambia de color.
+ * El modelo se descarga una sola vez y queda en caché del navegador.
  */
 export async function removeImageBackground(
   source: Blob,
   onProgress?: (label: string, percent: number | null) => void,
 ): Promise<File> {
-  const { removeBackground } = await import('@imgly/background-removal')
-  const blob = await removeBackground(source, {
+  const { segmentForeground } = await import('@imgly/background-removal')
+  const mask = await segmentForeground(source, {
     model: 'isnet_fp16',
-    output: { format: 'image/png', quality: 1 },
     progress: (key, current, total) => {
       onProgress?.(key, total > 0 ? Math.round((current / total) * 100) : null)
     },
   })
-  return cleanCutoutEdges(new File([blob], 'sin-fondo.png', { type: 'image/png' }))
+  return applyMaskToOriginal(source, mask)
 }
 
 /**
- * Limpia el recorte en tres pasos:
- * 1. Endurece el alfa (lo casi transparente a 0, lo casi opaco a 255):
- *    saca el borde lavado/semiborroso que deja la máscara suave.
- * 2. Rellena los huecos interiores: todo píxel transparente que no se
- *    conecta con el borde de la imagen era sujeto comido por el modelo;
- *    se rellena con el color del píxel sólido más cercano (el RGB de la
- *    máscara en lo transparente suele ser basura). Arregla personajes/
- *    fotos con partes claras u oscuras que el modelo confunde con el fondo.
- * 3. Erosiona el alfa 1 píxel para comerse el halo residual del borde.
+ * Aplica la máscara (blanco = sujeto) sobre la foto original:
+ * endurece un poco el alfa, rellena huecos interiores conservando el
+ * color real y erosiona 1 píxel el filo para sacar el tinte del fondo.
  */
-async function cleanCutoutEdges(source: File): Promise<File> {
-  const url = URL.createObjectURL(source)
+async function applyMaskToOriginal(source: Blob, mask: Blob): Promise<File> {
+  const sourceUrl = URL.createObjectURL(source)
+  const maskUrl = URL.createObjectURL(mask)
   try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
+    const [image, maskImage] = await Promise.all([
+      loadImage(sourceUrl),
+      loadImage(maskUrl),
+    ])
     const width = image.naturalWidth
     const height = image.naturalHeight
-    if (!width || !height || width * height > 12_000_000) return source
+    if (!width || !height) throw new Error('No se pudo leer la imagen')
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
     const context = canvas.getContext('2d')
-    if (!context) return source
+    if (!context) throw new Error('El navegador no pudo procesar la imagen')
     context.drawImage(image, 0, 0)
     const data = context.getImageData(0, 0, width, height)
     const pixels = data.data
     const total = width * height
+
+    // Alfa desde la máscara (blanco = sujeto), llevada al tamaño original.
+    const maskCanvas = document.createElement('canvas')
+    maskCanvas.width = width
+    maskCanvas.height = height
+    const maskContext = maskCanvas.getContext('2d')
+    if (!maskContext) throw new Error('El navegador no pudo procesar la imagen')
+    maskContext.drawImage(maskImage, 0, 0, width, height)
+    const maskData = maskContext.getImageData(0, 0, width, height).data
     const alpha = new Uint8ClampedArray(total)
     for (let i = 0; i < total; i++) {
-      const value = pixels[i * 4 + 3] ?? 0
+      const value = maskData[i * 4] ?? 0
       alpha[i] = value <= 40 ? 0 : value >= 215 ? 255 : Math.round(((value - 40) / 175) * 255)
     }
-    // Relleno de huecos: inundar desde los bordes por lo transparente.
-    const seen = new Uint8Array(total)
-    const stack: number[] = []
-    const seed = (index: number) => {
-      if (!seen[index] && (alpha[index] ?? 255) < 80) {
-        seen[index] = 1
-        stack.push(index)
-      }
-    }
-    for (let x = 0; x < width; x++) {
-      seed(x)
-      seed((height - 1) * width + x)
-    }
-    for (let y = 0; y < height; y++) {
-      seed(y * width)
-      seed(y * width + width - 1)
-    }
-    while (stack.length > 0) {
-      const index = stack.pop()!
-      const x = index % width
-      const y = Math.floor(index / width)
-      if (x > 0) seed(index - 1)
-      if (x < width - 1) seed(index + 1)
-      if (y > 0) seed(index - width)
-      if (y < height - 1) seed(index + width)
-    }
-    // Relleno de huecos tomando el color del sólido más cercano: el RGB
-    // que trae la máscara en las zonas transparentes suele ser basura
-    // (negro), y dejarlo se ve como manchas de otro color adentro.
-    const isHole = new Uint8Array(total)
-    for (let i = 0; i < total; i++) {
-      if (!seen[i] && (alpha[i] ?? 255) < 80) isHole[i] = 1
-    }
-    const filled = new Uint8Array(total)
-    for (let i = 0; i < total; i++) {
-      if (!isHole[i] && (alpha[i] ?? 0) >= 80) filled[i] = 1
-    }
-    const queue: number[] = []
-    const tryFillFrom = (target: number, sourceIndex: number) => {
-      if (!isHole[target] || filled[target]) return
-      pixels[target * 4] = pixels[sourceIndex * 4] ?? 0
-      pixels[target * 4 + 1] = pixels[sourceIndex * 4 + 1] ?? 0
-      pixels[target * 4 + 2] = pixels[sourceIndex * 4 + 2] ?? 0
-      filled[target] = 1
-      alpha[target] = 255
-      queue.push(target)
-    }
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const index = y * width + x
-        if (!isHole[index] || filled[index]) continue
-        if (x > 0 && filled[index - 1]) tryFillFrom(index, index - 1)
-        else if (x < width - 1 && filled[index + 1]) tryFillFrom(index, index + 1)
-        else if (y > 0 && filled[index - width]) tryFillFrom(index, index - width)
-        else if (y < height - 1 && filled[index + width]) tryFillFrom(index, index + width)
-      }
-    }
-    for (let head = 0; head < queue.length; head++) {
-      const index = queue[head]!
-      const x = index % width
-      const y = Math.floor(index / width)
-      if (x > 0) tryFillFrom(index - 1, index)
-      if (x < width - 1) tryFillFrom(index + 1, index)
-      if (y > 0) tryFillFrom(index - width, index)
-      if (y < height - 1) tryFillFrom(index + width, index)
-    }
-    for (let i = 0; i < total; i++) {
-      if (isHole[i] && !filled[i]) alpha[i] = 255
-    }
-    // Erosión 1px del borde (mínimo del entorno 3×3).
+
+    // Huecos interiores: inundar desde el borde por lo transparente; lo
+    // no alcanzado vuelve a opaco (el color ya es el de la foto).
+    fillInteriorHoles(alpha, width, height)
+
+    // Erosión 1px del filo (mínimo del entorno 3×3).
+    const eroded = new Uint8ClampedArray(alpha)
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const index = y * width + x
@@ -139,17 +85,62 @@ async function cleanCutoutEdges(source: File): Promise<File> {
             }
           }
         }
-        pixels[index * 4 + 3] = min < 8 ? 0 : min
+        eroded[index] = min < 8 ? 0 : min
       }
+    }
+
+    for (let i = 0; i < total; i++) {
+      const originalAlpha = pixels[i * 4 + 3] ?? 255
+      pixels[i * 4 + 3] = Math.min(eroded[i] ?? 0, originalAlpha)
     }
     context.putImageData(data, 0, 0)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) return source
+    if (!blob) throw new Error('El navegador no pudo generar la imagen')
     return new File([blob], 'sin-fondo.png', { type: 'image/png' })
-  } catch {
-    return source
   } finally {
-    URL.revokeObjectURL(url)
+    URL.revokeObjectURL(sourceUrl)
+    URL.revokeObjectURL(maskUrl)
+  }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('No se pudo abrir la imagen'))
+    image.src = src
+  })
+}
+
+/** Pone en 255 el alfa transparente que no se conecta con el borde. */
+function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: number) {
+  const total = width * height
+  const seen = new Uint8Array(total)
+  const stack: number[] = []
+  const seed = (index: number) => {
+    if (!seen[index] && (alpha[index] ?? 255) < 80) {
+      seen[index] = 1
+      stack.push(index)
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    seed(x)
+    seed((height - 1) * width + x)
+  }
+  for (let y = 0; y < height; y++) {
+    seed(y * width)
+    seed(y * width + width - 1)
+  }
+  while (stack.length > 0) {
+    const index = stack.pop()!
+    const x = index % width
+    if (x > 0) seed(index - 1)
+    if (x < width - 1) seed(index + 1)
+    if (index >= width) seed(index - width)
+    if (index < total - width) seed(index + width)
+  }
+  for (let i = 0; i < total; i++) {
+    if (!seen[i] && (alpha[i] ?? 255) < 80) alpha[i] = 255
   }
 }
 
