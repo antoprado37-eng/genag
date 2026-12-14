@@ -53,6 +53,14 @@ import FontPicker from './FontPicker'
 
 const MOTION_DURATION = 0.6
 
+/** Pestañas del panel: deslizan hasta la sección correspondiente. */
+const PANEL_TABS: Array<{ label: string; targets: string[] }> = [
+  { label: 'Posición', targets: ['Posición y tamaño'] },
+  { label: 'Texto', targets: ['Texto'] },
+  { label: 'Estilo', targets: ['Forma de la imagen', 'Color del adorno', 'Borde', 'Fondo del texto', 'Contorno'] },
+  { label: 'Efectos', targets: ['Ajustes de imagen', 'Sombra', 'Animación', 'Contorno'] },
+]
+
 export default function PropertiesPanel({ onPreview }: { onPreview?: () => void }) {
   const node = useSelectedNode()
   const page = useEditorStore((state) => state.doc.pages[state.activePageIndex] ?? state.doc.pages[0])
@@ -66,6 +74,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
   const ungroupSelection = useEditorStore((state) => state.ungroupSelection)
   const applyStyle = useEditorStore((state) => state.applyStyle)
   const styleClipboard = useEditorStore((state) => state.styleClipboard)
+  const [activeTab, setActiveTab] = useState('Posición')
 
   if (!node || !page) {
     if (selection.length > 1) return <MultiPanel count={selection.length} onPreview={onPreview} />
@@ -76,6 +85,34 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
 
   return (
     <div className="space-y-5">
+      <div className="sticky -top-4 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-line bg-surface px-4 py-2">
+        {PANEL_TABS.filter((tab) => tab.label !== 'Texto' || node.type === 'text').map((tab) => (
+          <button
+            key={tab.label}
+            type="button"
+            aria-pressed={activeTab === tab.label}
+            onClick={() => {
+              setActiveTab(tab.label)
+              for (const target of tab.targets) {
+                const heading = [...document.querySelectorAll('h2')].find(
+                  (h) => (h.textContent || '').trim() === target && h.getClientRects().length > 0,
+                )
+                if (heading) {
+                  heading.scrollIntoView({ behavior: 'auto', block: 'start' })
+                  break
+                }
+              }
+            }}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              activeTab === tab.label
+                ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                : 'bg-surface-2 text-violet-900/70 hover:text-violet-950'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <section>
         <SectionTitle>Posición y tamaño</SectionTitle>
         <div className="space-y-2">

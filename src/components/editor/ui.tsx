@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#7d6b91]">
+    <h2 className="mb-2 scroll-mt-16 text-[11px] font-semibold uppercase tracking-wider text-[#7d6b91]">
       {children}
     </h2>
   )
