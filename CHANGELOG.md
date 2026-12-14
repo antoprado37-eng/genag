@@ -176,6 +176,9 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Barra contextual según selección**: la franja sobre el lienzo suma
+  acciones directas — texto: cursiva, subrayar y tamaño; foto: cambiar;
+  forma/SVG: color.
 - **Inicio con buscador grande**: buscador prominente en la portada (filtra
   diseños y plantillas) y “Tus proyectos” antes que las plantillas.
 - **Marcos con hueco real**: los marcos de los packs entran con la foto

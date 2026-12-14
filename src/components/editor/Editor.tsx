@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, Loader2, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, ImagePlus, Italic, Loader2, Minus, Plus, SlidersHorizontal, Trash2, Underline, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
+import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import { safeParseDocument } from '../../lib/document/schema'
 import type { DesignDocument, SceneNode } from '../../lib/document/schema'
 import { cargarLetra } from '../../lib/letras'
@@ -24,6 +25,7 @@ const NUDGE = { step: 1, big: 10 }
 
 export default function Editor({ preset, initialDoc, onExit }: Props) {
   const engineRef = useRef<CanvasEngine | null>(null)
+  const changeImageRef = useRef<HTMLInputElement | null>(null)
   const [tool, setTool] = useState<Tool>('texto')
   const [ready, setReady] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
@@ -45,6 +47,51 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   const activePage = doc.pages[activePageIndex] ?? doc.pages[0]
   const selectedNode =
     selection.length === 1 ? activePage?.nodes.find((node) => node.id === selection[0]) : undefined
+
+  async function cambiarImagenDesdeBarra(file: File) {
+    if (!selectedNode || selectedNode.type !== 'image') return
+    try {
+      const prepared = await prepareImage(file)
+      const base = {
+        src: prepared.src,
+        naturalWidth: prepared.width,
+        naturalHeight: prepared.height,
+      }
+      if (
+        (selectedNode.frameShape && selectedNode.frameShape !== 'rect') ||
+        (selectedNode.radius ?? 0) > 0 ||
+        selectedNode.clipPathData
+      ) {
+        patchSelection({
+          ...base,
+          crop: coverCropFor(selectedNode.width, selectedNode.height, prepared.width, prepared.height),
+        })
+      } else {
+        const scale = Math.min(selectedNode.width / prepared.width, selectedNode.height / prepared.height)
+        const width = Math.max(1, Math.round(prepared.width * scale))
+        const height = Math.max(1, Math.round(prepared.height * scale))
+        patchSelection({
+          ...base,
+          width,
+          height,
+          x: Math.round(selectedNode.x + selectedNode.width / 2 - width / 2),
+          y: Math.round(selectedNode.y + selectedNode.height / 2 - height / 2),
+          crop: { left: 0, top: 0, right: 0, bottom: 0 },
+        })
+      }
+    } catch {
+      window.alert('No se pudo leer esa imagen. Probá con otra.')
+    }
+  }
+
+  const stripColor = (() => {
+    if (!selectedNode) return '#7c5cff'
+    const raw =
+      selectedNode.type === 'svg'
+        ? (selectedNode as { color?: string }).color
+        : (selectedNode as { fill?: unknown }).fill
+    return typeof raw === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '#7c5cff'
+  })()
 
   // Abre el proyecto elegido o arranca un diseño nuevo. Nunca reutiliza un
   // guardado por su tamaño: cada diseño es un proyecto independiente.
@@ -226,7 +273,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       />
 
       {selectedNode && (
-        <div className="flex h-12 shrink-0 items-center justify-center gap-1 border-b border-line bg-white px-2 shadow-sm">
+        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-line bg-white px-2 shadow-sm md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
           <button
             type="button"
             onClick={() => moveSelection('front')}
@@ -257,6 +304,96 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               <Bold size={15} /> Negrita
             </button>
           )}
+          {selectedNode.type === 'text' && (
+            <>
+              <button
+                type="button"
+                aria-pressed={selectedNode.fontStyle === 'italic'}
+                aria-label="Cursiva"
+                title="Cursiva"
+                onClick={() =>
+                  patchSelection({ fontStyle: selectedNode.fontStyle === 'italic' ? 'normal' : 'italic' })
+                }
+                className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
+                  selectedNode.fontStyle === 'italic'
+                    ? 'bg-accent/20 text-violet-950'
+                    : 'text-violet-900 hover:bg-surface-2'
+                }`}
+              >
+                <Italic size={15} /> Cursiva
+              </button>
+              <button
+                type="button"
+                aria-pressed={selectedNode.underline === true}
+                aria-label="Subrayar"
+                title="Subrayar"
+                onClick={() => patchSelection({ underline: selectedNode.underline !== true })}
+                className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
+                  selectedNode.underline === true
+                    ? 'bg-accent/20 text-violet-950'
+                    : 'text-violet-900 hover:bg-surface-2'
+                }`}
+              >
+                <Underline size={15} /> Subrayar
+              </button>
+              <span className="flex items-center gap-0.5" aria-label="Tamaño del texto">
+                <button
+                  type="button"
+                  aria-label="Achicar texto"
+                  title="Achicar texto"
+                  onClick={() => patchSelection({ fontSize: Math.max(6, selectedNode.fontSize - 4) })}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+                >
+                  <Minus size={14} />
+                </button>
+                <span className="min-w-10 text-center text-xs tabular-nums text-violet-900">
+                  {Math.round(selectedNode.fontSize)}px
+                </span>
+                <button
+                  type="button"
+                  aria-label="Agrandar texto"
+                  title="Agrandar texto"
+                  onClick={() => patchSelection({ fontSize: selectedNode.fontSize + 4 })}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+                >
+                  <Plus size={14} />
+                </button>
+              </span>
+            </>
+          )}
+          {selectedNode.type === 'image' && (
+            <button
+              type="button"
+              onClick={() => changeImageRef.current?.click()}
+              className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+            >
+              <ImagePlus size={15} /> Cambiar foto
+            </button>
+          )}
+          {(selectedNode.type === 'svg' ||
+            selectedNode.type === 'rect' ||
+            selectedNode.type === 'ellipse' ||
+            selectedNode.type === 'star' ||
+            selectedNode.type === 'triangle' ||
+            selectedNode.type === 'heart' ||
+            selectedNode.type === 'diamond') && (
+            <label className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900">
+              Color
+              <input
+                type="color"
+                aria-label="Color del elemento"
+                value={stripColor}
+                onChange={(event) =>
+                  patchSelection(
+                    selectedNode.type === 'svg'
+                      ? { color: event.target.value }
+                      : { fill: event.target.value, fillGradient: null },
+                  )
+                }
+                className="h-6 w-8 cursor-pointer rounded-full border border-line bg-transparent p-0.5"
+              />
+            </label>
+          )}
           <button
             type="button"
             onClick={() => moveSelection('back')}
@@ -279,6 +416,18 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           >
             <Trash2 size={15} /> Borrar
           </button>
+          <input
+            ref={changeImageRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label="Cambiar foto"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) void cambiarImagenDesdeBarra(file)
+            }}
+          />
         </div>
       )}
 
