@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Pipette } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Pipette, Plus } from 'lucide-react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
@@ -91,6 +91,41 @@ export function SliderField({
   )
 }
 
+/** Paleta rápida completa (neutros, cálidos, verdes, azules, violetas, tierra). */
+const SWATCH_COLORS = [
+  '#000000', '#1f2937', '#374151', '#6b7280', '#9ca3af', '#d1d5db', '#f3f4f6', '#ffffff',
+  '#7f1d1d', '#b91c1c', '#ef4444', '#f87171', '#fb923c', '#fdba74', '#f59e0b', '#fbbf24',
+  '#fde68a', '#fef3c7', '#052e16', '#166534', '#22c55e', '#4ade80', '#a3e635', '#bef264',
+  '#d9f99d', '#172554', '#1e3a8a', '#2563eb', '#3b82f6', '#60a5fa', '#38bdf8', '#7dd3fc',
+  '#a5f3fc', '#581c87', '#7c3aed', '#a855f7', '#c084fc', '#db2777', '#ec4899', '#f472b6',
+  '#f9a8d4', '#fecdd3', '#c6ff00', '#7c5cff', '#22d3ee', '#f43f5e', '#92400e', '#78350f',
+  '#451a03', '#111827', '#0b0b0d', '#10b981',
+]
+
+const CUSTOM_COLORS_KEY = 'genag-colores'
+const CUSTOM_COLORS_EVENT = 'genag-colores-cambio'
+
+function loadCustomColors(): string[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_COLORS_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed)
+      ? parsed.filter((c): c is string => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 24)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function saveCustomColors(list: string[]) {
+  try {
+    localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(list))
+  } catch {
+    // Sin almacenamiento: los colores viven solo en esta sesión.
+  }
+  window.dispatchEvent(new Event(CUSTOM_COLORS_EVENT))
+}
+
 export function ColorField({
   label,
   value,
@@ -103,6 +138,21 @@ export function ColorField({
   const [canPick] = useState(
     () => typeof window !== 'undefined' && 'EyeDropper' in window,
   )
+  const [customs, setCustoms] = useState<string[]>(() => loadCustomColors())
+
+  useEffect(() => {
+    const refresh = () => setCustoms(loadCustomColors())
+    window.addEventListener(CUSTOM_COLORS_EVENT, refresh)
+    return () => window.removeEventListener(CUSTOM_COLORS_EVENT, refresh)
+  }, [])
+
+  const currentHex = toHex6(value).toLowerCase()
+  const alreadySaved = customs.some((color) => color.toLowerCase() === currentHex)
+
+  function saveCurrent() {
+    if (alreadySaved) return
+    saveCustomColors([currentHex, ...customs].slice(0, 24))
+  }
 
   async function pickFromScreen() {
     try {
@@ -143,18 +193,48 @@ export function ColorField({
             <Pipette size={14} /> Cuentagotas
           </button>
         )}
-        <div className="flex flex-wrap gap-1">
-          {['#111827', '#ffffff', '#0b0b0d', '#c6ff00', '#7c5cff', '#22d3ee', '#f43f5e', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'].map(
-            (color) => (
-              <button
-                key={color}
-                type="button"
-                title={color}
-                onClick={() => onChange(color)}
-                className="h-5 w-5 rounded border border-white/15 transition hover:scale-110"
-                style={{ backgroundColor: color }}
-              />
-            ),
+        <div className="mt-2 grid grid-cols-8 gap-1">
+          {SWATCH_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              title={color}
+              aria-label={`Color ${color}`}
+              onClick={() => onChange(color)}
+              className="h-6 w-full rounded-md border border-black/10 transition hover:scale-110"
+              style={{ backgroundColor: color }}
+            />
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-violet-900/60">Mis colores</span>
+          {customs.map((color) => (
+            <button
+              key={color}
+              type="button"
+              title={`${color} · Shift+clic borra`}
+              aria-label={`Color guardado ${color}`}
+              onClick={(event) => {
+                if (event.shiftKey) {
+                  saveCustomColors(customs.filter((item) => item !== color))
+                } else {
+                  onChange(color)
+                }
+              }}
+              className="h-6 w-6 rounded-full border border-black/15 transition hover:scale-110"
+              style={{ backgroundColor: color }}
+            />
+          ))}
+          <button
+            type="button"
+            disabled={alreadySaved}
+            onClick={saveCurrent}
+            className="flex h-6 items-center gap-1 rounded-full border border-dashed border-line px-2 text-[11px] text-violet-900 transition hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus size={11} /> Guardar actual
+          </button>
+          {customs.length > 0 && (
+            <span className="text-[10px] text-[#9b8ab0]">(Shift + clic borra)</span>
           )}
         </div>
       </div>

@@ -176,6 +176,9 @@
 - **Voltear (espejar) en “Posición”**: los dos volteos juntos en una sección
   Posición debajo de Orden, para que la imagen mire para el otro lado
   (izquierda a derecha o arriba a abajo).
+- **Muchos colores**: paleta rápida completa (48 colores) en todos los
+  selectores, **Mis colores** guardados en el dispositivo (botón “Guardar
+  actual”, Shift+clic borra) y 13 degradados rápidos.
 - **Dibujo libre**: pincel (color y grosor) y borrador de trazos en
   Elementos; el trazo queda como elemento editable que se puede mover.
 - **Plantillas por categoría**: tarjetas personales, currículums, flyers,

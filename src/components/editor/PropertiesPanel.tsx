@@ -1459,6 +1459,14 @@ const GRADIENT_PRESETS: Array<PageGradient & { label: string }> = [
   { label: 'Atardecer', from: '#f43f5e', to: '#f59e0b', angle: 115 },
   { label: 'Bosque', from: '#14532d', to: '#bef264', angle: 135 },
   { label: 'Papel', from: '#f6ede2', to: '#c97b5a', angle: 120 },
+  { label: 'Océano', from: '#0ea5e9', to: '#1e3a8a', angle: 120 },
+  { label: 'Rosa pastel', from: '#f9a8d4', to: '#c084fc', angle: 120 },
+  { label: 'Dorado', from: '#fbbf24', to: '#92400e', angle: 115 },
+  { label: 'Noche', from: '#312e81', to: '#0b0b14', angle: 130 },
+  { label: 'Menta', from: '#6ee7b7', to: '#0f766e', angle: 120 },
+  { label: 'Lavanda', from: '#ddd6fe', to: '#8b5cf6', angle: 125 },
+  { label: 'Tierra', from: '#d6a05a', to: '#78350f', angle: 115 },
+  { label: 'Blanco suave', from: '#ffffff', to: '#e5e7eb', angle: 120 },
 ]
 
 /**
