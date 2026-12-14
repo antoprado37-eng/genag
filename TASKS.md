@@ -122,8 +122,8 @@ Estados: `pendiente` · `en curso` · `hecho`.
       costados, voltear, quitar fondo (memoria) y exportar.
 - [x] Marcos para fotos con hueco real: foto recortada con la forma del
       slot (paths de los packs de marcos) + borde encima editable.
-- [ ] Collages: decoraciones editables (hoy van horneadas en el arte) y
-      máscaras de slot como recorte real.
+- [x] Collages: máscaras de slot como recorte real (contorno trazado).
+- [ ] Collages: decoraciones editables (hoy van horneadas en el arte).
 - [x] Varios contornos (más de un borde) en texto y formas.
 - [ ] SVG: recolorear por parte/capa (hoy el color es global).
 - [x] Barra contextual rica sobre el lienzo según lo seleccionado

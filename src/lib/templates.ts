@@ -200,6 +200,93 @@ const colaboracionClan = templateFromJson(
  * Collage realista: el arte viene con huecos transparentes y las fotos van
  * debajo, visibles con la forma de cada marco.
  */
+/** Traza el contorno de una máscara (blanco = hueco) siguiendo el borde. */
+function traceBoundary(
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+): Array<[number, number]> {
+  const fg = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height && (mask[y * width + x] ?? 0) > 128
+  let startX = -1
+  let startY = -1
+  outer: for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (fg(x, y)) {
+        startX = x
+        startY = y
+        break outer
+      }
+    }
+  }
+  if (startX < 0) return []
+  const dirs = [
+    [1, 0],
+    [1, 1],
+    [0, 1],
+    [-1, 1],
+    [-1, 0],
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+  ] as const
+  const contour: Array<[number, number]> = []
+  let x = startX
+  let y = startY
+  let back = 4
+  for (let guard = 0; guard < width * height * 4; guard++) {
+    contour.push([x, y])
+    let advanced = false
+    for (let k = 1; k <= 8; k++) {
+      const d = (back + k) % 8
+      const nx = x + dirs[d]![0]
+      const ny = y + dirs[d]![1]
+      if (fg(nx, ny)) {
+        back = (d + 4) % 8
+        x = nx
+        y = ny
+        advanced = true
+        break
+      }
+    }
+    if (!advanced) break
+    if (x === startX && y === startY) break
+  }
+  return contour
+}
+
+/** Baja una máscara PNG a un path SVG del contorno del hueco. */
+async function maskContourPath(maskUrl: string): Promise<string | undefined> {
+  try {
+    const image = new Image()
+    image.src = maskUrl
+    await image.decode()
+    const width = image.naturalWidth
+    const height = image.naturalHeight
+    if (!width || !height) return undefined
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) return undefined
+    context.drawImage(image, 0, 0)
+    const data = context.getImageData(0, 0, width, height).data
+    const luminance = new Uint8ClampedArray(width * height)
+    for (let i = 0; i < width * height; i++) luminance[i] = data[i * 4] ?? 0
+    const contour = traceBoundary(luminance, width, height)
+    if (contour.length < 24) return undefined
+    const step = Math.max(1, Math.floor(contour.length / 240))
+    const points = contour.filter((_, index) => index % step === 0)
+    return (
+      'M' +
+      points.map(([px, py]) => `${Math.round(px)} ${Math.round(py)}`).join(' L') +
+      ' Z'
+    )
+  } catch {
+    return undefined
+  }
+}
+
 function collageTemplate(entry: CollageEntry): Template {
   const previewKey = Object.keys(COLLAGE_PREVIEWS).find((key) =>
     key.endsWith(`/${entry.slug}.preview.json`),
@@ -221,12 +308,29 @@ function collageTemplate(entry: CollageEntry): Template {
         background: '#241d2e',
         nodes: [],
       } as unknown as Page
-      const slots = entry.slots.map((slot) => {
+      let maskPaths: string[] = []
+      try {
+        const meta = (await (await fetch(`${base}/collage.json`)).json()) as {
+          slots?: Array<{ mask?: string }>
+        }
+        maskPaths = (meta.slots ?? []).map((slot) => slot.mask ?? '')
+      } catch {
+        maskPaths = []
+      }
+      const clips = await Promise.all(
+        entry.slots.map(async (_slot, index) => {
+          const rel = maskPaths[index]
+          return rel ? maskContourPath(`${base}/${rel}`) : undefined
+        }),
+      )
+      const slots = entry.slots.map((slot, index) => {
         const node = createImageNode(page, TRANSPARENT_PNG, slot.w, slot.h)
         node.x = slot.x
         node.y = slot.y
         node.width = slot.w
         node.height = slot.h
+        const clip = clips[index]
+        if (clip) node.clipPathData = clip
         return node
       })
       const artwork = createImageNode(page, `${base}/artwork.png`, entry.width, entry.height)
