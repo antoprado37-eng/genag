@@ -195,6 +195,9 @@
   nitidez en Ajustes de imagen, y modos de fusión entre capas en Posición.
 - **Texto vertical y estilos rápidos**: letras apiladas de arriba hacia
   abajo, y presets de un toque en Contorno: **Neón**, **3D** y **Hueco**.
+- **GENA AI**: botón IA en la barra superior: pedís un diseño en texto y
+  GENA AI arma hasta 3 propuestas con vista previa real, sin tocar tu
+  documento; Aplicar suma las páginas nuevas (se deshace con un Ctrl+Z).
 - **Rueda de color e intensidad**: en cada selector de color, rueda de tono
   y saturación tocable, sliders de intensidad (claro→oscuro) y opacidad,
   paleta con metálicos y **Mis colores** guardados.

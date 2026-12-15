@@ -10,6 +10,7 @@ import { useEditorStore } from '../../lib/editor/store'
 import type { Preset } from '../../lib/formats'
 import { clearCurrent, saveCurrent } from '../../lib/storage/local'
 import CanvasStage from './CanvasStage'
+import AiPanel from './AiPanel'
 import VideoTimeline from './VideoTimeline'
 import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
@@ -31,6 +32,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   const [ready, setReady] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [videoMode, setVideoMode] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
@@ -283,6 +285,13 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           })
         }}
         videoActive={videoMode}
+        onToggleAi={() => {
+          setAiOpen((open) => {
+            if (!open) setPanelOpen(false)
+            return !open
+          })
+        }}
+        aiActive={aiOpen}
       />
 
       {selectedNode && (
@@ -484,6 +493,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           </aside>
         )}
       </div>
+
+      {aiOpen && <AiPanel onClose={() => setAiOpen(false)} />}
 
       {videoJob !== null && (
         <div className="fixed inset-0 z-40" role="status" aria-live="polite">

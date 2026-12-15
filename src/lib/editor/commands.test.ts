@@ -389,3 +389,71 @@ describe('History', () => {
     expect(history.redo()).toBeNull()
   })
 })
+
+describe('batch', () => {
+  it('aplica varias acciones y las deshace juntas restaurando el documento exacto', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const history = new History()
+    const text = createTextNode(page, 'Hola')
+    const rect = createRectNode(page)
+    const batch = {
+      type: 'batch',
+      commands: [
+        { type: 'setBackground', pageId, background: '#14101f', gradient: null },
+        { type: 'addNode', pageId, node: text },
+        { type: 'addNode', pageId, node: rect },
+        { type: 'updateNode', pageId, nodeId: text.id, patch: { x: 10, fill: '#ff0000' } },
+        { type: 'moveNode', pageId, nodeId: rect.id, toIndex: 0 },
+      ],
+    } as const
+
+    const applied = applyAndRecord(doc, history, batch)
+    expect(applied.pages[0]!.background).toBe('#14101f')
+    expect(applied.pages[0]!.nodes.map((n) => n.id)).toEqual([rect.id, text.id])
+    expect(applied.pages[0]!.nodes[1]).toMatchObject({ x: 10, fill: '#ff0000' })
+    expect(history.depth).toBe(1)
+
+    // Ctrl+Z: todo el lote se deshace en un paso, documento idéntico.
+    const undone = applyCommand(applied, history.undo()!)
+    expect(undone).toEqual(doc)
+    expect(history.canRedo).toBe(true)
+
+    // Ctrl+Y: el lote vuelve a aplicarse completo.
+    const redone = applyCommand(undone, history.redo()!)
+    expect(redone).toEqual(applied)
+  })
+
+  it('invierte en orden contrario (agregar y borrar el mismo nodo en un lote)', () => {
+    const { doc, pageId } = setup()
+    const node = createRectNode(doc.pages[0]!)
+    const batch = {
+      type: 'batch',
+      commands: [
+        { type: 'addNode', pageId, node },
+        { type: 'updateNode', pageId, nodeId: node.id, patch: { x: 42 } },
+        { type: 'removeNode', pageId, nodeId: node.id },
+      ],
+    } as const
+
+    const applied = applyCommand(doc, batch)
+    expect(applied).toEqual(doc)
+
+    const inverse = invertCommand(doc, batch)
+    expect(inverse).not.toBeNull()
+    const afterUndo = applyCommand(applied, inverse!)
+    expect(afterUndo).toEqual(doc)
+  })
+
+  it('un lote vacío o sin efecto no genera historial', () => {
+    const { doc, pageId } = setup()
+    expect(invertCommand(doc, { type: 'batch', commands: [] })).toBeNull()
+    expect(
+      invertCommand(doc, {
+        type: 'batch',
+        commands: [{ type: 'updateNode', pageId, nodeId: 'inexistente', patch: { x: 1 } }],
+      }),
+    ).toBeNull()
+    expect(applyCommand(doc, { type: 'batch', commands: [] })).toEqual(doc)
+  })
+})

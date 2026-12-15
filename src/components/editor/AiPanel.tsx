@@ -1,0 +1,481 @@
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { cloneNode, createId } from '../../lib/document/factory'
+import type { DesignDocument } from '../../lib/document/schema'
+import type { Command } from '../../lib/editor/commands'
+import { useEditorStore } from '../../lib/editor/store'
+import { ByokProvider, OllamaProvider } from '../../lib/ai/providers'
+import { planDesigns } from '../../lib/ai/planner'
+import { renderDesignPreview } from '../../lib/ai/preview'
+
+/**
+ * GENA AI — panel de chat del editor (Fase 3).
+ *
+ * Genera propuestas con el planner (Fase 2), las muestra con vista
+ * previa real renderizada fuera del lienzo visible y, al aplicar,
+ * inserta las páginas como nuevas después de la actual (un solo
+ * Ctrl+Z gracias al comando `batch`). Nunca toca el documento actual
+ * salvo esa inserción confirmada por el usuario.
+ *
+ * La configuración del proveedor (incluida la clave BYOK) vive solo en
+ * este dispositivo (`localStorage`); nunca entra al documento ni al repo.
+ */
+
+const CONFIG_KEY = 'genag-ai-config'
+
+type AiConfig = {
+  kind: 'ollama' | 'byok'
+  ollamaBase: string
+  ollamaModel: string
+  byokBase: string
+  byokModel: string
+  apiKey: string
+}
+
+const DEFAULT_CONFIG: AiConfig = {
+  kind: 'ollama',
+  ollamaBase: 'http://localhost:11434/v1',
+  ollamaModel: 'qwen2.5:7b',
+  byokBase: 'https://api.groq.com/openai/v1',
+  byokModel: 'openai/gpt-oss-120b',
+  apiKey: '',
+}
+
+const BYOK_PRESETS: Array<{ label: string; baseUrl: string; model: string }> = [
+  { label: 'Groq (gratis)', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
+  { label: 'Gemini (gratis)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+  { label: 'OpenRouter (modelos :free)', baseUrl: 'https://openrouter.ai/api/v1', model: '' },
+  { label: 'Otro servicio (manual)', baseUrl: '', model: '' },
+]
+
+function loadConfig(): AiConfig {
+  try {
+    const raw = localStorage.getItem(CONFIG_KEY)
+    if (!raw) return DEFAULT_CONFIG
+    const parsed = JSON.parse(raw) as Partial<AiConfig>
+    return { ...DEFAULT_CONFIG, ...parsed }
+  } catch {
+    return DEFAULT_CONFIG
+  }
+}
+
+type ChatMessage = { role: 'user' | 'assistant' | 'error'; text: string }
+
+type ProposalCard = {
+  doc: DesignDocument
+  preview?: string
+  previewError?: string
+  applied?: boolean
+}
+
+export default function AiPanel({ onClose }: { onClose: () => void }) {
+  const [config, setConfig] = useState<AiConfig>(loadConfig)
+  const [showConfig, setShowConfig] = useState(false)
+  const [prompt, setPrompt] = useState('')
+  const [sending, setSending] = useState(false)
+  const [status, setStatus] = useState('')
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: 'assistant',
+      text: 'Hola, soy GENA AI. Pedime un diseño: un flyer, una tarjeta, un menú, un logo… y te armo 3 propuestas para elegir.',
+    },
+  ])
+  const [proposals, setProposals] = useState<ProposalCard[]>([])
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
+    } catch {
+      // Sin almacenamiento: la config vive solo en esta sesión.
+    }
+  }, [config])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, proposals, sending])
+
+  function pushMessage(message: ChatMessage) {
+    setMessages((current) => [...current, message])
+  }
+
+  async function enviar() {
+    const text = prompt.trim()
+    if (!text || sending) return
+    setPrompt('')
+    setSending(true)
+    setStatus('Armando el contexto…')
+    setProposals([])
+    pushMessage({ role: 'user', text })
+    try {
+      const provider =
+        config.kind === 'ollama'
+          ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
+          : new ByokProvider({
+              baseUrl: config.byokBase,
+              model: config.byokModel,
+              apiKey: config.apiKey,
+            })
+      const result = await planDesigns(text, { provider, onStatus: setStatus })
+      if (!result.ok) {
+        pushMessage({
+          role: 'error',
+          text: `No pude generar el diseño: ${result.errors.join(' ')}`,
+        })
+        return
+      }
+
+      pushMessage({
+        role: 'assistant',
+        text: `Te armé ${result.proposals.length} propuesta/s. Tocá Aplicar en la que te guste — se suma como página nueva sin tocar la actual.`,
+      })
+      setProposals(result.proposals.map((proposal) => ({ doc: proposal.doc })))
+
+      for (let i = 0; i < result.proposals.length; i++) {
+        setStatus('Armando las vistas previas…')
+        try {
+          const preview = await renderDesignPreview(result.proposals[i]!.doc)
+          setProposals((current) =>
+            current.map((card, j) => (j === i ? { ...card, preview } : card)),
+          )
+        } catch {
+          setProposals((current) =>
+            current.map((card, j) =>
+              j === i ? { ...card, previewError: 'No se pudo cargar la vista previa' } : card,
+            ),
+          )
+        }
+      }
+    } catch (error) {
+      pushMessage({
+        role: 'error',
+        text: `No pude generar el diseño: ${error instanceof Error ? error.message : String(error)}`,
+      })
+    } finally {
+      setSending(false)
+      setStatus('')
+    }
+  }
+
+  function aplicar(index: number) {
+    const proposal = proposals[index]
+    if (!proposal || proposal.applied) return
+    const state = useEditorStore.getState()
+    if (state.doc.pages.length + proposal.doc.pages.length > 20) {
+      pushMessage({
+        role: 'error',
+        text: 'Este documento ya llegó a 20 páginas y no puedo sumar más. Borrá alguna página y probá de nuevo.',
+      })
+      return
+    }
+    const insertAt = Math.min(state.activePageIndex + 1, state.doc.pages.length)
+    const commands: Command[] = proposal.doc.pages.map((page, i) => ({
+      type: 'addPage',
+      page: {
+        ...page,
+        id: createId('p'),
+        nodes: page.nodes.map((node) => cloneNode(node, 0)),
+      },
+      index: insertAt + i,
+    }))
+    state.run({ type: 'batch', commands })
+    state.setActivePage(insertAt)
+    setProposals((current) =>
+      current.map((card, j) => (j === index ? { ...card, applied: true } : card)),
+    )
+    pushMessage({
+      role: 'assistant',
+      text: 'Propuesta aplicada como página nueva. Tus páginas anteriores quedaron igual; Ctrl+Z deshace todo junto.',
+    })
+  }
+
+  function descartar(index: number) {
+    setProposals((current) => current.filter((_, j) => j !== index))
+  }
+
+  function borrarClave() {
+    setConfig((current) => ({ ...current, apiKey: '' }))
+  }
+
+  return (
+    <aside
+      aria-label="GENA AI"
+      className="fixed bottom-0 right-0 top-14 z-40 flex w-[min(400px,94vw)] flex-col border-l border-line bg-surface shadow-2xl"
+    >
+      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+        <Sparkles size={16} className="text-accent" />
+        <span className="text-sm font-semibold text-violet-950">GENA AI</span>
+        <button
+          type="button"
+          onClick={() => setShowConfig((open) => !open)}
+          aria-pressed={showConfig}
+          title="Proveedor de IA"
+          className={`ml-auto flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs transition ${
+            showConfig
+              ? 'bg-accent/20 text-violet-950'
+              : 'text-violet-900 hover:bg-surface-2'
+          }`}
+        >
+          <SlidersHorizontal size={14} /> Proveedor
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar GENA AI"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      {showConfig && (
+        <div className="space-y-3 border-b border-line bg-surface-2/60 px-4 py-3">
+          <label className="block text-xs font-medium text-violet-900">
+            Conectar con
+            <select
+              value={config.kind}
+              onChange={(event) =>
+                setConfig((current) => ({
+                  ...current,
+                  kind: event.target.value as AiConfig['kind'],
+                }))
+              }
+              className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+            >
+              <option value="ollama">IA local en esta PC (Ollama, gratis)</option>
+              <option value="byok">Mi clave de un servicio gratuito (Groq, Gemini…)</option>
+            </select>
+          </label>
+
+          {config.kind === 'ollama' ? (
+            <>
+              <label className="block text-xs font-medium text-violet-900">
+                Dirección de Ollama
+                <input
+                  value={config.ollamaBase}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, ollamaBase: event.target.value }))
+                  }
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <label className="block text-xs font-medium text-violet-900">
+                Modelo
+                <input
+                  value={config.ollamaModel}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, ollamaModel: event.target.value }))
+                  }
+                  placeholder="qwen2.5:7b"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <p className="text-[11px] leading-relaxed text-[#7d6b91]">
+                En tu PC: instalá Ollama, bajá el modelo (`ollama pull qwen2.5:7b`) y abrilo con
+                `OLLAMA_ORIGINS=*` para que esta página pueda hablarle.
+              </p>
+            </>
+          ) : (
+            <>
+              <label className="block text-xs font-medium text-violet-900">
+                Servicio
+                <select
+                  value={
+                    BYOK_PRESETS.findIndex(
+                      (preset) => preset.baseUrl === config.byokBase && preset.model === config.byokModel,
+                    ) >= 0
+                      ? BYOK_PRESETS.findIndex(
+                          (preset) =>
+                            preset.baseUrl === config.byokBase && preset.model === config.byokModel,
+                        )
+                      : BYOK_PRESETS.length - 1
+                  }
+                  onChange={(event) => {
+                    const preset = BYOK_PRESETS[Number(event.target.value)]
+                    if (preset) {
+                      setConfig((current) => ({
+                        ...current,
+                        byokBase: preset.baseUrl,
+                        byokModel: preset.model,
+                      }))
+                    }
+                  }}
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                >
+                  {BYOK_PRESETS.map((preset, index) => (
+                    <option key={preset.label} value={index}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-violet-900">
+                Dirección (base URL)
+                <input
+                  value={config.byokBase}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, byokBase: event.target.value }))
+                  }
+                  placeholder="https://api.groq.com/openai/v1"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <label className="block text-xs font-medium text-violet-900">
+                Modelo
+                <input
+                  value={config.byokModel}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, byokModel: event.target.value }))
+                  }
+                  placeholder="openai/gpt-oss-120b"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <label className="block text-xs font-medium text-violet-900">
+                Tu clave
+                <input
+                  type="password"
+                  value={config.apiKey}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, apiKey: event.target.value }))
+                  }
+                  placeholder="Pegá tu clave gratuita"
+                  autoComplete="off"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={borrarClave}
+                  disabled={!config.apiKey}
+                  className="flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Trash2 size={13} /> Borrar clave
+                </button>
+                <span className="text-[11px] leading-relaxed text-[#7d6b91]">
+                  Queda solo en este dispositivo; nunca entra a tus diseños.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {messages.map((message, index) => (
+          <div
+            key={index}
+            className={
+              message.role === 'user'
+                ? 'ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm text-white shadow-lg shadow-accent/20'
+                : message.role === 'error'
+                  ? 'w-fit max-w-[95%] whitespace-pre-wrap rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-200'
+                  : 'w-fit max-w-[95%] whitespace-pre-wrap rounded-2xl bg-surface-2 px-3 py-2 text-sm text-violet-950'
+            }
+          >
+            {message.text}
+          </div>
+        ))}
+
+        {sending && (
+          <div className="flex items-center gap-2 text-sm text-violet-900/70">
+            <Loader2 size={15} className="animate-spin" />
+            {status || 'Pensando…'}
+          </div>
+        )}
+
+        {proposals.map((proposal, index) => (
+          <div
+            key={index}
+            className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
+          >
+            <div className="flex aspect-[4/3] items-center justify-center bg-surface-2">
+              {proposal.preview ? (
+                <img
+                  src={proposal.preview}
+                  alt={`Vista previa de ${proposal.doc.name}`}
+                  className="h-full w-full object-contain"
+                />
+              ) : proposal.previewError ? (
+                <span className="px-4 text-center text-xs text-rose-500">
+                  {proposal.previewError}
+                </span>
+              ) : (
+                <span className="flex items-center gap-2 text-xs text-violet-900/60">
+                  <Loader2 size={14} className="animate-spin" /> Armando vista previa…
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium text-violet-950">
+                  {proposal.doc.name}
+                </div>
+                <div className="text-[11px] text-[#7d6b91]">
+                  {proposal.doc.pages.length}{' '}
+                  {proposal.doc.pages.length === 1 ? 'página' : 'páginas'}
+                  {proposal.doc.pages.length > 1 ? ' · vista previa: la primera' : ''}
+                </div>
+              </div>
+              {proposal.applied ? (
+                <span className="rounded-full bg-emerald-100 px-2.5 py-1.5 text-xs font-medium text-emerald-700">
+                  Aplicada ✓
+                </span>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => aplicar(index)}
+                    className="rounded-full bg-gradient-to-r from-accent to-accent-2 px-3 py-1.5 text-xs font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95"
+                  >
+                    Aplicar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => descartar(index)}
+                    className="rounded-full border border-line px-2.5 py-1.5 text-xs text-violet-900 transition hover:bg-surface-2"
+                  >
+                    Descartar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="border-t border-line p-3">
+        <div className="flex items-end gap-2">
+          <textarea
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                void enviar()
+              }
+            }}
+            rows={2}
+            placeholder="Pedime un diseño… ej.: un flyer gamer para un torneo de fútbol"
+            aria-label="Pedido para GENA AI"
+            className="min-h-10 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={sending || !prompt.trim()}
+            onClick={() => void enviar()}
+            aria-label="Enviar pedido"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+          </button>
+        </div>
+        <p className="mt-1.5 text-[10px] leading-relaxed text-[#9b8ab0]">
+          Las propuestas se agregan como páginas nuevas; tu diseño actual no se toca.
+        </p>
+      </div>
+    </aside>
+  )
+}

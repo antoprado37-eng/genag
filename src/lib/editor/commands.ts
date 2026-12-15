@@ -30,6 +30,12 @@ export type Command =
       /** null quita el degradado. */
       gradient: PageGradient | null
     }
+  /**
+   * Lote atómico: varias acciones que se aplican y se deshacen juntas
+   * (una sola entrada de historial). Lo usa el asistente de IA para que
+   * un pedido completo sea un solo Ctrl+Z.
+   */
+  | { type: 'batch'; commands: readonly Command[] }
 
 export function findPage(doc: DesignDocument, pageId: string): Page | undefined {
   return doc.pages.find((page) => page.id === pageId)
@@ -159,6 +165,12 @@ function transformGroupChildren(group: GroupNode, patch: NodePatch): SceneNode[]
 /** Aplica un comando y devuelve un documento nuevo. Nunca muta el original. */
 export function applyCommand(doc: DesignDocument, command: Command): DesignDocument {
   switch (command.type) {
+    case 'batch':
+      return command.commands.reduce<DesignDocument>(
+        (current, inner) => applyCommand(current, inner),
+        doc,
+      )
+
     case 'addNode':
       return mapPage(doc, command.pageId, (page) => {
         if (page.nodes.some((node) => node.id === command.node.id)) return page
@@ -262,6 +274,21 @@ function sameGradient(a: PageGradient | undefined, b: PageGradient | null): bool
  * aplicarlo. Devuelve null si el comando no tiene efecto (nodo inexistente).
  */
 export function invertCommand(doc: DesignDocument, command: Command): Command | null {
+  if (command.type === 'batch') {
+    if (command.commands.length === 0) return null
+    // Cada inverso se calcula contra el estado que deja el comando
+    // anterior; el lote inverso se aplica en orden contrario.
+    let current = doc
+    const inverses: Command[] = []
+    for (const inner of command.commands) {
+      const inverse = invertCommand(current, inner)
+      if (inverse) inverses.unshift(inverse)
+      current = applyCommand(current, inner)
+    }
+    if (inverses.length === 0) return null
+    return { type: 'batch', commands: inverses }
+  }
+
   if (command.type === 'addPage') {
     return { type: 'removePage', pageId: command.page.id }
   }

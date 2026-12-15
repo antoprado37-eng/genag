@@ -38,6 +38,8 @@ export type PlanOptions = {
   timeoutMs?: number
   /** Intentos totales (1 = sin reintento). Por defecto 2. */
   maxAttempts?: number
+  /** Aviso de estado para la UI (sin texto del modelo). */
+  onStatus?: (status: string) => void
   /** Medición de imágenes / lectura de SVG para compilar (tests, caché). */
   compileCtx?: Pick<CompileContext, 'measureImage' | 'fetchText' | 'baseUrl'>
 }
@@ -70,6 +72,9 @@ export async function planDesigns(
   const collected: string[] = []
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    options.onStatus?.(
+      attempt > 1 ? 'Reintentando con la corrección…' : 'Consultando a la IA…',
+    )
     let raw: unknown
     try {
       raw = await options.provider.plan({
@@ -96,6 +101,7 @@ export async function planDesigns(
       continue
     }
 
+    options.onStatus?.('Armando las propuestas…')
     const proposals: Proposal[] = []
     const attemptErrors: string[] = []
     const candidates = shape.data.proposals.slice(0, maxProposals)

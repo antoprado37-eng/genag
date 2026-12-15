@@ -10,6 +10,7 @@ import {
   Redo2,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Undo2,
 } from 'lucide-react'
 import { motionEndTime } from '../../lib/editor/motion'
@@ -33,6 +34,8 @@ type Props = {
   onTogglePanel: () => void
   onToggleVideo?: () => void
   videoActive?: boolean
+  onToggleAi?: () => void
+  aiActive?: boolean
 }
 
 const FORMATS: Array<{ id: ExportFormat; label: string; hint: string }> = [
@@ -75,7 +78,7 @@ function startMixedAudio(src: string, volume: number) {
   }
 }
 
-export default function TopBar({ engineRef, onExit, onReset, panelOpen, onTogglePanel, onToggleVideo, videoActive }: Props) {
+export default function TopBar({ engineRef, onExit, onReset, panelOpen, onTogglePanel, onToggleVideo, videoActive, onToggleAi, aiActive }: Props) {
   const doc = useEditorStore((state) => state.doc)
   const canUndo = useEditorStore((state) => state.canUndo)
   const canRedo = useEditorStore((state) => state.canRedo)
@@ -338,6 +341,24 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
         >
           <RotateCcw size={16} />
         </button>
+
+        {onToggleAi && (
+          <button
+            type="button"
+            title="GENA AI: pedí un diseño y te lo armo"
+            aria-pressed={aiActive === true}
+            aria-label="Abrir GENA AI"
+            onClick={onToggleAi}
+            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+              aiActive
+                ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+            }`}
+          >
+            <Sparkles size={15} />
+            <span>IA</span>
+          </button>
+        )}
 
         {onToggleVideo && (
           <button
