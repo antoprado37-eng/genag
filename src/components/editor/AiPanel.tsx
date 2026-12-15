@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Loader2, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
 import { cloneNode, createId } from '../../lib/document/factory'
 import type { DesignDocument } from '../../lib/document/schema'
@@ -9,7 +9,7 @@ import { planDesigns } from '../../lib/ai/planner'
 import { renderDesignPreview } from '../../lib/ai/preview'
 
 /**
- * GENA AI — panel de chat del editor (Fase 3).
+ * GENAG IA — panel de chat del editor (Fase 3).
  *
  * Genera propuestas con el planner (Fase 2), las muestra con vista
  * previa real renderizada fuera del lienzo visible y, al aplicar,
@@ -77,7 +77,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Hola, soy GENA AI. Pedime un diseño: un flyer, una tarjeta, un menú, un logo… y te armo 3 propuestas para elegir.',
+      text: 'Hola, soy GENAG IA. Pedime un diseño: un flyer, una tarjeta, un menú, un logo… y te armo 3 propuestas para elegir.',
     },
   ])
   const [proposals, setProposals] = useState<ProposalCard[]>([])
@@ -199,12 +199,12 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <aside
-      aria-label="GENA AI"
+      aria-label="GENAG IA"
       className="fixed bottom-0 right-0 top-14 z-40 flex w-[min(400px,94vw)] flex-col border-l border-line bg-surface shadow-2xl"
     >
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Sparkles size={16} className="text-accent" />
-        <span className="text-sm font-semibold text-violet-950">GENA AI</span>
+        <span className="text-sm font-semibold text-violet-950">GENAG IA</span>
         <button
           type="button"
           onClick={() => setShowConfig((open) => !open)}
@@ -221,7 +221,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar GENA AI"
+          aria-label="Cerrar GENAG IA"
           className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
         >
           <X size={16} />
@@ -459,7 +459,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
             }}
             rows={2}
             placeholder="Pedime un diseño… ej.: un flyer gamer para un torneo de fútbol"
-            aria-label="Pedido para GENA AI"
+            aria-label="Pedido para GENAG IA"
             className="min-h-10 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
           />
           <button

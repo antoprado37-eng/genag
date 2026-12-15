@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+﻿import type { RefObject } from 'react'
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -345,9 +345,9 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
         {onToggleAi && (
           <button
             type="button"
-            title="GENA AI: pedí un diseño y te lo armo"
+            title="GENAG IA: pedí un diseño y te lo armo"
             aria-pressed={aiActive === true}
-            aria-label="Abrir GENA AI"
+            aria-label="Abrir GENAG IA"
             onClick={onToggleAi}
             className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
               aiActive
