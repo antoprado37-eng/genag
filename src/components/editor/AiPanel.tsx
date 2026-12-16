@@ -256,7 +256,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
       </div>
 
       {showConfig && (
-        <div className="space-y-3 border-b border-line bg-surface-2/60 px-4 py-3">
+        <div className="max-h-[62%] shrink-0 space-y-3 overflow-y-auto border-b border-line bg-surface-2/60 px-4 py-3">
           <label className="block text-xs font-medium text-violet-900">
             Conectar con
             <select
