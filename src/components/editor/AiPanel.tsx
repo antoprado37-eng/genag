@@ -74,6 +74,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
   const [status, setStatus] = useState('')
+  const [testStatus, setTestStatus] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
@@ -195,6 +196,32 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
 
   function borrarClave() {
     setConfig((current) => ({ ...current, apiKey: '' }))
+    setTestStatus('')
+  }
+
+  async function probarConexion() {
+    setTestStatus('Probando…')
+    try {
+      const provider =
+        config.kind === 'ollama'
+          ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
+          : new ByokProvider({
+              baseUrl: config.byokBase,
+              model: config.byokModel,
+              apiKey: config.apiKey,
+            })
+      await provider.plan({
+        messages: [{ role: 'user', content: 'Respondé SOLO con este JSON: {"ok":true}' }],
+        temperature: 0,
+        maxTokens: 50,
+        timeoutMs: 20_000,
+      })
+      setTestStatus('Conexión OK ✓ — ya podés pedirle diseños a GENAG IA.')
+    } catch (error) {
+      setTestStatus(
+        `No conectó: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
   }
 
   return (
@@ -339,10 +366,26 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   onChange={(event) =>
                     setConfig((current) => ({ ...current, apiKey: event.target.value }))
                   }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      event.currentTarget.blur()
+                      setTestStatus(
+                        event.currentTarget.value
+                          ? 'Clave guardada en este dispositivo ✓'
+                          : '',
+                      )
+                    }
+                  }}
                   placeholder="Pegá tu clave gratuita"
                   autoComplete="off"
                   className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
                 />
+                {config.apiKey && (
+                  <span className="mt-1 block text-[11px] text-emerald-600">
+                    ✓ Clave guardada en este dispositivo
+                  </span>
+                )}
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -359,6 +402,25 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
               </div>
             </>
           )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void probarConexion()}
+              disabled={testStatus === 'Probando…'}
+              className="flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-2 px-3 text-xs font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Probar conexión
+            </button>
+            {testStatus && (
+              <span
+                className={`text-[11px] leading-relaxed ${
+                  testStatus.startsWith('No conectó') ? 'text-rose-600' : 'text-emerald-600'
+                }`}
+              >
+                {testStatus}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
