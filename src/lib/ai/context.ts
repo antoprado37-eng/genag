@@ -1,20 +1,29 @@
 import { PRESETS } from '../formats'
 import { MOTION_PRESETS } from '../editor/motion'
 import {
+  COLOR_FILTERS,
+  colorMatches,
+  foldText,
   loadPackItems,
-  matchesTerms,
-  searchTerms,
   themeOf,
   type PackItem,
 } from '../packs'
 
 /**
- * GENA AI — contexto que se le da al modelo.
+ * GENAG IA — contexto que se le da al modelo (Fase A de calidad visual).
  *
  * Regla de oro: el modelo solo puede elegir entre assets y opciones de
  * estas listas. Nunca inventa URLs: el planner pasa `allowedAssets`
  * (las URLs de esta lista) a `compileDesign` como whitelist dura.
+ *
+ * Fase A: la búsqueda separa el pedido en palabras (con sinónimos),
+ * puntúa cada recurso y arma una selección **equilibrada por tipo**
+ * (fondos, elementos, marcos y texturas) con diversidad de subtemas,
+ * en vez de cortar los primeros N del índice. Los fondos curados de
+ * las plantillas existentes tienen lugares garantizados.
  */
+
+export type PlannerAssetKind = 'fondo' | 'elemento' | 'marco' | 'textura'
 
 export type PlannerAsset = {
   url: string
@@ -22,6 +31,10 @@ export type PlannerAsset = {
   folder: string
   pack?: string
   theme: string
+  /** Rol del recurso en el diseño. Opcional por compatibilidad. */
+  kind?: PlannerAssetKind
+  /** Grupo de color/estilo detectado por nombre (ej. "Neon", "Fuego"). */
+  style?: string
 }
 
 export type PlannerContextData = {
@@ -41,13 +54,148 @@ const FONT_ROLES = [
   { role: 'mono', font: 'Courier New (listados/enfoque técnico)' },
 ]
 
-const DEFAULT_MAX_ASSETS = 30
+const DEFAULT_MAX_ASSETS = 48
+const HARD_MAX_ASSETS = 60
+
+/**
+ * Fondos curados: los mismos que ya usan las plantillas profesionales
+ * (`FONDOS` en `templates.ts`), verificados contra el manifiesto.
+ * Tienen lugares garantizados en la selección de fondos.
+ */
+export const CURATED_FONDOS: Array<{ url: string; tags: string[] }> = [
+  { url: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg', tags: ['gamer', 'cyberpunk', 'futurista', 'neon', 'oscuro'] },
+  { url: 'packs/fondos/gamer-fondos/01_Fuego_y_lava/001_Fuego_y_lava_01.jpg', tags: ['gamer', 'fuego', 'lava', 'rojo', 'torneo', 'deporte'] },
+  { url: 'packs/fondos/gamer-fondos/10_Galaxias/091_Galaxias_01.jpg', tags: ['gamer', 'galaxia', 'espacio', 'estrellas'] },
+  { url: 'packs/fondos/gamer-fondos/06_Graffiti/051_Graffiti_01.jpg', tags: ['gamer', 'graffiti', 'urbano', 'calle'] },
+  { url: 'packs/fondos/gamer-fondos/05_Esports_oro/041_Esports_oro_01.jpg', tags: ['gamer', 'esports', 'oro', 'deporte', 'torneo'] },
+  { url: 'packs/fondos/fondos-100/01_Geometricos/001_original.jpg', tags: ['geometrico', 'patron', 'moderno', 'fondo'] },
+  { url: 'packs/fondos/fondos-100/04_Marmol_y_minerales/031_original.jpg', tags: ['marmol', 'lujo', 'elegante', 'oscuro', 'menu'] },
+  { url: 'packs/fondos/fondos-100/08_Lujo_y_metal/071_original.jpg', tags: ['lujo', 'metal', 'dorado', 'elegante'] },
+  { url: 'packs/fondos/coquette-estampados/Originales_aprobados/001_fondo_kawaii_de_lazos_y_corazones_pastel.jpg', tags: ['coquette', 'rosa', 'pastel', 'delicado', 'corazones', 'cumpleanos', 'bebe'] },
+  { url: 'packs/fondos/fondos-delicados/04_acuarelas/031_acuarelas.jpg', tags: ['acuarela', 'delicado', 'suave', 'pastel'] },
+  { url: 'packs/fondos/fondos-delicados/02_botanicos/011_botanicos.jpg', tags: ['botanico', 'flores', 'verde', 'naturaleza', 'boda'] },
+  { url: 'packs/fondos/fondos-delicados/10_florales/091_florales.jpg', tags: ['floral', 'flores', 'delicado', 'boda', 'invitacion'] },
+  { url: 'packs/fondos/fondos-delicados/07_corazones/061_corazones.jpg', tags: ['corazones', 'amor', 'rosa', 'romantico'] },
+  { url: 'packs/fondos/fondos-delicados/06_papel_vintage/051_papel_vintage.jpg', tags: ['vintage', 'papel', 'clasico', 'invitacion'] },
+]
+
+const CURATED_BY_URL = new Map(CURATED_FONDOS.map((entry) => [entry.url, entry]))
+
+const STOPWORDS = new Set([
+  'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'de', 'para', 'con',
+  'sin', 'en', 'y', 'o', 'al', 'del', 'a', 'que', 'por', 'se', 'su', 'tu',
+  'tus', 'mi', 'mis', 'haz', 'hacer', 'quiero', 'necesito', 'diseno',
+  'diseño', 'imagen', 'poster', 'quiero', 'hace', 'hacer',
+])
+
+/** Sinónimos temáticos del español cotidiano → vocabulario de los packs. */
+const SYNONYMS: Record<string, string[]> = {
+  gaming: ['gamer', 'esports', 'joystick', 'mando', 'consola'],
+  gamer: ['esports', 'joystick', 'mando', 'consola', 'cyberpunk'],
+  videojuego: ['gamer', 'mando', 'consola', 'joystick'],
+  juego: ['gamer', 'mando', 'consola'],
+  futbol: ['deportes', 'deporte', 'fitness', 'esports'],
+  deporte: ['deportes', 'fitness'],
+  comida: ['gastronomia'],
+  gastronomia: ['gastronomia'],
+  restaurante: ['gastronomia'],
+  menu: ['gastronomia', 'marmol'],
+  cocina: ['gastronomia'],
+  boda: ['flores', 'familia', 'eventos', 'florales', 'botanicos'],
+  casamiento: ['flores', 'familia', 'eventos'],
+  matrimonio: ['flores', 'familia', 'eventos'],
+  cumpleano: ['cumpleanos', 'fiesta', 'festividades', 'coquette'],
+  cumpleanos: ['cumpleanos', 'fiesta', 'festividades', 'coquette'],
+  fiesta: ['festividades', 'cumpleanos'],
+  evento: ['festividades', 'familia', 'eventos'],
+  mascota: ['animales'],
+  perro: ['animales'],
+  gato: ['animales'],
+  animal: ['animales'],
+  auto: ['vehiculos', 'maquinaria'],
+  vehiculo: ['vehiculos', 'maquinaria'],
+  camion: ['vehiculos', 'maquinaria'],
+  moto: ['vehiculos'],
+  belleza: ['belleza', 'estetica'],
+  peluqueria: ['belleza', 'estetica'],
+  moda: ['belleza', 'coquette'],
+  negocio: ['publicidad', 'negocios', 'profesiones', 'trabajo'],
+  empresa: ['publicidad', 'negocios'],
+  emprendimiento: ['publicidad', 'negocios'],
+  trabajo: ['profesiones', 'herramientas'],
+  oficio: ['profesiones', 'herramientas'],
+  bebe: ['familia', 'monos', 'corazones', 'coquette'],
+  baby: ['familia', 'monos', 'corazones', 'coquette'],
+  nacimiento: ['familia', 'coquette'],
+  navidad: ['festividades'],
+  halloween: ['festividades'],
+  amor: ['corazones', 'monos', 'coquette'],
+  corazon: ['corazones', 'coquette'],
+  flor: ['flores', 'floral', 'botanicos'],
+  jardin: ['flores', 'naturaleza', 'botanico'],
+  naturaleza: ['flores', 'botanico', 'bosque'],
+  bosque: ['naturaleza', 'flores'],
+  musica: ['eventos', 'efectos'],
+  concierto: ['eventos', 'efectos'],
+  banda: ['eventos', 'musica'],
+  escuela: ['profesiones', 'trabajo'],
+  universidad: ['profesiones', 'trabajo'],
+}
+
+function singularize(token: string): string {
+  if (token.length > 4 && token.endsWith('es')) return token.slice(0, -2)
+  if (token.length > 3 && token.endsWith('s')) return token.slice(0, -1)
+  return token
+}
+
+/**
+ * Separa el pedido en palabras útiles (sin stopwords), las singulariza
+ * y suma sinónimos de los packs. "un flyer gamer para un torneo de
+ * futbol" → [flyer, gamer, torneo, futbol, esports, mando, …]
+ */
+export function tokenizeQuery(query: string): string[] {
+  const folded = foldText(query)
+  const raw = folded.split(/[^a-z0-9]+/).filter(Boolean)
+  const out = new Set<string>()
+  for (const word of raw) {
+    if (STOPWORDS.has(word)) continue
+    const singular = singularize(word)
+    out.add(word)
+    if (singular !== word) out.add(singular)
+    const synonyms = SYNONYMS[singular] ?? SYNONYMS[word]
+    if (synonyms) for (const synonym of synonyms) out.add(synonym)
+  }
+  return [...out]
+}
 
 function relativeUrl(url: string): string {
   let key = url
   if (key.startsWith('./')) key = key.slice(2)
   if (key.startsWith('/')) key = key.slice(1)
   return key
+}
+
+/** Las máscaras de collage (`*_mascara.svg`) no son decoración: se excluyen. */
+function isCollageMask(item: PackItem): boolean {
+  return foldText(relativeUrl(item.url)).includes('mascara')
+}
+
+export function classifyAsset(item: PackItem): PlannerAssetKind {
+  const url = relativeUrl(item.url)
+  if (item.folder === 'Fondos') return 'fondo'
+  if (item.folder === 'Marcos') return 'marco'
+  if (item.pack === 'pinceladas-texturas' || item.pack === 'efectos-especiales') {
+    return 'textura'
+  }
+  if (item.pack === 'collage-elementos' && url.endsWith('.svg')) return 'textura'
+  return 'elemento'
+}
+
+function styleOf(item: PackItem): string | undefined {
+  const found = COLOR_FILTERS.map((group) => group.label).filter((label) =>
+    colorMatches(item, label),
+  )
+  return found.length > 0 ? found.join('/') : undefined
 }
 
 export function toPlannerAsset(item: PackItem): PlannerAsset {
@@ -57,6 +205,8 @@ export function toPlannerAsset(item: PackItem): PlannerAsset {
     folder: item.folder,
     pack: item.pack,
     theme: themeOf(item),
+    kind: classifyAsset(item),
+    style: styleOf(item),
   }
 }
 
@@ -72,33 +222,194 @@ export type BuildContextOptions = {
   loadItems?: () => Promise<PackItem[]>
 }
 
+type Scored = { item: PackItem; score: number }
+
+/** Puntaje de relevancia: cada término que aparece en el recurso suma. */
+function scoreItem(item: PackItem, terms: string[]): number {
+  if (terms.length === 0) return 0
+  const curated = CURATED_BY_URL.get(relativeUrl(item.url))
+  const haystack = foldText(
+    `${item.search} ${item.url} ${item.pack ?? ''} ${item.folder} ${themeOf(item)} ${
+      curated ? curated.tags.join(' ') : ''
+    }`,
+  )
+  let score = 0
+  for (const term of terms) {
+    if (!term) continue
+    if (haystack.includes(term)) score += term.length >= 4 ? 2 : 1
+  }
+  // Estar curado ayuda a desempatar entre fondos.
+  if (curated) score += 1
+  return score
+}
+
+function subthemeKey(item: PackItem): string {
+  return `${item.pack ?? item.folder}|${themeOf(item)}`
+}
+
+/** Selección con diversidad: reparte por subtema sin agotar el primero. */
+function pickDiverse(scored: Scored[], quota: number, exclude: Set<string>): PackItem[] {
+  if (quota <= 0) return []
+  const buckets = new Map<string, PackItem[]>()
+  for (const entry of scored) {
+    const url = relativeUrl(entry.item.url)
+    if (exclude.has(url)) continue
+    const key = subthemeKey(entry.item)
+    const bucket = buckets.get(key) ?? []
+    bucket.push(entry.item)
+    buckets.set(key, bucket)
+  }
+  // El subtema con mejor puntaje va primero en cada ronda.
+  const scoreByItem = new Map(scored.map((entry) => [entry.item, entry.score]))
+  const order = [...buckets.entries()]
+    .map(([key, bucket]) => ({
+      key,
+      best: Math.max(...bucket.map((item) => scoreByItem.get(item) ?? 0)),
+    }))
+    .sort((a, b) => b.best - a.best)
+    .map((entry) => buckets.get(entry.key)!)
+  const picked: PackItem[] = []
+  let progressed = true
+  while (picked.length < quota && progressed) {
+    progressed = false
+    for (const bucket of order) {
+      const next = bucket.shift()
+      if (next) {
+        picked.push(next)
+        progressed = true
+        if (picked.length >= quota) break
+      }
+    }
+  }
+  return picked
+}
+
+function quotasFor(maxAssets: number): Record<PlannerAssetKind, number> {
+  const fractions: Array<[PlannerAssetKind, number]> = [
+    ['fondo', 0.22],
+    ['elemento', 0.4],
+    ['marco', 0.18],
+    ['textura', 0.2],
+  ]
+  const quotas: Record<PlannerAssetKind, number> = {
+    fondo: 0,
+    elemento: 0,
+    marco: 0,
+    textura: 0,
+  }
+  let assigned = 0
+  const remainders = fractions.map(([kind, fraction]) => {
+    const exact = maxAssets * fraction
+    const base = Math.floor(exact)
+    quotas[kind] = base
+    assigned += base
+    return { kind, rest: exact - base }
+  })
+  remainders
+    .sort((a, b) => b.rest - a.rest)
+    .forEach(({ kind }) => {
+      if (assigned < maxAssets) {
+        quotas[kind] += 1
+        assigned += 1
+      }
+    })
+  // Con una selección razonable, que haya al menos un lugar por tipo.
+  if (maxAssets >= 12) {
+    for (const kind of ['fondo', 'marco', 'textura'] as const) {
+      if (quotas[kind] === 0 && quotas.elemento > 1) {
+        quotas[kind] = 1
+        quotas.elemento -= 1
+      }
+    }
+  }
+  return quotas
+}
+
+/** Cupos y preselección de fondos curados. */
+function selectAssets(items: PackItem[], terms: string[], maxAssets: number): PlannerAsset[] {
+  const usable = items.filter((item) => !isCollageMask(item))
+  const scored: Scored[] = usable.map((item) => ({ item, score: scoreItem(item, terms) }))
+  const quotas = quotasFor(maxAssets)
+  const chosen: PackItem[] = []
+  const used = new Set<string>()
+
+  const byKind = (kind: PlannerAssetKind): Scored[] =>
+    scored
+      .filter((entry) => classifyAsset(entry.item) === kind)
+      .sort((a, b) => b.score - a.score)
+
+  // 1) Fondos curados garantizados (los que matchean el pedido primero).
+  const fondoScored = byKind('fondo')
+  const curatedPresent = fondoScored.filter((entry) =>
+    CURATED_BY_URL.has(relativeUrl(entry.item.url)),
+  )
+  const curatedMatched = curatedPresent.filter((entry) => entry.score > 1)
+  const preseed =
+    curatedMatched.length > 0
+      ? curatedMatched.slice(0, Math.min(3, quotas.fondo))
+      : curatedPresent.slice(0, Math.min(2, quotas.fondo))
+  for (const entry of preseed) {
+    chosen.push(entry.item)
+    used.add(relativeUrl(entry.item.url))
+  }
+
+  // 2) El resto por cupo y con diversidad de subtemas. Los cupos son
+  // topes: si un tipo tiene pocos recursos relevantes, no se rellena
+  // con recursos sin coincidencia. Solo si un tipo no tiene NADA
+  // relevante (o no hay pedido) se ofrecen opciones diversas de ese tipo.
+  for (const kind of ['fondo', 'elemento', 'marco', 'textura'] as const) {
+    const already = chosen.filter((item) => classifyAsset(item) === kind).length
+    const missing = quotas[kind] - already
+    if (missing <= 0) continue
+    const kindScored = byKind(kind)
+    const positives = kindScored.filter((entry) => entry.score > 0)
+    const candidates = positives.length > 0 ? positives : kindScored
+    const picked = pickDiverse(candidates, missing, used)
+    for (const item of picked) {
+      chosen.push(item)
+      used.add(relativeUrl(item.url))
+    }
+  }
+
+  // 3) Solo si quedó casi vacío se completa con lo mejor que haya.
+  const minimum = Math.min(12, maxAssets)
+  if (chosen.length < minimum) {
+    const rest = [...scored].sort((a, b) => b.score - a.score)
+    for (const entry of rest) {
+      if (chosen.length >= minimum) break
+      const url = relativeUrl(entry.item.url)
+      if (used.has(url)) continue
+      chosen.push(entry.item)
+      used.add(url)
+    }
+  }
+
+  return chosen.slice(0, maxAssets).map(toPlannerAsset)
+}
+
 /**
  * Arma el contexto: preset (el pedido manda; si no calza, publicación de
- * Instagram) y los assets más relevantes para la consulta del usuario
- * (misma búsqueda tolerante que usa el panel: acentos y plurales).
+ * Instagram) y una selección equilibrada de assets relevantes para el
+ * pedido (búsqueda por palabras con sinónimos y cupos por tipo).
  */
 export async function buildPlannerContext(
   options: BuildContextOptions = {},
 ): Promise<PlannerContextData> {
   const preset =
     PRESETS.find((entry) => entry.id === options.presetId) ?? PRESETS[0]!
-  const maxAssets = Math.min(60, Math.max(1, options.maxAssets ?? DEFAULT_MAX_ASSETS))
+  const maxAssets = Math.min(HARD_MAX_ASSETS, Math.max(1, options.maxAssets ?? DEFAULT_MAX_ASSETS))
   const load = options.loadItems ?? loadPackItems
   const items = await load().catch(() => [] as PackItem[])
 
-  const terms = searchTerms(options.query ?? '')
-  const filtered =
-    terms.length > 0
-      ? items.filter((item) => matchesTerms(item.search, terms))
-      : items
-  const pool = filtered.length > 0 ? filtered : items
+  const terms = tokenizeQuery(options.query ?? '')
+  const assets = selectAssets(items, terms, maxAssets)
 
   return {
     presetId: preset.id,
     presetLabel: preset.label,
     presetWidth: preset.width,
     presetHeight: preset.height,
-    assets: pool.slice(0, maxAssets).map(toPlannerAsset),
+    assets,
     animationIds: MOTION_PRESETS.map((presetEntry) => presetEntry.id),
     fontRoles: FONT_ROLES,
   }
