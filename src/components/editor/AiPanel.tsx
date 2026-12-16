@@ -110,6 +110,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
     setSending(true)
     setStatus('Armando el contexto…')
     setProposals([])
+    setShowConfig(false)
     pushMessage({ role: 'user', text })
     try {
       const provider =
@@ -259,7 +260,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
       </div>
 
       {showConfig && (
-        <div className="max-h-[62%] shrink-0 space-y-3 overflow-y-auto border-b border-line bg-surface-2/60 px-4 py-3">
+        <div className="max-h-[55%] shrink-0 space-y-3 overflow-y-auto border-b border-line bg-surface-2/60 px-4 py-3">
           <label className="block text-xs font-medium text-violet-900">
             Conectar con
             <select
