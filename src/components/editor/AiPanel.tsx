@@ -43,7 +43,7 @@ const DEFAULT_CONFIG: AiConfig = {
 
 const BYOK_PRESETS: Array<{ label: string; baseUrl: string; model: string }> = [
   { label: 'Groq (gratis)', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
-  { label: 'Gemini (gratis)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+  { label: 'Gemini (gratis)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite' },
   { label: 'OpenRouter (modelos :free)', baseUrl: 'https://openrouter.ai/api/v1', model: '' },
   { label: 'Otro servicio (manual)', baseUrl: '', model: '' },
 ]
@@ -53,7 +53,10 @@ function loadConfig(): AiConfig {
     const raw = localStorage.getItem(CONFIG_KEY)
     if (!raw) return DEFAULT_CONFIG
     const parsed = JSON.parse(raw) as Partial<AiConfig>
-    return { ...DEFAULT_CONFIG, ...parsed }
+    const merged = { ...DEFAULT_CONFIG, ...parsed }
+    // El modelo gemini-2.5-flash dejó de existir para cuentas nuevas.
+    if (merged.byokModel === 'gemini-2.5-flash') merged.byokModel = 'gemini-3.5-flash-lite'
+    return merged
   } catch {
     return DEFAULT_CONFIG
   }

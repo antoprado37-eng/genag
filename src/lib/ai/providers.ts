@@ -68,7 +68,7 @@ async function requestChatJson(
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
       throw new AiProviderError(
-        `El proveedor respondió HTTP ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`,
+        `El proveedor respondió HTTP ${response.status}${detail ? `: ${detail.slice(0, 400)}` : ''}`,
         'http',
       )
     }
