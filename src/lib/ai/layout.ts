@@ -68,25 +68,92 @@ const animationSpecSchema = z.object({
   direction: z.enum(['left', 'right', 'up', 'down']).optional(),
 })
 
+/**
+ * Etapa 1 (calidad visual): campos que el schema/motor ya soportan y la
+ * spec ahora expone. Todos opcionales: las specs viejas compilan igual.
+ * Las medidas de sombra/foco/tracking van como fracción (del ancho de
+ * página o del tamaño de fuente) para no depender del preset elegido.
+ */
+const shadowSpecSchema = z.object({
+  color: colorValue,
+  /** Desenfoque como fracción del ancho de página (0.03 ≈ 32px en 1080). */
+  blur: z.number().min(0).max(0.2),
+  offsetX: z.number().min(-0.1).max(0.1).optional(),
+  offsetY: z.number().min(-0.1).max(0.1).optional(),
+})
+
+const gradientFillSpecSchema = z.object({
+  from: colorValue,
+  to: colorValue,
+  angle: z.number().min(0).max(360),
+})
+
+const blendModeSpecSchema = z.enum([
+  'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'soft-light', 'hard-light',
+])
+
+const filtersSpecSchema = z.object({
+  brightness: z.number().min(-1).max(1).optional(),
+  contrast: z.number().min(-1).max(1).optional(),
+  saturation: z.number().min(-1).max(1).optional(),
+  blur: z.number().min(0).max(1).optional(),
+  grayscale: z.boolean().optional(),
+  sepia: z.boolean().optional(),
+  temperature: z.number().min(-1).max(1).optional(),
+  sharpness: z.number().min(-1).max(1).optional(),
+})
+
+const focusSpecSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+})
+
 const elemBase = {
   rect: rectSchema,
   opacity: z.number().min(0).max(1).optional(),
   animation: animationSpecSchema.optional(),
+  /** Rotación en grados alrededor del centro del elemento. */
+  rotation: z.number().min(-180).max(180).optional(),
+  blendMode: blendModeSpecSchema.optional(),
+  shadow: shadowSpecSchema.optional(),
+  flipX: z.boolean().optional(),
+  flipY: z.boolean().optional(),
 }
 
-const textElementSchema = z.object({
-  kind: z.literal('text'),
-  text: z.string().min(1).max(500),
-  role: z.enum(['title', 'subtitle', 'body', 'caption']).default('body'),
-  color: colorValue.optional(),
-  font: z.enum(['display', 'sans', 'serif', 'mono']).optional(),
-  align: z.enum(['left', 'center', 'right', 'justify']).optional(),
-  weight: z.union([z.literal(400), z.literal(700)]).optional(),
-  italic: z.boolean().optional(),
-  stroke: colorValue.optional(),
-  strokeWidth: z.number().min(0).max(50).optional(),
-  ...elemBase,
-})
+const textElementSchema = z
+  .object({
+    kind: z.literal('text'),
+    text: z.string().min(1).max(500),
+    role: z.enum(['title', 'subtitle', 'body', 'caption']).default('body'),
+    color: colorValue.optional(),
+    font: z
+      .enum(['display', 'condensed', 'sans', 'serif', 'mono', 'elegant', 'script'])
+      .optional(),
+    align: z.enum(['left', 'center', 'right', 'justify']).optional(),
+    weight: z.union([z.literal(400), z.literal(700)]).optional(),
+    italic: z.boolean().optional(),
+    stroke: colorValue.optional(),
+    strokeWidth: z.number().min(0).max(50).optional(),
+    /** Multiplica el tamaño del rol (1.6 = título héroe bien grande). */
+    scale: z.number().min(0.5).max(2.2).optional(),
+    /** Espaciado entre letras como fracción del tamaño de fuente. */
+    tracking: z.number().min(-0.05).max(0.5).optional(),
+    lineHeight: z.number().min(0.9).max(1.8).optional(),
+    underline: z.boolean().optional(),
+    /** Resaltado detrás del texto (badge sin rect aparte). */
+    highlight: colorValue.optional(),
+    /** Radio del arco como fracción del ancho de página (texto curvo). */
+    curve: z.number().min(0.15).max(1.5).optional(),
+    vertical: z.boolean().optional(),
+    /** Degradado de relleno de las letras. */
+    gradient: gradientFillSpecSchema.optional(),
+    /** Foto de la whitelist que rellena las letras (solo títulos cortos). */
+    fillImage: z.string().min(1).max(4000).optional(),
+    ...elemBase,
+  })
+  .refine((value) => !(value.curve !== undefined && value.vertical === true), {
+    message: 'curve y vertical no pueden ir juntos',
+  })
 
 const imageElementSchema = z.object({
   kind: z.literal('image'),
@@ -94,6 +161,9 @@ const imageElementSchema = z.object({
   frame: z.enum(['rect', 'circle', 'star', 'heart', 'triangle']).optional(),
   radius: z.number().min(0).max(2000).optional(),
   fit: z.enum(['cover', 'contain']).optional(),
+  /** Punto focal del recorte cover (0..1; ej. x=0.2 deja el sujeto a la izquierda). */
+  focus: focusSpecSchema.optional(),
+  filters: filtersSpecSchema.optional(),
   ...elemBase,
 })
 
@@ -104,6 +174,7 @@ const shapeElementSchema = z.object({
   stroke: colorValue.optional(),
   strokeWidth: z.number().min(0).max(100).optional(),
   radius: z.number().min(0).max(2000).optional(),
+  gradient: gradientFillSpecSchema.optional(),
   ...elemBase,
 })
 
@@ -148,7 +219,11 @@ export const elementSpecSchema = z.discriminatedUnion('kind', [
 const backgroundSchema = z.union([
   z.object({ color: hexColor }),
   z.object({ gradient: pageGradientSchema }),
-  z.object({ asset: z.string().min(1).max(4000) }),
+  z.object({
+    asset: z.string().min(1).max(4000),
+    focus: focusSpecSchema.optional(),
+    filters: filtersSpecSchema.optional(),
+  }),
 ])
 
 export const designSpecSchema = z.object({
@@ -186,10 +261,23 @@ type RectSpec = z.infer<typeof rectSchema>
 
 const FALLBACK_SIZE = { width: 1000, height: 800 }
 
-const roleFontValue = (font: 'display' | 'sans' | 'serif' | 'mono'): string => {
-  const label =
-    font === 'display' ? 'Anton' : font === 'serif' ? 'Georgia' : font === 'mono' ? 'Courier' : 'Montserrat'
-  return FONTS.find((entry) => entry.label === label)?.value ?? 'Montserrat, system-ui, sans-serif'
+type FontSlot = 'display' | 'condensed' | 'sans' | 'serif' | 'mono' | 'elegant' | 'script'
+
+const roleFontValue = (font: FontSlot): string => {
+  // Las del bloque FONTS se resuelven por etiqueta (incluye Bebas Neue).
+  const bundled: Partial<Record<FontSlot, string>> = {
+    display: 'Anton',
+    condensed: 'Bebas Neue',
+    sans: 'Montserrat',
+    serif: 'Georgia',
+    mono: 'Courier',
+  }
+  const bundledLabel = bundled[font]
+  if (bundledLabel) {
+    return FONTS.find((entry) => entry.label === bundledLabel)?.value ?? 'Montserrat, system-ui, sans-serif'
+  }
+  // Elegante/manuscrita: existen en el catálogo on-demand (peso 400).
+  return font === 'elegant' ? "'Playfair', Georgia, serif" : "'Caveat', cursive"
 }
 
 const ROLE_SIZE: Record<'title' | 'subtitle' | 'body' | 'caption', number> = {
@@ -260,6 +348,24 @@ function resolveColor(
   return value
 }
 
+/** Recorte cover con punto focal: la ventana visible se ubica según el foco. */
+function coverCropWithFocus(
+  boxWidth: number,
+  boxHeight: number,
+  srcWidth: number,
+  srcHeight: number,
+  focus: { x: number; y: number },
+) {
+  const boxAspect = boxWidth / Math.max(1, boxHeight)
+  const srcAspect = srcWidth / Math.max(1, srcHeight)
+  const visibleW = Math.min(1, boxAspect / srcAspect)
+  const visibleH = Math.min(1, srcAspect / boxAspect)
+  const clamp01 = (v: number, hi: number) => Math.min(hi, Math.max(0, v))
+  const left = clamp01(focus.x - visibleW / 2, 1 - visibleW)
+  const top = clamp01(focus.y - visibleH / 2, 1 - visibleH)
+  return { left, top, right: 1 - visibleW - left, bottom: 1 - visibleH - top }
+}
+
 function animationOf(spec: AnimationSpec | undefined): NodeAnimation {
   if (!spec) return undefined
   return {
@@ -282,10 +388,58 @@ type CompileState = {
   errors: string[]
 }
 
-function applyCommon(node: SceneNode, element: ElementSpec) {
+type ShadowSpec = z.infer<typeof shadowSpecSchema>
+type GradientFillSpec = z.infer<typeof gradientFillSpecSchema>
+
+/** Resuelve un color de campo nuevo avisando si el token no existe. */
+function resolveColorWarn(
+  value: string | undefined,
+  palette: Record<string, string> | undefined,
+  fallback: string,
+  warnings: string[],
+): string {
+  const resolved = resolveColor(value, palette)
+  if (resolved) return resolved
+  if (value?.startsWith('$')) warnings.push(`Token de paleta no definido: ${value}`)
+  return fallback
+}
+
+function shadowOf(
+  spec: ShadowSpec | undefined,
+  page: Page,
+  state: CompileState,
+): { color: string; blur: number; offsetX: number; offsetY: number } | undefined {
+  if (!spec) return undefined
+  const round = Math.round
+  return {
+    color: resolveColorWarn(spec.color, state.palette, '#000000', state.warnings),
+    blur: round(spec.blur * page.width),
+    offsetX: round((spec.offsetX ?? 0) * page.width),
+    offsetY: round((spec.offsetY ?? 0) * page.width),
+  }
+}
+
+function gradientFillOf(spec: GradientFillSpec | undefined, state: CompileState) {
+  if (!spec) return undefined
+  return {
+    stops: [
+      { offset: 0, color: resolveColorWarn(spec.from, state.palette, '#111827', state.warnings) },
+      { offset: 1, color: resolveColorWarn(spec.to, state.palette, '#7c5cff', state.warnings) },
+    ],
+    angle: spec.angle,
+  }
+}
+
+function applyCommon(node: SceneNode, element: ElementSpec, page: Page, state: CompileState) {
   if (element.opacity !== undefined) node.opacity = element.opacity
   const animation = animationOf(element.animation)
   if (animation !== undefined) node.animation = animation
+  if (element.rotation !== undefined) node.rotation = (node.rotation ?? 0) + element.rotation
+  if (element.blendMode !== undefined) node.blendMode = element.blendMode
+  if (element.flipX !== undefined) node.flipX = element.flipX
+  if (element.flipY !== undefined) node.flipY = element.flipY
+  const shadow = shadowOf(element.shadow, page, state)
+  if (shadow) (node as { shadow?: typeof shadow }).shadow = shadow
 }
 
 function rectPx(rect: RectSpec, page: Page) {
@@ -309,7 +463,7 @@ async function compileElement(
       const node = createTextNode(page, element.text)
       const fontSize = Math.min(
         500,
-        Math.max(8, Math.round(page.width * ROLE_SIZE[element.role])),
+        Math.max(8, Math.round(page.width * ROLE_SIZE[element.role] * (element.scale ?? 1))),
       )
       node.x = x
       node.y = y
@@ -323,7 +477,32 @@ async function compileElement(
       node.fontWeight = element.weight ?? (element.role === 'title' || element.role === 'subtitle' ? 700 : 400)
       node.textAlign = element.align ?? (element.role === 'body' || element.role === 'caption' ? 'left' : 'center')
       node.fontStyle = element.italic ? 'italic' : 'normal'
-      applyCommon(node, element)
+      if (element.tracking !== undefined) {
+        node.letterSpacing = Math.round(element.tracking * fontSize)
+      }
+      if (element.lineHeight !== undefined) node.lineHeight = element.lineHeight
+      if (element.underline !== undefined) node.underline = element.underline
+      if (element.highlight !== undefined) {
+        node.textBackground = resolveColorWarn(element.highlight, state.palette, node.fill, state.warnings)
+      }
+      if (element.curve !== undefined) {
+        node.textCurve = { radius: Math.min(2000, Math.max(40, Math.round(element.curve * page.width))) }
+      }
+      if (element.vertical === true) node.textVertical = true
+      const textGradient = gradientFillOf(element.gradient, state)
+      if (textGradient) node.fillGradient = textGradient
+      if (element.fillImage !== undefined) {
+        const resolved = resolveAsset(element.fillImage, state.allowed, state.base)
+        if (!resolved.ok) {
+          state.errors.push(resolved.error)
+        } else {
+          // Warm-up: medir la foto ya la baja al caché del navegador; el
+          // motor la usa como patrón y re-renderiza al cargarla.
+          void state.measure(resolved.src)
+          node.fillImageSrc = resolved.src
+        }
+      }
+      applyCommon(node, element, page, state)
       return node
     }
 
@@ -353,11 +532,14 @@ async function compileElement(
         node.y = y
         node.width = w
         node.height = h
-        node.crop = coverCropFor(w, h, natural.width, natural.height)
+        node.crop = element.focus
+          ? coverCropWithFocus(w, h, natural.width, natural.height, element.focus)
+          : coverCropFor(w, h, natural.width, natural.height)
       }
       if (element.frame && element.frame !== 'rect') node.frameShape = element.frame
       if (element.radius !== undefined) node.radius = element.radius
-      applyCommon(node, element)
+      if (element.filters) node.filters = { ...element.filters }
+      applyCommon(node, element, page, state)
       return node
     }
 
@@ -420,7 +602,11 @@ async function compileElement(
       node.y = y
       node.width = w
       node.height = h
-      applyCommon(node, element)
+      const shapeGradient = gradientFillOf(element.gradient, state)
+      if (shapeGradient) {
+        ;(node as { fillGradient?: typeof shapeGradient }).fillGradient = shapeGradient
+      }
+      applyCommon(node, element, page, state)
       return node
     }
 
@@ -445,7 +631,7 @@ async function compileElement(
       node.height = h
       const color = resolveColor(element.color, state.palette)
       if (color) node.color = color
-      applyCommon(node, element)
+      applyCommon(node, element, page, state)
       return node
     }
 
@@ -465,7 +651,7 @@ async function compileElement(
       const textColor = resolveColor(element.textColor, state.palette)
       if (textColor) node.textColor = textColor
       if (element.fontSize !== undefined) node.fontSize = element.fontSize
-      applyCommon(node, element)
+      applyCommon(node, element, page, state)
       return node
     }
 
@@ -483,7 +669,7 @@ async function compileElement(
       const textColor = resolveColor(element.textColor, state.palette)
       if (textColor) node.textColor = textColor
       if (element.fontSize !== undefined) node.fontSize = element.fontSize
-      applyCommon(node, element)
+      applyCommon(node, element, page, state)
       return node
     }
   }
@@ -555,11 +741,23 @@ export async function compileDesign(
       if (!resolved.ok) {
         state.errors.push(resolved.error)
       } else {
-        const bgNode = createImageNode(page, resolved.src, width, height)
+        // Medir la foto real y recortar cover: antes se estiraba a la página.
+        const measured = await state.measure(resolved.src)
+        const natural = measured ?? { width, height }
+        if (!measured) {
+          state.warnings.push(`Sin medida real para el fondo ${background.asset}: se estiró a la página`)
+        }
+        const bgNode = createImageNode(page, resolved.src, natural.width, natural.height)
         bgNode.x = 0
         bgNode.y = 0
         bgNode.width = width
         bgNode.height = height
+        bgNode.naturalWidth = natural.width
+        bgNode.naturalHeight = natural.height
+        bgNode.crop = background.focus
+          ? coverCropWithFocus(width, height, natural.width, natural.height, background.focus)
+          : coverCropFor(width, height, natural.width, natural.height)
+        if (background.filters) bgNode.filters = { ...background.filters }
         bgNode.locked = true
         nodes.push(bgNode)
       }

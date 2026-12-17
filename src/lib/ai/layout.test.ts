@@ -240,3 +240,301 @@ describe('compilador de especificaciones (layout)', () => {
     expect(idsA.size).toBe(collectIds(first.doc).length)
   })
 })
+
+describe('Etapa 1 — capacidades visuales expuestas', () => {
+  const page1 = (elements: unknown[], extra: Record<string, unknown> = {}) => ({
+    name: 'Etapa 1',
+    presetId: 'ig-post',
+    palette: { primario: '#ff3355', sombra: '#00000066' },
+    ...extra,
+    pages: [{ elements }],
+  })
+
+  it('aplica rotación, sombra (fracciones→px), blendMode y flip comunes', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'TÍTULO', role: 'title',
+          rect: { x: 0.1, y: 0.1, w: 0.8, h: 0.15 }, rotation: -12,
+          shadow: { color: '$sombra', blur: 0.03, offsetY: 0.015 },
+        },
+        {
+          kind: 'shape', shape: 'rect', rect: { x: 0.1, y: 0.4, w: 0.3, h: 0.1 },
+          fill: '#123456', rotation: 20, blendMode: 'overlay',
+          shadow: { color: '#00000066', blur: 0.02, offsetX: 0.01, offsetY: 0.02 },
+        },
+        {
+          kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+          rect: { x: 0.4, y: 0.55, w: 0.4, h: 0.3 }, fit: 'contain', flipX: true,
+        },
+        {
+          kind: 'svg', asset: 'packs/elementos/ejemplo.svg',
+          rect: { x: 0.05, y: 0.75, w: 0.15, h: 0.15 }, rotation: 8,
+          shadow: { color: '#00000066', blur: 0.01 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [text, rect, image, svg] = result.doc.pages[0]!.nodes
+    expect(text).toMatchObject({
+      rotation: -12,
+      shadow: { color: '#00000066', blur: 32, offsetX: 0, offsetY: 16 },
+    })
+    expect(rect).toMatchObject({
+      rotation: 20,
+      blendMode: 'overlay',
+      shadow: { color: '#00000066', blur: 22, offsetX: 11, offsetY: 22 },
+    })
+    expect(image).toMatchObject({ flipX: true })
+    expect(svg).toMatchObject({
+      rotation: 8,
+      shadow: { color: '#00000066', blur: 11, offsetX: 0, offsetY: 0 },
+    })
+  })
+
+  it('resuelve degradados de relleno en texto y formas con tokens', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'NEÓN', role: 'title', rect: { x: 0.1, y: 0.1, w: 0.8, h: 0.15 },
+          gradient: { from: '$primario', to: '#ffffff', angle: 90 },
+        },
+        {
+          kind: 'shape', shape: 'ellipse', rect: { x: 0.2, y: 0.4, w: 0.4, h: 0.2 },
+          fill: '#123456', gradient: { from: '#000000', to: '$primario', angle: 135 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [text, ellipse] = result.doc.pages[0]!.nodes
+    if (text?.type === 'text') {
+      expect(text.fillGradient).toEqual({
+        stops: [
+          { offset: 0, color: '#ff3355' },
+          { offset: 1, color: '#ffffff' },
+        ],
+        angle: 90,
+      })
+    }
+    if (ellipse?.type === 'ellipse') {
+      expect(ellipse.fillGradient?.angle).toBe(135)
+      expect(ellipse.fillGradient?.stops[1]?.color).toBe('#ff3355')
+    }
+  })
+
+  it('tipografía: Bebas/elegante/script, scale, tracking, interlineado, resaltado, curva y vertical', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'GRAN EVENTO', role: 'title', font: 'condensed', scale: 2,
+          tracking: 0.1, lineHeight: 1.05, underline: true, highlight: '$primario',
+          rect: { x: 0.05, y: 0.08, w: 0.9, h: 0.18 },
+        },
+        {
+          kind: 'text', text: 'Editorial', role: 'subtitle', font: 'elegant',
+          rect: { x: 0.1, y: 0.35, w: 0.8, h: 0.08 },
+        },
+        {
+          kind: 'text', text: 'manuscrito', role: 'body', font: 'script', weight: 400,
+          rect: { x: 0.1, y: 0.5, w: 0.8, h: 0.08 },
+        },
+        {
+          kind: 'text', text: 'curvo', role: 'caption', curve: 0.4,
+          rect: { x: 0.3, y: 0.65, w: 0.4, h: 0.1 },
+        },
+        {
+          kind: 'text', text: 'vertical', role: 'caption', vertical: true,
+          rect: { x: 0.05, y: 0.6, w: 0.08, h: 0.3 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [big, elegant, script, curved, vertical] = result.doc.pages[0]!.nodes
+    if (big?.type === 'text') {
+      expect(big.fontFamily).toContain('Bebas Neue')
+      expect(big.fontSize).toBe(184)
+      expect(big.letterSpacing).toBe(18)
+      expect(big.lineHeight).toBe(1.05)
+      expect(big.underline).toBe(true)
+      expect(big.textBackground).toBe('#ff3355')
+    }
+    if (elegant?.type === 'text') expect(elegant.fontFamily).toContain('Playfair')
+    if (script?.type === 'text') expect(script.fontFamily).toContain('Caveat')
+    if (curved?.type === 'text') expect(curved.textCurve).toEqual({ radius: 432 })
+    if (vertical?.type === 'text') expect(vertical.textVertical).toBe(true)
+  })
+
+  it('sin campos nuevos conserva los valores por defecto de siempre', async () => {
+    const result = await compileDesign(
+      page1([
+        { kind: 'text', text: 'Hola', role: 'title', rect: { x: 0.1, y: 0.1, w: 0.8, h: 0.15 } },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const text = result.doc.pages[0]!.nodes[0]!
+    if (text.type === 'text') {
+      expect(text.fontSize).toBe(92)
+      expect(text.rotation).toBe(0)
+      expect(text.shadow ?? undefined).toBeUndefined()
+      expect(text.letterSpacing).toBeUndefined()
+      expect(text.fillGradient).toBeUndefined()
+    }
+  })
+
+  it('curva y vertical juntos se rechazan', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'No', curve: 0.4, vertical: true,
+          rect: { x: 0.1, y: 0.1, w: 0.8, h: 0.15 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(false)
+  })
+
+  it('imagen: punto focal en el cover y filtros aplicados', async () => {
+    const base = {
+      name: 'Foco', width: 1000, height: 1000,
+      pages: [{
+        elements: [{
+          kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+          rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, fit: 'cover',
+          filters: { brightness: -0.25, contrast: 0.15, saturation: 0.2, blur: 0.1, sharpness: 0.3 },
+        }],
+      }],
+    }
+    const left = await compileDesign(
+      { ...base, pages: [{ elements: [{ ...base.pages[0]!.elements[0], focus: { x: 0, y: 0.5 } }] }] },
+      fakeCtx,
+    )
+    expect(left.ok).toBe(true)
+    if (left.ok) {
+      const node = left.doc.pages[0]!.nodes[0]!
+      if (node.type === 'image') {
+        // Foto 2000x1000 en caja cuadrada: foco a la izquierda → right=0.5.
+        expect(node.crop).toEqual({ left: 0, top: 0, right: 0.5, bottom: 0 })
+        expect(node.filters).toMatchObject({ brightness: -0.25, blur: 0.1, sharpness: 0.3 })
+      }
+    }
+    const right = await compileDesign(
+      { ...base, pages: [{ elements: [{ ...base.pages[0]!.elements[0], focus: { x: 1, y: 0.5 } }] }] },
+      fakeCtx,
+    )
+    expect(right.ok).toBe(true)
+    if (right.ok) {
+      const node = right.doc.pages[0]!.nodes[0]!
+      if (node.type === 'image') {
+        expect(node.crop).toEqual({ left: 0.5, top: 0, right: 0, bottom: 0 })
+      }
+    }
+  })
+
+  it('fondo foto: medidas reales, cover sin estirar, foco y filtros', async () => {
+    const result = await compileDesign(
+      {
+        name: 'Fondo', width: 1000, height: 1000,
+        background: {
+          asset: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+          focus: { x: 0.25, y: 0.5 },
+          filters: { brightness: -0.3, contrast: 0.1 },
+        },
+        pages: [{ elements: [] }],
+      },
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const bg = result.doc.pages[0]!.nodes[0]!
+    if (bg.type === 'image') {
+      expect(bg.naturalWidth).toBe(2000)
+      expect(bg.naturalHeight).toBe(1000)
+      expect(bg.width).toBe(1000)
+      expect(bg.crop).toEqual({ left: 0, top: 0, right: 0.5, bottom: 0 })
+      expect(bg.filters).toMatchObject({ brightness: -0.3 })
+      expect(bg.locked).toBe(true)
+    }
+  })
+
+  it('foto dentro de las letras: asset autorizado sí, inventado no', async () => {
+    const ok = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'EVENTO', role: 'title', scale: 1.8,
+          fillImage: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+          rect: { x: 0.05, y: 0.1, w: 0.9, h: 0.2 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(ok.ok).toBe(true)
+    if (ok.ok) {
+      const text = ok.doc.pages[0]!.nodes[0]!
+      if (text.type === 'text') {
+        expect(text.fillImageSrc).toContain('gastronomia_001.png')
+      }
+    }
+    const bad = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'EVENTO', role: 'title',
+          fillImage: 'packs/elementos/inventado.png',
+          rect: { x: 0.05, y: 0.1, w: 0.9, h: 0.2 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.errors.join(' ')).toContain('no autorizado')
+  })
+
+  it('token de paleta inexistente en un degradado avisa y no rompe', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'Hola', role: 'title',
+          gradient: { from: '$fantasma', to: '#ffffff', angle: 90 },
+          rect: { x: 0.1, y: 0.1, w: 0.8, h: 0.15 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.warnings.some((w) => w.includes('$fantasma'))).toBe(true)
+    const text = result.doc.pages[0]!.nodes[0]!
+    if (text.type === 'text') expect(text.fillGradient?.stops[0]?.color).toBe('#111827')
+  })
+
+  it('rechaza rangos fuera de lo seguro', async () => {
+    const badRotation = await compileDesign(
+      page1([{ kind: 'text', text: 'X', rotation: 200, rect: { x: 0, y: 0, w: 0.5, h: 0.1 } }]),
+      fakeCtx,
+    )
+    expect(badRotation.ok).toBe(false)
+    const badScale = await compileDesign(
+      page1([{ kind: 'text', text: 'X', scale: 3, rect: { x: 0, y: 0, w: 0.5, h: 0.1 } }]),
+      fakeCtx,
+    )
+    expect(badScale.ok).toBe(false)
+    const badTracking = await compileDesign(
+      page1([{ kind: 'text', text: 'X', tracking: 0.9, rect: { x: 0, y: 0, w: 0.5, h: 0.1 } }]),
+      fakeCtx,
+    )
+    expect(badTracking.ok).toBe(false)
+    const badBlend = await compileDesign(
+      page1([{ kind: 'text', text: 'X', blendMode: 'rainbow', rect: { x: 0, y: 0, w: 0.5, h: 0.1 } }]),
+      fakeCtx,
+    )
+    expect(badBlend.ok).toBe(false)
+  })
+})

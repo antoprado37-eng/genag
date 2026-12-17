@@ -49,9 +49,12 @@ export type PlannerContextData = {
 
 const FONT_ROLES = [
   { role: 'display', font: 'Anton (títulos fuertes)' },
+  { role: 'condensed', font: 'Bebas Neue (subtítulos, píldoras, etiquetas)' },
   { role: 'sans', font: 'Montserrat (general)' },
   { role: 'serif', font: 'Georgia (elegante)' },
   { role: 'mono', font: 'Courier New (listados/enfoque técnico)' },
+  { role: 'elegant', font: 'Playfair (editorial e invitaciones, peso 400)' },
+  { role: 'script', font: 'Caveat (manuscrito/acento, peso 400)' },
 ]
 
 const DEFAULT_MAX_ASSETS = 48

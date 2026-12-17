@@ -189,5 +189,20 @@ describe('prompt Fase A — receta y arquetipos', () => {
     expect(system).toContain('packs/elementos/gastronomia/png/gastronomia_001.png')
     expect(system).toContain('pop')
     expect(system).toContain('$acento')
+    // Etapa 1: herramientas visuales nuevas anunciadas con criterio.
+    expect(system).toContain('EFECTOS CON CRITERIO')
+    expect(system).toContain('rotation')
+    expect(system).toContain('tracking')
+    expect(system).toContain('fillImage')
+    expect(system).toContain('condensed')
+    expect(system).toContain('Bebas Neue')
+  })
+
+  it('el contexto anuncia los roles de fuente nuevos', async () => {
+    const ctx = await buildPlannerContext({ loadItems: async () => fakeItems() })
+    const roles = ctx.fontRoles.map((entry) => entry.role)
+    expect(roles).toContain('condensed')
+    expect(roles).toContain('elegant')
+    expect(roles).toContain('script')
   })
 })

@@ -26,16 +26,27 @@ Contrato de cada propuesta (DesignSpec):
 }
 ElementSpec (rectángulos en fracciones 0..1 de la página; x/y pueden salir apenas del rango para sangrados):
 - { "kind": "text", "text": "...", "role": "title"|"subtitle"|"body"|"caption",
-    "rect": {"x","y","w","h"}, "color": "#hex" o "$token", "font": "display"|"sans"|"serif"|"mono",
-    "align": "left"|"center"|"right", "weight": 400|700, "italic": bool }
+    "rect": {"x","y","w","h"}, "color": "#hex" o "$token", "font": "display"|"condensed"|"sans"|"serif"|"mono"|"elegant"|"script",
+    "align": "left"|"center"|"right", "weight": 400|700, "italic": bool,
+    "scale": 0.5..2.2 (multiplica el tamaño del rol), "tracking": -0.05..0.5 (espaciado entre letras),
+    "lineHeight": 0.9..1.8, "underline": bool, "highlight": "#hex"|"$token" (resaltado detrás del texto),
+    "curve": 0.15..1.5 (texto en arco, radio como fracción del ancho), "vertical": bool,
+    "gradient": {"from","to","angle"} (degradado en las letras), "fillImage": "<url de la lista>" (foto dentro de las letras) }
 - { "kind": "image", "asset": "<url de la lista>", "rect": {...},
-    "frame": "rect"|"circle"|"star"|"heart"|"triangle", "fit": "cover"|"contain", "radius": number }
+    "frame": "rect"|"circle"|"star"|"heart"|"triangle", "fit": "cover"|"contain", "radius": number,
+    "focus": {"x","y"} 0..1 (dónde está el sujeto en la foto, para el recorte cover),
+    "filters": {"brightness","contrast","saturation","temperature","sharpness"} -1..1, "blur" 0..1, "grayscale"|"sepia": bool }
 - { "kind": "shape", "shape": "rect"|"ellipse"|"star"|"triangle"|"heart"|"diamond",
-    "rect": {...}, "fill": "#hex", "stroke": "#hex", "strokeWidth": number, "radius": number }
+    "rect": {...}, "fill": "#hex", "stroke": "#hex", "strokeWidth": number, "radius": number,
+    "gradient": {"from","to","angle"} }
 - { "kind": "svg", "asset": "<url de la lista>", "rect": {...}, "color": "#hex" }
 - { "kind": "table", "rect": {...}, "rows": 1..12, "cols": 1..8, "cells": ["...", ...], "headerFill": "#hex", "cellFill": "#hex" }
 - { "kind": "chart", "rect": {...}, "labels": ["..."], "values": [números], "barColor": "#hex" }
-Todos aceptan opcionalmente: "opacity" 0..1 y "animation": { "preset": <id de la lista>, "delay": s, "duration": s, "intensity": n, "repeat": 1..5, "direction": "left"|"right"|"up"|"down" }.
+Todos aceptan opcionalmente: "opacity" 0..1, "rotation" -180..180 (grados, gira sobre el centro),
+"blendMode": "normal"|"multiply"|"screen"|"overlay"|"darken"|"lighten"|"soft-light"|"hard-light",
+"shadow": {"color": "#hex con alfa o $token", "blur": 0..0.2, "offsetX": -0.1..0.1, "offsetY": -0.1..0.1} (fracciones del ancho de página),
+"flipX"|"flipY": bool (solo imágenes/SVG/formas, nunca texto) y "animation": { "preset": <id de la lista>, "delay": s, "duration": s, "intensity": n, "repeat": 1..5, "direction": "left"|"right"|"up"|"down" }.
+El fondo foto también acepta "focus" y "filters" adentro de background.asset.
 Usá SIEMPRE los tokens de tu "palette" ($acento, $texto…) salvo el fondo foto: colores sueltos rompen la coherencia.
 `
 
@@ -54,22 +65,33 @@ RECETA DE COMPOSICIÓN PROFESIONAL (obligatoria, en este orden de capas; lo últ
 11. DESTELLOS: 2-5 estrellas/diamantes chicos de $acento en esquinas o cerca del héroe, para terminar el diseño.
 Mínimo 8 elementos por página en piezas visuales (flyer/posteo/invitación): fondo + velo + 1-2 formas + marco + héroe + 3 textos + destellos. Si el pedido es texto puro (CV, lista), adaptá: bandas rect de apoyo + jerarquía de títulos + tarjetas.
 GRILLA: dejá aire. Márgenes internos 0.07..0.1 en los laterales. Alineá todo a UN criterio (todo centrado o todo a la izquierda con el mismo x); no mezcles. Los rects de texto no se pisan entre sí: cada nivel tiene su franja vertical.
-TIPOGRAFÍA: title en display (Anton) peso 700; subtitle en display o sans peso 700; body/caption en sans liviano. Nada de italic salvo invitaciones/elegante. Textos cortos de verdad: si no entra, recortalo, no achiques la letra.
-COLOR: paleta de 5 tokens con roles ($fondo manda, $acento aparece 2-3 veces, $texto contrasta fuerte con el fondo). Texto claro sobre fondo oscuro o texto oscuro sobre fondo claro; jamás $acento como texto principal sobre $acento de fondo.`
+TIPOGRAFÍA: title en display (Anton) peso 700; subtitle en condensed (Bebas Neue) o display peso 700; body/caption en sans liviano; elegant (Playfair) o script (Caveat) solo en invitaciones/editorial y con peso 400. Nada de italic salvo invitaciones/elegante. Textos cortos de verdad: si no entra, recortalo, no achiques la letra. Jerarquía con escala: título héroe con "scale" 1.3..1.9 si es corto (1-3 palabras), subtítulo 0.8..1.1, eyebrow caption 0.9..1.2 con tracking 0.25..0.5 en mayúsculas. Tracking de títulos entre -0.02 y 0.05. lineHeight de títulos 0.95..1.1, de cuerpo 1.2..1.45.
+COLOR: paleta de 5 tokens con roles ($fondo manda, $acento aparece 2-3 veces, $texto contrasta fuerte con el fondo). Texto claro sobre fondo oscuro o texto oscuro sobre fondo claro; jamás $acento como texto principal sobre $acento de fondo.
+EFECTOS CON CRITERIO (nada al azar; cada efecto cumple una función):
+- ROTACIÓN: stickers, destellos, formas de apoyo y píldoras pueden rotar -20..20° (las estrellas de fondo hasta ±45°) para dar energía. El texto principal queda RECTO, salvo badges cortos. Si rotás una píldora (rect), rotá también su texto con el MISMO ángulo y el mismo centro (mismo centro de rect), o se descuadra.
+- SOMBRA: solo en título y héroe, máximo 1 por pieza importante: color "#00000066" (negro con alfa) o $fondo, blur 0.02..0.05, offsetY 0.01..0.03, offsetX 0. La sombra separa; no es decoración.
+- FILTROS: en el fondo foto usá background.filters: brightness -0.35..-0.1 y contrast 0.05..0.2 para que el texto se lea (mejor que el velo cuando la foto es oscura; podés sumar velo suave arriba). Blur 0.15..0.3 SOLO en el fondo y solo si no hay velo. En el héroe, saturation/contrast/sharpness apenas (0.1..0.3). Un solo elemento con blur por diseño.
+- BLENDMODE: "screen" u "overlay" SOLO en formas/texturas/halos decorativos sobre fondos oscuros (resplandores). Todo el texto en "normal".
+- DEGRADADO EN TEXTO: máximo UN título por diseño, con from/to de la paleta ($acento→$texto, metálico). No en cuerpo ni en subtítulos.
+- FOTO EN LETRAS (fillImage): solo títulos muy cortos (1-3 palabras, scale grande) sobre fondo oscuro o degradiente, con una foto de FONDOS de textura/ambiente, y SOLO en propuestas con background.asset foto en la misma página (la vista previa necesita esa imagen en escena para cargar el patrón a tiempo; sin ella puede verse el degradiente de respaldo). Nunca en cuerpo, nunca si el título puede no leerse.
+- RESALTADO (highlight): para fechas o palabras clave dentro de un subtítulo, color $acento con el texto en $fondo. Reemplaza el truco de rect+píldora cuando es una sola palabra.
+- CURVA/VERTICAL: "curve" solo en badges circulares con texto corto; "vertical" solo como etiqueta lateral discreta. Nunca en títulos largos. No van juntos.
+- FOCO (focus): si sabés dónde está el sujeto de la foto (cara, producto, personaje), poné focus en ese punto (x,y 0..1) para que el recorte cover no lo corte. Si no sabés, dejalo centrado.
+- FLIP: flipX solo en un SVG/imagen decorativa asimétrica para que "mire" hacia el título. Nunca en texto ni logos con letras.`
 
 
 const ARCHETYPES: Array<{ title: string; text: string }> = [
   {
     title: 'Arquetipo 1 — Foto impactante',
-    text: 'background con asset de FONDOS temático a página completa + velo oscuro para leer + héroe grande + título centrado enorme + píldora de acción con $acento. Oscuro, energético.',
+    text: 'background con asset de FONDOS temático a página completa (con filters de oscurecimiento y focus si el sujeto está corrido) + velo suave solo si hace falta + héroe grande CON sombra + título centrado enorme (scale 1.4+) con sombra suave o degradado de paleta + píldora de acción con $acento. Oscuro, energético.',
   },
   {
     title: 'Arquetipo 2 — Geométrico con degradiente',
-    text: 'background gradient de la paleta (ángulo diagonal) + formas grandes sangrando por las esquinas con opacity + marco SVG + título a la izquierda + destellos. Dinámico y moderno.',
+    text: 'background gradient de la paleta (ángulo diagonal) + formas grandes ROTADAS y sangrando por las esquinas con opacity + marco SVG + título a la izquierda recto con stickers rotados −15..15° + destellos en screen sobre el fondo. Dinámico y moderno.',
   },
   {
     title: 'Arquetipo 3 — Editorial claro',
-    text: 'fondo claro ($fondo o fondo delicado) + tarjeta central rect $superficie con radius + borde fino interior + serif en títulos elegantes o sans limpio + acento puntual. Prolijo, premium.',
+    text: 'fondo claro ($fondo o fondo delicado) + tarjeta central rect $superficie con radius + borde fino interior + elegant (Playfair) o script solo en el detalle manuscrito + sans limpio + acento puntual con highlight en la palabra clave. Prolijo, premium, sin efectos cargados.',
   },
 ]
 
@@ -79,11 +101,12 @@ EJEMPLO ESQUEMÁTICO de estructura (no copies textos ni uses esta url; es solo e
 {"kind":"shape","shape":"rect","rect":{"x":0,"y":0.55,"w":1,"h":0.45},"fill":"$fondo","opacity":0.45},
 {"kind":"shape","shape":"ellipse","rect":{"x":0.72,"y":-0.12,"w":0.45,"h":0.3},"fill":"$acento","opacity":0.25},
 {"kind":"svg","asset":"<una-url-de-MARCOS>","rect":{"x":0.05,"y":0.04,"w":0.9,"h":0.92},"color":"$acento","opacity":0.8},
-{"kind":"image","asset":"<una-url-de-ELEMENTOS>","rect":{"x":0.3,"y":0.3,"w":0.4,"h":0.35},"fit":"contain"},
-{"kind":"text","text":"TORNEO RELÁMPAGO","role":"caption","rect":{"x":0.1,"y":0.08,"w":0.8,"h":0.06},"color":"$acento","font":"sans","weight":700,"align":"center"},
-{"kind":"text","text":"GRAN TORNEO","role":"title","rect":{"x":0.08,"y":0.14,"w":0.84,"h":0.18},"color":"$texto","font":"display","weight":700,"align":"center"},
+{"kind":"image","asset":"<una-url-de-ELEMENTOS>","rect":{"x":0.3,"y":0.3,"w":0.4,"h":0.35},"fit":"contain","shadow":{"color":"#00000066","blur":0.04,"offsetY":0.02}},
+{"kind":"text","text":"TORNEO RELÁMPAGO","role":"caption","rect":{"x":0.1,"y":0.08,"w":0.8,"h":0.06},"color":"$acento","font":"sans","weight":700,"align":"center","tracking":0.35},
+{"kind":"text","text":"GRAN TORNEO","role":"title","rect":{"x":0.08,"y":0.14,"w":0.84,"h":0.18},"color":"$texto","font":"display","weight":700,"align":"center","scale":1.4,"shadow":{"color":"#00000066","blur":0.02,"offsetY":0.015}},
 {"kind":"text","text":"Premios en efectivo · Inscripción abierta","role":"subtitle","rect":{"x":0.12,"y":0.7,"w":0.76,"h":0.07},"color":"$textosuave","align":"center"},
-{"kind":"shape","shape":"rect","rect":{"x":0.3,"y":0.8,"w":0.4,"h":0.07},"fill":"$acento","radius":40},
+{"kind":"shape","shape":"rect","rect":{"x":0.3,"y":0.8,"w":0.4,"h":0.07},"fill":"$acento","radius":40,"rotation":-3},
+{"kind":"shape","shape":"star","rect":{"x":0.82,"y":0.62,"w":0.08,"h":0.08},"fill":"$acento","rotation":18}
 {"kind":"text","text":"SÁBADO 20 HS","role":"body","rect":{"x":0.3,"y":0.815,"w":0.4,"h":0.04},"color":"$fondo","font":"display","weight":700,"align":"center"}
 ]}]}`
 
