@@ -6,6 +6,11 @@ export type PackItem = {
   folder: string
   pack?: string
   search: string
+  /** Medidas reales del encabezado del archivo (scripts/dimensiones-packs.mjs). */
+  width?: number
+  height?: number
+  /** PNG con canal alfa o chunk tRNS (fondo transparente). */
+  alpha?: boolean
 }
 
 /** Saca las tildes para buscar "gato" aunque el archivo diga "gáto". */

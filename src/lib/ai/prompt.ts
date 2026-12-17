@@ -56,7 +56,7 @@ RECETA DE COMPOSICIÓN PROFESIONAL (obligatoria, en este orden de capas; lo últ
 2. VELO DE LECTURA: si hay foto de fondo, poné una forma rect negra ($fondo) con opacity 0.25..0.5 cubriendo la zona del texto (o toda la página) para que se lea. Sin velo, el texto sobre fotos queda ilegible.
 3. PROFUNDIDAD: sumá 1-3 formas grandes de apoyo detrás del contenido: elipses/rects de $acento o $superficie con opacity 0.15..0.9, en esquinas o bordes, con sangrado (pueden salir de 0..1). Crean capas y movimiento.
 4. MARCO / BORDE: un marco SVG de la sección MARCOS o un rect sin relleno (fill "#00000000", stroke $acento, strokeWidth chico, radius) como borde interior a 0.04..0.06 del borde. Enmarca y ordena.
-5. HÉROE: UNA imagen o SVG grande y protagonista (ocupa al menos 25% del ancho o 20% del área), cerca del centro o de un lado. Es lo primero que se ve después del título. No lo escondas con opacidad baja.
+5. HÉROE: UNA imagen o SVG grande y protagonista (ocupa al menos 25% del ancho o 20% del área), cerca del centro o de un lado. Es lo primero que se ve después del título. No lo escondas con opacidad baja. Usá su medida real: si es vertical ponelo en un rect alto a un lado, si es cuadrada al centro, si es horizontal en banda ancha; no lo metas en un rect de proporción contraria (con fit cover se recorta, con contain queda chico).
 6. EYEBROW: texto caption corto arriba del título (ej. "TORNEO · 2026", "NUEVO MENÚ"), con tracking natural de mayúsculas. Prepara la lectura.
 7. TÍTULO: role title. Ocupa 70..90% del ancho, máximo ~6 palabras por línea, 1 o 2 líneas. Es lo más grande de la página: manda.
 8. SUBTÍTULO / CUERPO: role subtitle o body, corto (1-2 líneas). Nunca compite con el título: mucho más chico.
@@ -112,14 +112,20 @@ EJEMPLO ESQUEMÁTICO de estructura (no copies textos ni uses esta url; es solo e
 
 function assetLine(asset: PlannerAsset): string {
   const kind = asset.kind ?? 'elemento'
-  const extra = [asset.theme, asset.style].filter(Boolean).join(' · ')
+  const dims =
+    asset.width && asset.height
+      ? `${asset.width}x${asset.height}${asset.orientation ? ` ${asset.orientation}` : ''}`
+      : undefined
+  const extra = [asset.theme, asset.style, dims, asset.alpha ? 'con alfa' : undefined]
+    .filter(Boolean)
+    .join(' · ')
   return `- ${asset.url} [${kind}${extra ? ` · ${extra}` : ''}]`
 }
 
 function assetSections(assets: PlannerAsset[]): string {
   const sections: Array<[string, PlannerAssetKind]> = [
-    ['FONDOS (la foto/patrón para background.asset; elegí UNO por propuesta)', 'fondo'],
-    ['ELEMENTOS (PNG/SVG protagonistas y secundarios)', 'elemento'],
+    ['FONDOS (la foto/patrón para background.asset; elegí UNO por propuesta y mirá su orientación: vertical para historia/flyer alto, cuadrada para posteo; en lienzo horizontal la cuadrada recorta menos)', 'fondo'],
+    ['ELEMENTOS (PNG/SVG protagonistas y secundarios; "con alfa" = fondo transparente, ideal héroe/sticker)', 'elemento'],
     ['MARCOS (bordes y marcos SVG decorativos)', 'marco'],
     ['TEXTURAS Y EFECTOS (pinceladas, destellos, veladuras)', 'textura'],
   ]

@@ -25,6 +25,8 @@ import {
 
 export type PlannerAssetKind = 'fondo' | 'elemento' | 'marco' | 'textura'
 
+export type AssetOrientation = 'horizontal' | 'vertical' | 'cuadrada'
+
 export type PlannerAsset = {
   url: string
   name: string
@@ -35,6 +37,52 @@ export type PlannerAsset = {
   kind?: PlannerAssetKind
   /** Grupo de color/estilo detectado por nombre (ej. "Neon", "Fuego"). */
   style?: string
+  /** Medidas reales del encabezado del archivo (Etapa 2). */
+  width?: number
+  height?: number
+  orientation?: AssetOrientation
+  /** PNG con fondo transparente (canal alfa/tRNS en el encabezado). */
+  alpha?: boolean
+}
+
+/** Orientación según medidas reales; las proporciones cercanas entran como cuadrada. */
+export function orientationOf(width?: number, height?: number): AssetOrientation | undefined {
+  if (!width || !height || width <= 0 || height <= 0) return undefined
+  if (width > height * 1.15) return 'horizontal'
+  if (height > width * 1.15) return 'vertical'
+  return 'cuadrada'
+}
+
+/**
+ * Orientación deseada para el formato: el pedido manda (historia,
+ * miniatura…) y si no, la proporción del preset de contexto.
+ */
+export function desiredOrientationFor(
+  query: string,
+  presetWidth: number,
+  presetHeight: number,
+): AssetOrientation {
+  const folded = foldText(query)
+  if (
+    folded.includes('vertical') ||
+    folded.includes('historia') ||
+    folded.includes('story') ||
+    folded.includes('reel') ||
+    folded.includes('9:16')
+  ) {
+    return 'vertical'
+  }
+  if (
+    folded.includes('horizontal') ||
+    folded.includes('youtube') ||
+    folded.includes('miniatura') ||
+    folded.includes('banner') ||
+    folded.includes('facebook') ||
+    folded.includes('16:9')
+  ) {
+    return 'horizontal'
+  }
+  return orientationOf(presetWidth, presetHeight) ?? 'cuadrada'
 }
 
 export type PlannerContextData = {
@@ -210,6 +258,14 @@ export function toPlannerAsset(item: PackItem): PlannerAsset {
     theme: themeOf(item),
     kind: classifyAsset(item),
     style: styleOf(item),
+    ...(item.width && item.height
+      ? {
+          width: item.width,
+          height: item.height,
+          orientation: orientationOf(item.width, item.height),
+        }
+      : {}),
+    ...(item.alpha ? { alpha: true } : {}),
   }
 }
 
@@ -227,8 +283,8 @@ export type BuildContextOptions = {
 
 type Scored = { item: PackItem; score: number }
 
-/** Puntaje de relevancia: cada término que aparece en el recurso suma. */
-function scoreItem(item: PackItem, terms: string[]): number {
+/** Puntaje de relevancia: término que aparece suma; orientación y alfa ayudan a desempatar. */
+function scoreItem(item: PackItem, terms: string[], desired?: AssetOrientation): number {
   if (terms.length === 0) return 0
   const curated = CURATED_BY_URL.get(relativeUrl(item.url))
   const haystack = foldText(
@@ -243,6 +299,26 @@ function scoreItem(item: PackItem, terms: string[]): number {
   }
   // Estar curado ayuda a desempatar entre fondos.
   if (curated) score += 1
+  // Etapa 2: orientación acorde al formato (los fondos importan más:
+  // una vertical en un lienzo horizontal recorta la mitad de la foto).
+  const orientation = orientationOf(item.width, item.height)
+  if (orientation && desired) {
+    if (item.folder === 'Fondos') {
+      if (orientation === desired) score += 4
+      else if (orientation === 'cuadrada') score += 1
+    } else if (orientation === desired || orientation === 'cuadrada') {
+      score += 1
+    }
+  }
+  // Etapa 2: si piden sticker/transparente, los PNG con alfa ganan.
+  if (
+    item.alpha &&
+    terms.some((term) =>
+      ['transparente', 'transparencia', 'sticker', 'pegatina'].includes(term),
+    )
+  ) {
+    score += 3
+  }
   return score
 }
 
@@ -329,9 +405,14 @@ function quotasFor(maxAssets: number): Record<PlannerAssetKind, number> {
 }
 
 /** Cupos y preselección de fondos curados. */
-function selectAssets(items: PackItem[], terms: string[], maxAssets: number): PlannerAsset[] {
+function selectAssets(
+  items: PackItem[],
+  terms: string[],
+  maxAssets: number,
+  desired?: AssetOrientation,
+): PlannerAsset[] {
   const usable = items.filter((item) => !isCollageMask(item))
-  const scored: Scored[] = usable.map((item) => ({ item, score: scoreItem(item, terms) }))
+  const scored: Scored[] = usable.map((item) => ({ item, score: scoreItem(item, terms, desired) }))
   const quotas = quotasFor(maxAssets)
   const chosen: PackItem[] = []
   const used = new Set<string>()
@@ -405,7 +486,8 @@ export async function buildPlannerContext(
   const items = await load().catch(() => [] as PackItem[])
 
   const terms = tokenizeQuery(options.query ?? '')
-  const assets = selectAssets(items, terms, maxAssets)
+  const desired = desiredOrientationFor(options.query ?? '', preset.width, preset.height)
+  const assets = selectAssets(items, terms, maxAssets, desired)
 
   return {
     presetId: preset.id,

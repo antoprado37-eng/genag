@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { PackItem } from '../packs'
-import { CURATED_FONDOS, buildPlannerContext, tokenizeQuery } from './context'
+import {
+  CURATED_FONDOS,
+  buildPlannerContext,
+  desiredOrientationFor,
+  orientationOf,
+  tokenizeQuery,
+} from './context'
 import { buildPlannerMessages } from './prompt'
 import type { PlannerContextData } from './context'
 
-function item(url: string, folder: string, pack: string): PackItem {
+function item(url: string, folder: string, pack: string, extra?: Partial<PackItem>): PackItem {
   const name = url.split('/').pop()?.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ') ?? url
-  return { url, name, folder, pack, search: `${folder} ${pack} ${url} ${name}` }
+  return { url, name, folder, pack, search: `${folder} ${pack} ${url} ${name}`, ...extra }
 }
 
 const pad = (n: number) => String(n).padStart(3, '0')
@@ -146,6 +154,70 @@ describe('contexto Fase A — búsqueda por palabras', () => {
   })
 })
 
+describe('Etapa 2 — dimensiones reales de los assets', () => {
+  it('clasifica la orientación por medidas reales', () => {
+    expect(orientationOf(1920, 1080)).toBe('horizontal')
+    expect(orientationOf(1080, 1920)).toBe('vertical')
+    expect(orientationOf(1080, 1080)).toBe('cuadrada')
+    expect(orientationOf(1000, 900)).toBe('cuadrada')
+    expect(orientationOf(undefined, 100)).toBeUndefined()
+  })
+
+  it('la orientación deseada sale del pedido o del preset', () => {
+    expect(desiredOrientationFor('una historia para instagram', 1080, 1080)).toBe('vertical')
+    expect(desiredOrientationFor('miniatura de youtube', 1080, 1080)).toBe('horizontal')
+    expect(desiredOrientationFor('un flyer', 1080, 1920)).toBe('vertical')
+    expect(desiredOrientationFor('un flyer', 1920, 1080)).toBe('horizontal')
+    expect(desiredOrientationFor('un posteo', 1080, 1080)).toBe('cuadrada')
+  })
+
+  it('para una historia elige primero el fondo vertical y marca medidas/alfa', async () => {
+    const items = [
+      item('packs/fondos/gamer-fondos/horizontal/fondo_gamer_horizontal.jpg', 'Fondos', 'gamer-fondos', { width: 1920, height: 1080 }),
+      item('packs/fondos/gamer-fondos/vertical/fondo_gamer_vertical.jpg', 'Fondos', 'gamer-fondos', { width: 1080, height: 1920 }),
+      item('packs/elementos/gamer-elementos/mando.png', 'Elementos', 'gamer-elementos', { width: 768, height: 768, alpha: true }),
+    ]
+    const ctx = await buildPlannerContext({
+      query: 'una historia gamer vertical',
+      loadItems: async () => items,
+    })
+    const fondos = ctx.assets.filter((asset) => asset.kind === 'fondo')
+    expect(fondos[0]?.url).toContain('fondo_gamer_vertical')
+    expect(fondos[0]).toMatchObject({ width: 1080, height: 1920, orientation: 'vertical' })
+    const hero = ctx.assets.find((asset) => asset.url.includes('mando.png'))
+    expect(hero).toMatchObject({ width: 768, height: 768, orientation: 'cuadrada', alpha: true })
+  })
+
+  it('si piden sticker transparente, el PNG con alfa queda seleccionado', async () => {
+    const items = [
+      item('packs/elementos/gamer-elementos/mando.png', 'Elementos', 'gamer-elementos', { width: 768, height: 768, alpha: true }),
+      item('packs/elementos/gamer-elementos/foto.jpg', 'Elementos', 'gamer-elementos', { width: 768, height: 768 }),
+    ]
+    const ctx = await buildPlannerContext({
+      query: 'un sticker transparente gamer',
+      loadItems: async () => items,
+    })
+    expect(ctx.assets.some((asset) => asset.alpha === true)).toBe(true)
+  })
+
+  it('el manifiesto real trae medidas de los 2.881 assets (encabezados, sin decodificar)', () => {
+    const raw = readFileSync(join(process.cwd(), 'public', 'packs-manifest.json'), 'utf8')
+    const items = JSON.parse(raw) as Array<Record<string, unknown>>
+    expect(items).toHaveLength(2881)
+    for (const item of items) {
+      expect(typeof item.width).toBe('number')
+      expect(typeof item.height).toBe('number')
+      expect(item.width as number).toBeGreaterThan(0)
+      expect(item.height as number).toBeGreaterThan(0)
+    }
+    const fondos = items.filter((item) => item.folder === 'Fondos')
+    expect(fondos.every((item) => item.width === 1080)).toBe(true)
+    const pngs = items.filter((item) => String(item.url).endsWith('.png'))
+    expect(pngs.length).toBeGreaterThan(0)
+    expect(pngs.every((item) => item.alpha === true)).toBe(true)
+  })
+})
+
 describe('prompt Fase A — receta y arquetipos', () => {
   const context: PlannerContextData = {
     presetId: 'ig-post',
@@ -161,6 +233,9 @@ describe('prompt Fase A — receta y arquetipos', () => {
         theme: 'Cyberpunk',
         kind: 'fondo',
         style: 'Neon',
+        width: 1080,
+        height: 1920,
+        orientation: 'vertical',
       },
       {
         url: 'packs/elementos/gastronomia/png/gastronomia_001.png',
@@ -169,6 +244,10 @@ describe('prompt Fase A — receta y arquetipos', () => {
         pack: 'gastronomia',
         theme: 'Gastronomia',
         kind: 'elemento',
+        width: 768,
+        height: 768,
+        orientation: 'cuadrada',
+        alpha: true,
       },
     ],
     animationIds: ['pop', 'fade'],
@@ -196,6 +275,10 @@ describe('prompt Fase A — receta y arquetipos', () => {
     expect(system).toContain('fillImage')
     expect(system).toContain('condensed')
     expect(system).toContain('Bebas Neue')
+    // Etapa 2: medidas y transparencia en las líneas de assets.
+    expect(system).toContain('1080x1920 vertical')
+    expect(system).toContain('768x768 cuadrada')
+    expect(system).toContain('con alfa')
   })
 
   it('el contexto anuncia los roles de fuente nuevos', async () => {
