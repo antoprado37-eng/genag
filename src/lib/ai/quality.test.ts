@@ -254,4 +254,48 @@ describe('puntaje de calidad visual', () => {
     expect(qualityLabel(55)).toBe('Media')
     expect(qualityLabel(54)).toBe('Baja')
   })
+
+  it('una imagen recortada con clip ocupa menos que su rectángulo (Etapa 4)', () => {
+    const plain = baseDoc('Sin clip')
+    addImage(plain.page, { x: 270, y: 270, w: 540, h: 540 })
+    const clipped = baseDoc('Con clip')
+    const hero = addImage(clipped.page, { x: 270, y: 270, w: 540, h: 540 })
+    hero.clipPathData = 'M0 0h600v600H0z'
+    expect(scoreDesign(clipped.doc).breakdown.protagonismo).toBeLessThan(
+      scoreDesign(plain.doc).breakdown.protagonismo,
+    )
+    expect(scoreDesign(clipped.doc).breakdown.protagonismo).toBeGreaterThanOrEqual(50)
+  })
+
+  it('los grupos se evalúan por sus hijos (Etapa 4)', () => {
+    const { doc, page } = baseDoc('Grupal')
+    const hero = createImageNode(page, 'packs/elementos/gamer-elementos/mando.png', 768, 768)
+    hero.x = 270
+    hero.y = 270
+    hero.width = 540
+    hero.height = 540
+    const title = createTextNode(page, 'GRAN TORNEO')
+    title.x = 90
+    title.y = 120
+    title.width = 900
+    title.height = 150
+    title.fontSize = 120
+    title.fontWeight = 700
+    page.nodes.push({
+      id: 'g-grupo-prueba',
+      type: 'group',
+      x: 90,
+      y: 120,
+      width: 900,
+      height: 690,
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      visible: true,
+      children: [hero, title],
+    })
+    const score = scoreDesign(doc)
+    expect(score.breakdown.protagonismo).toBeGreaterThanOrEqual(85)
+    expect(score.breakdown.jerarquia).toBeGreaterThan(40)
+  })
 })

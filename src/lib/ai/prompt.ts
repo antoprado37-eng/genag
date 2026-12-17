@@ -35,11 +35,13 @@ ElementSpec (rectángulos en fracciones 0..1 de la página; x/y pueden salir ape
 - { "kind": "image", "asset": "<url de la lista>", "rect": {...},
     "frame": "rect"|"circle"|"star"|"heart"|"triangle", "fit": "cover"|"contain", "radius": number,
     "focus": {"x","y"} 0..1 (dónde está el sujeto en la foto, para el recorte cover),
+    "mask": "<url de MÁSCARAS>" (recorta la foto con ese trazado; SOLO fotos JPG, nunca con frame),
     "filters": {"brightness","contrast","saturation","temperature","sharpness"} -1..1, "blur" 0..1, "grayscale"|"sepia": bool }
 - { "kind": "shape", "shape": "rect"|"ellipse"|"star"|"triangle"|"heart"|"diamond",
     "rect": {...}, "fill": "#hex", "stroke": "#hex", "strokeWidth": number, "radius": number,
     "gradient": {"from","to","angle"} }
 - { "kind": "svg", "asset": "<url de la lista>", "rect": {...}, "color": "#hex" }
+- { "kind": "group", "children": [_elementos de arriba, SIN grupos adentro]_ } (atajo semántico: píldora+texto, monograma, tarjeta de producto, paso de infografía; la caja se calcula sola, sin rect propio. Máx. 6 hijos)
 - { "kind": "table", "rect": {...}, "rows": 1..12, "cols": 1..8, "cells": ["...", ...], "headerFill": "#hex", "cellFill": "#hex" }
 - { "kind": "chart", "rect": {...}, "labels": ["..."], "values": [números], "barColor": "#hex" }
 Todos aceptan opcionalmente: "opacity" 0..1, "rotation" -180..180 (grados, gira sobre el centro),
@@ -77,7 +79,9 @@ EFECTOS CON CRITERIO (nada al azar; cada efecto cumple una función):
 - RESALTADO (highlight): para fechas o palabras clave dentro de un subtítulo, color $acento con el texto en $fondo. Reemplaza el truco de rect+píldora cuando es una sola palabra.
 - CURVA/VERTICAL: "curve" solo en badges circulares con texto corto; "vertical" solo como etiqueta lateral discreta. Nunca en títulos largos. No van juntos.
 - FOCO (focus): si sabés dónde está el sujeto de la foto (cara, producto, personaje), poné focus en ese punto (x,y 0..1) para que el recorte cover no lo corte. Si no sabés, dejalo centrado.
-- FLIP: flipX solo en un SVG/imagen decorativa asimétrica para que "mire" hacia el título. Nunca en texto ni logos con letras.`
+- FLIP: flipX solo en un SVG/imagen decorativa asimétrica para que "mire" hacia el título. Nunca en texto ni logos con letras.
+- GRUPOS ("group"): solo paquetes semánticos que se mueven juntos al editar: píldora [rect+texto], monograma [elipse+letra], tarjeta de catálogo [foto+nombre+precio], paso [número+textos]. Nada de agrupar el diseño entero ni decoración suelta. Los hijos llevan sus rects normales de página; si el paquete se rota, rotá cada hijo igual y centrado en el paquete.
+- MÁSCARAS ("mask"): recortan una FOTO JPG con un trazado orgánico/clásico de la sección MÁSCARAS. Cuando uses una, poné encima su borde.svg hermano (misma carpeta, mismo rect) para que se lea el marco. Nunca en PNG con alfa ni SVG (cortaría el dibujo), nunca junto a frame, y no en fondos de página entera.`
 
 
 const ARCHETYPES: Array<{ title: string; text: string }> = [
@@ -127,6 +131,7 @@ function assetSections(assets: PlannerAsset[]): string {
     ['FONDOS (la foto/patrón para background.asset; elegí UNO por propuesta y mirá su orientación: vertical para historia/flyer alto, cuadrada para posteo; en lienzo horizontal la cuadrada recorta menos)', 'fondo'],
     ['ELEMENTOS (PNG/SVG protagonistas y secundarios; "con alfa" = fondo transparente, ideal héroe/sticker)', 'elemento'],
     ['MARCOS (bordes y marcos SVG decorativos)', 'marco'],
+    ['MÁSCARAS (trazados para image.mask: recortan fotos JPG; vienen con su borde.svg hermano en la misma carpeta)', 'mascara'],
     ['TEXTURAS Y EFECTOS (pinceladas, destellos, veladuras)', 'textura'],
   ]
   const parts: string[] = []
@@ -162,6 +167,11 @@ export function buildPlannerMessages(
     `Respondé ÚNICAMENTE con un JSON válido con la forma { "proposals": [...] } y hasta ${maxProposals} propuestas del mismo pedido, UNA por cada arquetipo en orden (arquetipo 1, 2, 3): tienen que diferir en fondo, composición y paleta, no solo en el color del título. Nunca repitas el mismo fondo asset entre propuestas si la lista ofrece alternativas.`,
     SPEC_CONTRACT,
     COMPOSITION_RECIPE,
+    ...(context.recipe
+      ? [
+          `RECETA POR CATEGORÍA — ${context.recipe.name} (usá estas proporciones y este orden de capas; variá textos, paleta, fondo y héroe entre arquetipos):\n${context.recipe.prompt}`,
+        ]
+      : []),
     `ARQUETIPOS (una propuesta por arquetipo, en este orden):\n${archetypes}`,
     FEW_SHOT,
     `Preset preferido: ${context.presetId} (${context.presetLabel}, ${context.presetWidth}x${context.presetHeight}). Usalo salvo que el pedido pida otro tamaño o formato. Presets disponibles:\n${presetList()}`,

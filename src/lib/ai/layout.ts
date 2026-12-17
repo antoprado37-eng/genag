@@ -19,6 +19,7 @@ import {
   pageGradientSchema,
   safeParseDocument,
   type DesignDocument,
+  type GroupNode,
   type NodeAnimation,
   type Page,
   type SceneNode,
@@ -155,17 +156,35 @@ const textElementSchema = z
     message: 'curve y vertical no pueden ir juntos',
   })
 
-const imageElementSchema = z.object({
-  kind: z.literal('image'),
-  asset: z.string().min(1).max(4000),
-  frame: z.enum(['rect', 'circle', 'star', 'heart', 'triangle']).optional(),
-  radius: z.number().min(0).max(2000).optional(),
-  fit: z.enum(['cover', 'contain']).optional(),
-  /** Punto focal del recorte cover (0..1; ej. x=0.2 deja el sujeto a la izquierda). */
-  focus: focusSpecSchema.optional(),
-  filters: filtersSpecSchema.optional(),
-  ...elemBase,
-})
+const imageElementSchema = z
+  .object({
+    kind: z.literal('image'),
+    asset: z.string().min(1).max(4000),
+    frame: z.enum(['rect', 'circle', 'star', 'heart', 'triangle']).optional(),
+    radius: z.number().min(0).max(2000).optional(),
+    fit: z.enum(['cover', 'contain']).optional(),
+    /** Punto focal del recorte cover (0..1; ej. x=0.2 deja el sujeto a la izquierda). */
+    focus: focusSpecSchema.optional(),
+    filters: filtersSpecSchema.optional(),
+    /**
+     * Etapa 4: máscara SVG de la whitelist (`*_mascara.svg`). El
+     * compilador extrae su trazado y lo guarda como `clipPathData`.
+     * Solo para fotos opacas (JPG): nunca stickers PNG ni SVG.
+     */
+    mask: z.string().min(1).max(4000).optional(),
+    ...elemBase,
+  })
+  .refine((value) => !(value.mask !== undefined && value.frame && value.frame !== 'rect'), {
+    message: 'mask y frame no pueden ir juntos',
+  })
+  .refine(
+    (value) => {
+      if (value.mask === undefined) return true
+      const asset = value.asset.split('?')[0]!.toLowerCase()
+      return asset.endsWith('.jpg') || asset.endsWith('.jpeg') || asset.startsWith('data:image/jpeg')
+    },
+    { message: 'mask solo se usa con fotos JPG (no PNG ni SVG)' },
+  )
 
 const shapeElementSchema = z.object({
   kind: z.literal('shape'),
@@ -207,6 +226,30 @@ const chartElementSchema = z.object({
   ...elemBase,
 })
 
+/** Elementos que pueden ir sueltos o como hijos de un grupo (Etapa 4). */
+const leafElementSchema = z.discriminatedUnion('kind', [
+  textElementSchema,
+  imageElementSchema,
+  shapeElementSchema,
+  svgElementSchema,
+  tableElementSchema,
+  chartElementSchema,
+])
+
+/**
+ * Grupo semántico (píldora+texto, monograma, tarjeta de producto…).
+ * Sin rect ni rotación propios: la caja es la unión de los hijos y la
+ * rotación va horneada en cada hijo, igual que en el editor. Profundidad
+ * 1 a propósito: nada de grupos dentro de grupos en la spec del modelo.
+ */
+const groupElementSchema = z.object({
+  kind: z.literal('group'),
+  children: z.array(leafElementSchema).min(2).max(6),
+  opacity: z.number().min(0).max(1).optional(),
+  blendMode: blendModeSpecSchema.optional(),
+  animation: animationSpecSchema.optional(),
+})
+
 export const elementSpecSchema = z.discriminatedUnion('kind', [
   textElementSchema,
   imageElementSchema,
@@ -214,6 +257,7 @@ export const elementSpecSchema = z.discriminatedUnion('kind', [
   svgElementSchema,
   tableElementSchema,
   chartElementSchema,
+  groupElementSchema,
 ])
 
 const backgroundSchema = z.union([
@@ -234,7 +278,14 @@ export const designSpecSchema = z.object({
   background: backgroundSchema.optional(),
   palette: z.record(z.string().max(40), hexColor).optional(),
   pages: z
-    .array(z.object({ elements: z.array(elementSpecSchema).max(120) }))
+    .array(
+      z
+        .object({ elements: z.array(elementSpecSchema).max(120) })
+        .refine(
+          (page) => page.elements.filter((el) => el.kind === 'group').length <= 6,
+          { message: 'máximo 6 grupos por página' },
+        ),
+    )
     .min(1)
     .max(20),
 })
@@ -430,7 +481,10 @@ function gradientFillOf(spec: GradientFillSpec | undefined, state: CompileState)
   }
 }
 
-function applyCommon(node: SceneNode, element: ElementSpec, page: Page, state: CompileState) {
+/** Elementos sin grupo: los únicos que reciben campos comunes de Etapa 1. */
+type LeafElementSpec = Exclude<ElementSpec, { kind: 'group' }>
+
+function applyCommon(node: SceneNode, element: LeafElementSpec, page: Page, state: CompileState) {
   if (element.opacity !== undefined) node.opacity = element.opacity
   const animation = animationOf(element.animation)
   if (animation !== undefined) node.animation = animation
@@ -456,6 +510,38 @@ async function compileElement(
   page: Page,
   state: CompileState,
 ): Promise<SceneNode | null> {
+  // Etapa 4: grupo semántico. Los hijos se compilan igual que sueltos
+  // (coordenadas de página horneadas) y la caja es su unión, como en store.
+  if (element.kind === 'group') {
+    const children: SceneNode[] = []
+    for (const child of element.children) {
+      const compiled = await compileElement(child, page, state)
+      if (compiled) children.push(compiled)
+    }
+    if (children.length < 2) return null
+    const x = Math.min(...children.map((child) => child.x))
+    const y = Math.min(...children.map((child) => child.y))
+    const right = Math.max(...children.map((child) => child.x + child.width))
+    const bottom = Math.max(...children.map((child) => child.y + child.height))
+    const animation = animationOf(element.animation)
+    const group: GroupNode = {
+      id: createId('g'),
+      type: 'group',
+      x,
+      y,
+      width: Math.max(1, right - x),
+      height: Math.max(1, bottom - y),
+      rotation: 0,
+      opacity: element.opacity ?? 1,
+      locked: false,
+      visible: true,
+      children,
+      ...(element.blendMode ? { blendMode: element.blendMode } : {}),
+      ...(animation ? { animation } : {}),
+    }
+    return group
+  }
+
   const { x, y, w, h } = rectPx(element.rect, page)
 
   switch (element.kind) {
@@ -539,6 +625,28 @@ async function compileElement(
       if (element.frame && element.frame !== 'rect') node.frameShape = element.frame
       if (element.radius !== undefined) node.radius = element.radius
       if (element.filters) node.filters = { ...element.filters }
+      if (element.mask !== undefined) {
+        const resolvedMask = resolveAsset(element.mask, state.allowed, state.base)
+        if (!resolvedMask.ok) {
+          state.errors.push(resolvedMask.error)
+          return null
+        }
+        let maskText: string
+        try {
+          maskText = await state.fetchText(resolvedMask.src)
+        } catch {
+          state.errors.push(`No se pudo leer la máscara: ${element.mask}`)
+          return null
+        }
+        const pathData =
+          maskText.match(/<path\b[^>]*\bd="([^"]+)"/i)?.[1] ??
+          maskText.match(/<path\b[^>]*\bd='([^']+)'/i)?.[1]
+        if (!pathData) {
+          state.errors.push(`La máscara no tiene un trazado utilizable: ${element.mask}`)
+          return null
+        }
+        node.clipPathData = pathData
+      }
       applyCommon(node, element, page, state)
       return node
     }

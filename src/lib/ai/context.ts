@@ -8,6 +8,7 @@ import {
   themeOf,
   type PackItem,
 } from '../packs'
+import { matchRecipe, type DesignRecipe } from './recipes'
 
 /**
  * GENAG IA — contexto que se le da al modelo (Fase A de calidad visual).
@@ -23,7 +24,7 @@ import {
  * las plantillas existentes tienen lugares garantizados.
  */
 
-export type PlannerAssetKind = 'fondo' | 'elemento' | 'marco' | 'textura'
+export type PlannerAssetKind = 'fondo' | 'elemento' | 'marco' | 'textura' | 'mascara'
 
 export type AssetOrientation = 'horizontal' | 'vertical' | 'cuadrada'
 
@@ -93,6 +94,8 @@ export type PlannerContextData = {
   assets: PlannerAsset[]
   animationIds: string[]
   fontRoles: Array<{ role: string; font: string }>
+  /** Etapa 4B: receta por categoría que matchea el pedido, si hay. */
+  recipe?: DesignRecipe
 }
 
 const FONT_ROLES = [
@@ -226,13 +229,18 @@ function relativeUrl(url: string): string {
   return key
 }
 
-/** Las máscaras de collage (`*_mascara.svg`) no son decoración: se excluyen. */
-function isCollageMask(item: PackItem): boolean {
-  return foldText(relativeUrl(item.url)).includes('mascara')
+/**
+ * Etapa 4: las máscaras `*_mascara.svg` son trazados de recorte, no
+ * decoración. Solo SVG: un PNG llamado "mascara_…" (ej. la de soldar
+ * de profesiones) es un elemento común y no se toca.
+ */
+function isMaskSvg(item: PackItem): boolean {
+  return relativeUrl(item.url).toLowerCase().endsWith('mascara.svg')
 }
 
 export function classifyAsset(item: PackItem): PlannerAssetKind {
   const url = relativeUrl(item.url)
+  if (isMaskSvg(item)) return 'mascara'
   if (item.folder === 'Fondos') return 'fondo'
   if (item.folder === 'Marcos') return 'marco'
   if (item.pack === 'pinceladas-texturas' || item.pack === 'efectos-especiales') {
@@ -365,15 +373,17 @@ function pickDiverse(scored: Scored[], quota: number, exclude: Set<string>): Pac
 
 function quotasFor(maxAssets: number): Record<PlannerAssetKind, number> {
   const fractions: Array<[PlannerAssetKind, number]> = [
-    ['fondo', 0.22],
-    ['elemento', 0.4],
-    ['marco', 0.18],
+    ['fondo', 0.2],
+    ['elemento', 0.36],
+    ['marco', 0.16],
+    ['mascara', 0.08],
     ['textura', 0.2],
   ]
   const quotas: Record<PlannerAssetKind, number> = {
     fondo: 0,
     elemento: 0,
     marco: 0,
+    mascara: 0,
     textura: 0,
   }
   let assigned = 0
@@ -411,7 +421,7 @@ function selectAssets(
   maxAssets: number,
   desired?: AssetOrientation,
 ): PlannerAsset[] {
-  const usable = items.filter((item) => !isCollageMask(item))
+  const usable = items
   const scored: Scored[] = usable.map((item) => ({ item, score: scoreItem(item, terms, desired) }))
   const quotas = quotasFor(maxAssets)
   const chosen: PackItem[] = []
@@ -441,7 +451,7 @@ function selectAssets(
   // topes: si un tipo tiene pocos recursos relevantes, no se rellena
   // con recursos sin coincidencia. Solo si un tipo no tiene NADA
   // relevante (o no hay pedido) se ofrecen opciones diversas de ese tipo.
-  for (const kind of ['fondo', 'elemento', 'marco', 'textura'] as const) {
+  for (const kind of ['fondo', 'elemento', 'marco', 'mascara', 'textura'] as const) {
     const already = chosen.filter((item) => classifyAsset(item) === kind).length
     const missing = quotas[kind] - already
     if (missing <= 0) continue
@@ -452,6 +462,37 @@ function selectAssets(
     for (const item of picked) {
       chosen.push(item)
       used.add(relativeUrl(item.url))
+    }
+  }
+
+  // 2b) Etapa 4: cada máscara elegida trae su borde.svg hermano (misma
+  // carpeta del pack). Si no entró por cupo, ocupa el lugar del marco
+  // de menor puntaje o entra si hay lugar dentro del cupo de marcos.
+  const scoreByUrl = new Map(scored.map((entry) => [relativeUrl(entry.item.url), entry.score]))
+  for (const item of [...chosen]) {
+    if (classifyAsset(item) !== 'mascara') continue
+    const dir = relativeUrl(item.url).slice(0, relativeUrl(item.url).lastIndexOf('/') + 1)
+    const siblingUrl = `${dir}borde.svg`
+    if (used.has(siblingUrl)) continue
+    const sibling = usable.find((candidate) => relativeUrl(candidate.url) === siblingUrl)
+    if (!sibling) continue
+    const marcosChosen = chosen.filter((entry) => classifyAsset(entry) === 'marco')
+    if (marcosChosen.length < quotas.marco) {
+      chosen.push(sibling)
+      used.add(siblingUrl)
+    } else if (marcosChosen.length > 0) {
+      const victim = marcosChosen.reduce((worst, entry) =>
+        (scoreByUrl.get(relativeUrl(entry.url)) ?? 0) <
+        (scoreByUrl.get(relativeUrl(worst.url)) ?? 0)
+          ? entry
+          : worst,
+      )
+      const at = chosen.indexOf(victim)
+      if (at >= 0) {
+        chosen[at] = sibling
+        used.delete(relativeUrl(victim.url))
+        used.add(siblingUrl)
+      }
     }
   }
 
@@ -497,5 +538,6 @@ export async function buildPlannerContext(
     assets,
     animationIds: MOTION_PRESETS.map((presetEntry) => presetEntry.id),
     fontRoles: FONT_ROLES,
+    recipe: matchRecipe(options.query ?? ''),
   }
 }

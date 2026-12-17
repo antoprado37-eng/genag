@@ -7,6 +7,7 @@ const fakeCtx: CompileContext = {
     'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
     'packs/elementos/gastronomia/png/gastronomia_001.png',
     'packs/elementos/ejemplo.svg',
+    'packs/marcos/collage-marcos/botanico/f061/mascara.svg',
   ],
   measureImage: async () => ({ width: 2000, height: 1000 }),
   fetchText: async () => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#111111" d="M0 0h100v100z"/></svg>',
@@ -536,5 +537,158 @@ describe('Etapa 1 — capacidades visuales expuestas', () => {
       fakeCtx,
     )
     expect(badBlend.ok).toBe(false)
+  })
+})
+
+describe('Etapa 4 — grupos y máscaras', () => {
+  const page1 = (elements: unknown[], extra: Record<string, unknown> = {}) => ({
+    name: 'Etapa 4',
+    presetId: 'ig-post',
+    palette: { acento: '#ffd23f', fondo: '#14101f' },
+    ...extra,
+    pages: [{ elements }],
+  })
+
+  it('compila un grupo semántico con caja = unión de los hijos', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'group',
+          children: [
+            { kind: 'shape', shape: 'rect', fill: '$acento', radius: 40, rotation: -3, rect: { x: 0.3, y: 0.8, w: 0.4, h: 0.07 } },
+            { kind: 'text', text: 'SÁBADO 20 HS', role: 'body', font: 'condensed', weight: 700, color: '$fondo', rotation: -3, rect: { x: 0.3, y: 0.815, w: 0.4, h: 0.045 } },
+          ],
+        },
+        {
+          kind: 'text', text: 'fuera', role: 'caption', rect: { x: 0.4, y: 0.05, w: 0.2, h: 0.05 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [group, solo] = result.doc.pages[0]!.nodes
+    expect(solo?.type).toBe('text')
+    if (group?.type === 'group') {
+      expect(group.rotation).toBe(0)
+      expect(group.x).toBe(324)
+      expect(group.y).toBe(864)
+      expect(group.width).toBe(432)
+      expect(group.height).toBe(76)
+      expect(group.children.map((c) => c.type)).toEqual(['rect', 'text'])
+      const ids = [group.id, ...group.children.map((c) => c.id)]
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(group.children[1]).toMatchObject({ rotation: -3 })
+    }
+  })
+
+  it('rechaza grupos anidados y más de 6 grupos por página', async () => {
+    const nested = await compileDesign(
+      page1([
+        {
+          kind: 'group',
+          children: [
+            {
+              kind: 'group',
+              children: [
+                { kind: 'shape', shape: 'rect', fill: '#ffffff', rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+                { kind: 'shape', shape: 'rect', fill: '#ffffff', rect: { x: 0.1, y: 0.3, w: 0.2, h: 0.1 } },
+              ],
+            },
+            { kind: 'shape', shape: 'rect', fill: '#ffffff', rect: { x: 0.5, y: 0.1, w: 0.2, h: 0.1 } },
+          ],
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(nested.ok).toBe(false)
+
+    const pill = {
+      kind: 'group',
+      children: [
+        { kind: 'shape', shape: 'rect', fill: '#ffffff', rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.08 } },
+        { kind: 'text', text: 'X', rect: { x: 0.1, y: 0.11, w: 0.2, h: 0.05 } },
+      ],
+    }
+    const many = await compileDesign(page1(Array(7).fill(pill)), fakeCtx)
+    expect(many.ok).toBe(false)
+  })
+
+  it('extrae el trazado de la máscara a clipPathData', async () => {
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'image', asset: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+          rect: { x: 0.15, y: 0.2, w: 0.45, h: 0.5 }, fit: 'cover',
+          mask: 'packs/marcos/collage-marcos/botanico/f061/mascara.svg',
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const node = result.doc.pages[0]!.nodes[0]!
+    if (node.type === 'image') {
+      expect(node.clipPathData).toBe('M0 0h100v100z')
+      expect(node.frameShape).toBeUndefined()
+    }
+  })
+
+  it('rechaza mask+frame, mask en PNG y máscara no autorizada', async () => {
+    const withFrame = await compileDesign(
+      page1([
+        {
+          kind: 'image', asset: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+          frame: 'circle', mask: 'packs/marcos/collage-marcos/botanico/f061/mascara.svg',
+          rect: { x: 0.1, y: 0.1, w: 0.4, h: 0.4 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(withFrame.ok).toBe(false)
+
+    const onPng = await compileDesign(
+      page1([
+        {
+          kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+          mask: 'packs/marcos/collage-marcos/botanico/f061/mascara.svg',
+          rect: { x: 0.1, y: 0.1, w: 0.4, h: 0.4 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(onPng.ok).toBe(false)
+
+    const unauthorized = await compileDesign(
+      page1([
+        {
+          kind: 'image', asset: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+          mask: 'packs/marcos/no-autorizada.svg',
+          rect: { x: 0.1, y: 0.1, w: 0.4, h: 0.4 },
+        },
+      ]),
+      fakeCtx,
+    )
+    expect(unauthorized.ok).toBe(false)
+    if (!unauthorized.ok) expect(unauthorized.errors.join(' ')).toContain('no autorizado')
+  })
+
+  it('una máscara sin trazado utilizable falla con error claro', async () => {
+    const ctx = {
+      ...fakeCtx,
+      fetchText: async () => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>',
+    }
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'image', asset: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+          mask: 'packs/marcos/collage-marcos/botanico/f061/mascara.svg',
+          rect: { x: 0.1, y: 0.1, w: 0.4, h: 0.4 },
+        },
+      ]),
+      ctx,
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors.join(' ')).toContain('trazado')
   })
 })

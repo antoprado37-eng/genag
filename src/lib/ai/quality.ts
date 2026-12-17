@@ -265,7 +265,14 @@ function scorePage(page: Page): QualityBreakdown {
   // ---- Protagonismo: el elemento más grande que llama la atención.
   let heroArea = 0
   for (const node of content) {
-    const frac = areaOf(clippedRect(node, page)) / pageArea
+    let frac = areaOf(clippedRect(node, page)) / pageArea
+    // Etapa 4: lo recortado (clip o marco con forma) ocupa menos que su rect.
+    if (
+      node.type === 'image' &&
+      (node.clipPathData || (node.frameShape && node.frameShape !== 'rect'))
+    ) {
+      frac *= 0.78
+    }
     if (node.type === 'image' && frac <= 0.9) heroArea = Math.max(heroArea, frac)
     else if (node.type === 'svg' && frac <= 0.5) heroArea = Math.max(heroArea, frac)
     else if (node.type === 'text' && node.fontSize >= page.width * 0.065) {

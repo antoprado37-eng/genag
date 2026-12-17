@@ -5,6 +5,7 @@ import type { PackItem } from '../packs'
 import {
   CURATED_FONDOS,
   buildPlannerContext,
+  classifyAsset,
   desiredOrientationFor,
   orientationOf,
   tokenizeQuery,
@@ -58,7 +59,12 @@ function fakeItems(): PackItem[] {
   for (let i = 1; i <= 5; i++) {
     marcos.push(item(`packs/marcos/collage-marcos/botanico/f00${i}/borde.svg`, 'Marcos', 'collage-marcos'))
   }
-  // Máscaras de collage: no son decoración y no deben llegar al modelo.
+  // Etapa 4: máscaras con su borde hermano en la misma carpeta.
+  marcos.push(item('packs/marcos/collage-marcos/botanico/f061/mascara.svg', 'Marcos', 'collage-marcos', { width: 600, height: 600 }))
+  marcos.push(item('packs/marcos/collage-marcos/botanico/f061/borde.svg', 'Marcos', 'collage-marcos', { width: 600, height: 600 }))
+  marcos.push(item('packs/marcos/collage-marcos/gamer/f041/mascara.svg', 'Marcos', 'gamer-marcos', { width: 600, height: 600 }))
+  marcos.push(item('packs/marcos/collage-marcos/gamer/f041/borde.svg', 'Marcos', 'gamer-marcos', { width: 600, height: 600 }))
+  // Máscaras de sets de collage (foto_1_mascara.svg).
   marcos.push(item('packs/marcos/marcos-para-fotos/10_collages/100_collage_10/foto_1_mascara.svg', 'Marcos', 'marcos-para-fotos'))
   marcos.push(item('packs/marcos/marcos-para-fotos/10_collages/100_collage_10/foto_2_mascara.svg', 'Marcos', 'marcos-para-fotos'))
 
@@ -97,8 +103,10 @@ describe('contexto Fase A — búsqueda por palabras', () => {
     // Nada del bloque consecutivo animales_001..030 del índice.
     const animales = urls.filter((url) => url.includes('/animales/'))
     expect(animales.length).toBeLessThanOrEqual(2)
-    // Sin máscaras de collage.
-    expect(urls.some((url) => url.includes('mascara'))).toBe(false)
+    // Las máscaras llegan como kind propio acotado (Etapa 4), nunca como decoración.
+    const mascaraAssets = ctx.assets.filter((asset) => asset.kind === 'mascara')
+    expect(mascaraAssets.length).toBeLessThanOrEqual(4)
+    expect(ctx.assets.filter((asset) => asset.url.includes('mascara') && asset.kind !== 'mascara')).toHaveLength(0)
   })
 
   it('la selección incluye todos los tipos: fondo, elemento, marco y textura', async () => {
@@ -218,6 +226,61 @@ describe('Etapa 2 — dimensiones reales de los assets', () => {
   })
 })
 
+describe('Etapa 4 — máscaras y borde hermano', () => {
+  it('clasifica las máscaras SVG como mascara y no toca PNGs llamados mascara', () => {
+    expect(
+      classifyAsset(item('packs/marcos/collage-marcos/botanico/f061/mascara.svg', 'Marcos', 'collage-marcos')),
+    ).toBe('mascara')
+    expect(
+      classifyAsset(
+        item('packs/elementos/profesiones/02_soldadura_y_metalurgia/23_mascara_guantes.png', 'Elementos', 'profesiones'),
+      ),
+    ).toBe('elemento')
+    expect(
+      classifyAsset(item('packs/marcos/collage-marcos/botanico/f061/borde.svg', 'Marcos', 'collage-marcos')),
+    ).toBe('marco')
+  })
+
+  it('la selección incluye máscaras con cupo chico y trae el borde hermano', async () => {
+    const ctx = await buildPlannerContext({
+      query: 'invitación botanica con foto',
+      loadItems: async () => fakeItems(),
+    })
+    const mascara = ctx.assets.find(
+      (asset) => asset.kind === 'mascara' && asset.url.includes('botanico/f061'),
+    )
+    expect(mascara).toBeTruthy()
+    const sibling = ctx.assets.find(
+      (asset) => asset.url === 'packs/marcos/collage-marcos/botanico/f061/borde.svg',
+    )
+    expect(sibling?.kind).toBe('marco')
+    expect(ctx.assets.filter((asset) => asset.kind === 'mascara').length).toBeLessThanOrEqual(4)
+  })
+
+  it('el borde hermano entra aunque el cupo de marcos lo haya dejado afuera', async () => {
+    const marco = (n: number) =>
+      item(`packs/marcos/collage-marcos/botanico/f00${n}/borde.svg`, 'Marcos', 'collage-marcos')
+    const items = [
+      item('packs/marcos/collage-marcos/botanico/f061/mascara.svg', 'Marcos', 'collage-marcos'),
+      marco(1),
+      marco(2),
+      marco(3),
+      marco(4),
+      // El hermano va último: sin la garantía Etapa 4 quedaría afuera del cupo.
+      item('packs/marcos/collage-marcos/botanico/f061/borde.svg', 'Marcos', 'collage-marcos'),
+    ]
+    const ctx = await buildPlannerContext({
+      query: 'botanico',
+      maxAssets: 12,
+      loadItems: async () => items,
+    })
+    expect(ctx.assets.some((asset) => asset.kind === 'mascara')).toBe(true)
+    expect(
+      ctx.assets.some((asset) => asset.url.endsWith('botanico/f061/borde.svg')),
+    ).toBe(true)
+  })
+})
+
 describe('prompt Fase A — receta y arquetipos', () => {
   const context: PlannerContextData = {
     presetId: 'ig-post',
@@ -279,6 +342,10 @@ describe('prompt Fase A — receta y arquetipos', () => {
     expect(system).toContain('1080x1920 vertical')
     expect(system).toContain('768x768 cuadrada')
     expect(system).toContain('con alfa')
+    // Etapa 4: grupos, máscaras y receta por categoría en el contrato.
+    expect(system).toContain('"kind": "group"')
+    expect(system).toContain('MÁSCARAS')
+    expect(system).toContain('"mask"')
   })
 
   it('el contexto anuncia los roles de fuente nuevos', async () => {
