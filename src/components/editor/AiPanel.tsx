@@ -5,9 +5,10 @@ import type { DesignDocument } from '../../lib/document/schema'
 import type { Command } from '../../lib/editor/commands'
 import { useEditorStore } from '../../lib/editor/store'
 import { ByokProvider, OllamaProvider } from '../../lib/ai/providers'
-import { planDesigns } from '../../lib/ai/planner'
+import { planDesigns, reviseProposal, type Proposal } from '../../lib/ai/planner'
 import { renderDesignPreview } from '../../lib/ai/preview'
-import { qualityLabel } from '../../lib/ai/quality'
+import { qualityLabel, type QualityScore } from '../../lib/ai/quality'
+import { buildPlannerContext } from '../../lib/ai/context'
 
 /**
  * GENAG IA — panel de chat del editor (Fase 3).
@@ -67,8 +68,13 @@ type ChatMessage = { role: 'user' | 'assistant' | 'error'; text: string }
 
 type ProposalCard = {
   doc: DesignDocument
+  /** Spec que generó el doc: se conserva para poder pedir ajustes (Etapa 6B). */
+  spec?: Proposal['spec']
   /** Puntaje visual 0..100 (Etapa 3); las tarjetas van ordenadas por él. */
   score?: number
+  scoreBreakdown?: QualityScore['breakdown']
+  warnings?: string[]
+  promptText?: string
   preview?: string
   previewError?: string
   applied?: boolean
@@ -88,6 +94,8 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
     },
   ])
   const [proposals, setProposals] = useState<ProposalCard[]>([])
+  const [adjustingIndex, setAdjustingIndex] = useState<number | null>(null)
+  const promptRef = useRef<HTMLTextAreaElement | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -106,25 +114,122 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
     setMessages((current) => [...current, message])
   }
 
+  function makeProvider() {
+    return config.kind === 'ollama'
+      ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
+      : new ByokProvider({
+          baseUrl: config.byokBase,
+          model: config.byokModel,
+          apiKey: config.apiKey,
+        })
+  }
+
   async function enviar() {
     const text = prompt.trim()
     if (!text || sending) return
     setPrompt('')
     setSending(true)
-    setStatus('Armando el contexto…')
-    setProposals([])
     setShowConfig(false)
     pushMessage({ role: 'user', text })
+
+    // Etapa 6B: si hay una tarjeta en modo ajuste, se revisa esa propuesta.
+    if (adjustingIndex !== null) {
+      const target = adjustingIndex
+      setAdjustingIndex(null)
+      const card = proposals[target]
+      setStatus('Revisando la propuesta…')
+      try {
+        if (!card?.spec) {
+          pushMessage({
+            role: 'error',
+            text: 'No pude ajustar esa propuesta porque faltan sus datos. Pedila de nuevo.',
+          })
+          return
+        }
+        const base: Proposal = {
+          spec: card.spec,
+          doc: card.doc,
+          warnings: card.warnings ?? [],
+          score: {
+            total: card.score ?? 0,
+            breakdown: card.scoreBreakdown ?? {
+              protagonismo: 0, jerarquia: 0, cobertura: 0, contraste: 0, composicion: 0,
+            },
+            warnings: card.warnings ?? [],
+          },
+        }
+        const context = await buildPlannerContext({
+          query: `${card.promptText ?? card.doc.name} ${text}`,
+        })
+        const result = await reviseProposal(base, text, {
+          provider: makeProvider(),
+          context,
+        })
+        if (!result.ok || !result.proposals[0]) {
+          pushMessage({
+            role: 'error',
+            text: `No pude ajustar el diseño: ${result.ok ? 'la revisión no devolvió propuestas' : result.errors.join(' ')}`,
+          })
+          return
+        }
+        const revised = result.proposals[0]
+        if (revised.score.total < base.score.total) {
+          pushMessage({
+            role: 'assistant',
+            text: `El ajuste quedó con menor puntaje (${revised.score.total} contra ${base.score.total}) y dejé la propuesta original.`,
+          })
+          return
+        }
+        setProposals((current) =>
+          current.map((entry, j) =>
+            j === target
+              ? {
+                  ...entry,
+                  doc: revised.doc,
+                  spec: revised.spec,
+                  score: revised.score.total,
+                  scoreBreakdown: revised.score.breakdown,
+                  warnings: revised.warnings,
+                  preview: undefined,
+                  previewError: undefined,
+                  applied: false,
+                }
+              : entry,
+          ),
+        )
+        pushMessage({
+          role: 'assistant',
+          text: `Propuesta ajustada (puntaje ${revised.score.total}). Revisá la vista previa y tocá Aplicar si te gusta.`,
+        })
+        setStatus('Armando la vista previa…')
+        try {
+          const preview = await renderDesignPreview(revised.doc)
+          setProposals((current) =>
+            current.map((entry, j) => (j === target ? { ...entry, preview } : entry)),
+          )
+        } catch {
+          setProposals((current) =>
+            current.map((entry, j) =>
+              j === target ? { ...entry, previewError: 'No se pudo cargar la vista previa' } : entry,
+            ),
+          )
+        }
+      } catch (error) {
+        pushMessage({
+          role: 'error',
+          text: `No pude ajustar el diseño: ${error instanceof Error ? error.message : String(error)}`,
+        })
+      } finally {
+        setSending(false)
+        setStatus('')
+      }
+      return
+    }
+
+    setStatus('Armando el contexto…')
+    setProposals([])
     try {
-      const provider =
-        config.kind === 'ollama'
-          ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
-          : new ByokProvider({
-              baseUrl: config.byokBase,
-              model: config.byokModel,
-              apiKey: config.apiKey,
-            })
-      const result = await planDesigns(text, { provider, onStatus: setStatus })
+      const result = await planDesigns(text, { provider: makeProvider(), onStatus: setStatus })
       if (!result.ok) {
         pushMessage({
           role: 'error',
@@ -138,7 +243,14 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
         text: `Te armé ${result.proposals.length} propuesta/s, ordenadas de mejor a peor según su calidad visual. Tocá Aplicar en la que te guste — se suma como página nueva sin tocar la actual.`,
       })
       setProposals(
-        result.proposals.map((proposal) => ({ doc: proposal.doc, score: proposal.score.total })),
+        result.proposals.map((proposal) => ({
+          doc: proposal.doc,
+          spec: proposal.spec,
+          score: proposal.score.total,
+          scoreBreakdown: proposal.score.breakdown,
+          warnings: proposal.warnings,
+          promptText: text,
+        })),
       )
 
       for (let i = 0; i < result.proposals.length; i++) {
@@ -200,6 +312,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   }
 
   function descartar(index: number) {
+    setAdjustingIndex(null)
     setProposals((current) => current.filter((_, j) => j !== index))
   }
 
@@ -524,6 +637,23 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   >
                     Descartar
                   </button>
+                  {proposal.spec && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAdjustingIndex(index)
+                        promptRef.current?.focus()
+                      }}
+                      aria-pressed={adjustingIndex === index}
+                      className={`rounded-full border px-2.5 py-1.5 text-xs transition ${
+                        adjustingIndex === index
+                          ? 'border-accent bg-accent/15 text-violet-950'
+                          : 'border-line text-violet-900 hover:bg-surface-2'
+                      }`}
+                    >
+                      Ajustar
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -535,6 +665,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
       <div className="border-t border-line p-3">
         <div className="flex items-end gap-2">
           <textarea
+            ref={promptRef}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             onKeyDown={(event) => {
@@ -544,7 +675,11 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
               }
             }}
             rows={2}
-            placeholder="Pedime un diseño… ej.: un flyer gamer para un torneo de fútbol"
+            placeholder={
+              adjustingIndex !== null
+                ? '¿Qué cambio querés en esta propuesta? ej.: título más grande, fondo más oscuro'
+                : 'Pedime un diseño… ej.: un flyer gamer para un torneo de fútbol'
+            }
             aria-label="Pedido para GENAG IA"
             className="min-h-10 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
           />

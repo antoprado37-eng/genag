@@ -27,6 +27,7 @@ import {
 import { DEFAULT_PRESET, PRESETS } from '../formats'
 import { MOTION_PRESETS } from '../editor/motion'
 import { coverCropFor, parseSvgSize } from '../assets/image'
+import { cargarLetra } from '../letras'
 
 /**
  * GENA AI — Fase 1: compilador de especificaciones declarativas a documentos.
@@ -293,6 +294,8 @@ export const designSpecSchema = z.object({
 export type DesignSpec = z.infer<typeof designSpecSchema>
 export type ElementSpec = z.infer<typeof elementSpecSchema>
 
+export type AssetBox = readonly [number, number, number, number]
+
 export type CompileContext = {
   /** URLs autorizadas tal como vienen en la spec (relativas `packs/...`). */
   allowedAssets?: ReadonlySet<string> | readonly string[]
@@ -301,6 +304,18 @@ export type CompileContext = {
   /** Lee el texto de un SVG. Por defecto `fetch`. */
   fetchText?: (url: string) => Promise<string>
   baseUrl?: string
+  /**
+   * Etapa 5A: mide el ancho en px de un texto con una fuente CSS dada.
+   * Si falta, se mide en el navegador con canvas (fuentes cargadas).
+   * Sin medición disponible el texto queda tal cual (compatibilidad).
+   */
+  measureText?: (text: string, fontCss: string, letterSpacingPx: number) => number
+  /**
+   * Etapa 6A: caja del sujeto visible dentro del asset [x0,y0,x1,y1]
+   * como fracción del lienzo. El compilador recorta los márgenes
+   * transparentes antes del contain/cover para que el héroe se agrande.
+   */
+  assetBoxes?: ReadonlyMap<string, AssetBox> | Record<string, AssetBox>
 }
 
 export type CompileResult =
@@ -437,6 +452,11 @@ type CompileState = {
   palette?: Record<string, string>
   warnings: string[]
   errors: string[]
+  /** Etapa 5A: medición de texto inyectada (tests) o undefined = canvas. */
+  measureText?: CompileContext['measureText']
+  /** Etapa 6A: cajas de sujeto por URL. */
+  assetBoxes?: Map<string, AssetBox>
+  textMeasureCache: Map<string, number | undefined>
 }
 
 type ShadowSpec = z.infer<typeof shadowSpecSchema>
@@ -505,6 +525,129 @@ function rectPx(rect: RectSpec, page: Page) {
   }
 }
 
+function normalizeAssetBoxes(
+  input: CompileContext['assetBoxes'],
+): Map<string, AssetBox> | undefined {
+  if (!input) return undefined
+  const map = new Map<string, AssetBox>()
+  const entries = input instanceof Map ? input.entries() : Object.entries(input)
+  for (const [key, box] of entries) map.set(key, box)
+  return map
+}
+
+function lookupAssetBox(
+  state: CompileState,
+  asset: string,
+  resolvedSrc: string,
+): AssetBox | undefined {
+  const boxes = state.assetBoxes
+  if (!boxes) return undefined
+  const keys = [
+    asset,
+    resolvedSrc,
+    resolvedSrc.replace(/^\//, ''),
+    resolvedSrc.includes('/packs/') ? `packs/${resolvedSrc.split('/packs/').slice(1).join('/packs/')}` : resolvedSrc,
+  ]
+  for (const key of keys) {
+    const box = boxes.get(key)
+    if (box) return box
+  }
+  return undefined
+}
+
+let measureCanvas: CanvasRenderingContext2D | null | undefined
+
+/** Ancho en px de un texto; undefined si no se puede medir en este entorno. */
+async function measureTextWidth(
+  state: CompileState,
+  text: string,
+  fontFamily: string,
+  fontSize: number,
+  weight: number,
+  style: string,
+  letterSpacingPx: number,
+): Promise<number | undefined> {
+  const fontCss = `${style} ${weight} ${fontSize}px ${fontFamily}`
+  const cacheKey = `${fontCss}|${letterSpacingPx}|${text}`
+  if (state.textMeasureCache.has(cacheKey)) return state.textMeasureCache.get(cacheKey)
+  let result: number | undefined
+  if (state.measureText) {
+    result = state.measureText(text, fontCss, letterSpacingPx)
+  } else if (typeof document !== 'undefined') {
+    try {
+      await cargarLetra(fontFamily).catch(() => undefined)
+      if (measureCanvas === undefined) {
+        measureCanvas =
+          document.createElement('canvas').getContext('2d') ?? null
+      }
+      if (measureCanvas) {
+        measureCanvas.font = fontCss
+        result =
+          measureCanvas.measureText(text).width +
+          letterSpacingPx * Math.max(0, text.length - 1)
+      }
+    } catch {
+      result = undefined
+    }
+  }
+  state.textMeasureCache.set(cacheKey, result)
+  return result
+}
+
+/**
+ * Etapa 5A: encoge la fuente (piso 55%) hasta que el texto entre en las
+ * líneas que permite el rect. Sin medición disponible devuelve el tamaño.
+ */
+async function fittedFontSize(
+  state: CompileState,
+  text: string,
+  rectW: number,
+  rectH: number,
+  fontFamily: string,
+  weight: number,
+  style: string,
+  trackingFraction: number,
+  lineHeight: number,
+  initialSize: number,
+): Promise<number> {
+  const words = text.split(/\s+/).filter(Boolean)
+  if (words.length === 0) return initialSize
+  let size = initialSize
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const letterSpacingPx = Math.round(trackingFraction * size)
+    const spaceWidth =
+      (await measureTextWidth(state, ' ', fontFamily, size, weight, style, letterSpacingPx)) ??
+      size * 0.3
+    let lines = 1
+    let lineWidth = 0
+    let measurable = true
+    for (const word of words) {
+      const wordWidth = await measureTextWidth(
+        state, word, fontFamily, size, weight, style, letterSpacingPx,
+      )
+      if (wordWidth === undefined) {
+        measurable = false
+        break
+      }
+      const next = lineWidth === 0 ? wordWidth : lineWidth + spaceWidth + wordWidth
+      if (next > rectW && lineWidth > 0) {
+        lines += 1
+        lineWidth = wordWidth
+      } else {
+        lineWidth = next
+      }
+    }
+    if (!measurable) return size
+    const allowedLines = Math.max(1, Math.floor(rectH / Math.max(1, size * lineHeight)))
+    if (lines <= allowedLines) return size
+    const floor = Math.max(8, Math.round(initialSize * 0.55))
+    const nextSize = Math.max(floor, Math.round(size * 0.85))
+    if (nextSize === size) return size
+    size = nextSize
+  }
+  return size
+}
+
 async function compileElement(
   element: ElementSpec,
   page: Page,
@@ -547,22 +690,47 @@ async function compileElement(
   switch (element.kind) {
     case 'text': {
       const node = createTextNode(page, element.text)
-      const fontSize = Math.min(
+      const initialFontSize = Math.min(
         500,
         Math.max(8, Math.round(page.width * ROLE_SIZE[element.role] * (element.scale ?? 1))),
       )
+      const fontFamily = roleFontValue(element.font ?? (element.role === 'title' ? 'display' : 'sans'))
+      const fontWeight = element.weight ?? (element.role === 'title' || element.role === 'subtitle' ? 700 : 400)
+      const fontStyle = element.italic ? 'italic' : 'normal'
+      const effectiveLineHeight = element.lineHeight ?? node.lineHeight
+      // Etapa 5A: sin curva/vertical (el ajuste por líneas no aplica ahí).
+      const fontSize =
+        element.curve !== undefined || element.vertical === true
+          ? initialFontSize
+          : await fittedFontSize(
+              state,
+              element.text,
+              w,
+              h,
+              fontFamily,
+              fontWeight,
+              fontStyle,
+              element.tracking ?? 0,
+              effectiveLineHeight,
+              initialFontSize,
+            )
+      if (fontSize < initialFontSize) {
+        state.warnings.push(
+          `Texto ajustado para entrar en su caja: "${element.text.slice(0, 28)}"`,
+        )
+      }
       node.x = x
       node.y = y
       node.width = w
       node.height = Math.max(Math.round(fontSize * 1.3), h)
       node.fontSize = fontSize
-      node.fontFamily = roleFontValue(element.font ?? (element.role === 'title' ? 'display' : 'sans'))
+      node.fontFamily = fontFamily
       node.fill = resolveColor(element.color, state.palette) ?? '#111827'
       node.stroke = resolveColor(element.stroke, state.palette) ?? node.fill
       node.strokeWidth = element.strokeWidth ?? 0
-      node.fontWeight = element.weight ?? (element.role === 'title' || element.role === 'subtitle' ? 700 : 400)
+      node.fontWeight = fontWeight
       node.textAlign = element.align ?? (element.role === 'body' || element.role === 'caption' ? 'left' : 'center')
-      node.fontStyle = element.italic ? 'italic' : 'normal'
+      node.fontStyle = fontStyle
       if (element.tracking !== undefined) {
         node.letterSpacing = Math.round(element.tracking * fontSize)
       }
@@ -604,23 +772,49 @@ async function compileElement(
         state.warnings.push(`Sin medida real para ${element.asset}: se usó ${FALLBACK_SIZE.width}×${FALLBACK_SIZE.height}`)
       }
       const node = createImageNode(page, resolved.src, Math.max(1, natural.width), Math.max(1, natural.height))
+      // Etapa 6A: recortar los márgenes transparentes a la caja del sujeto.
+      const subjectBox = lookupAssetBox(state, element.asset, resolved.src)
+      let subjectCrop: { left: number; top: number; right: number; bottom: number } | undefined
+      let effW = natural.width
+      let effH = natural.height
+      if (subjectBox) {
+        const pad = 0.02
+        const left = Math.max(0, subjectBox[0] - pad)
+        const top = Math.max(0, subjectBox[1] - pad)
+        const right = Math.max(0, 1 - Math.min(1, subjectBox[2] + pad))
+        const bottom = Math.max(0, 1 - Math.min(1, subjectBox[3] + pad))
+        if (1 - left - right < 0.96 || 1 - top - bottom < 0.96) {
+          subjectCrop = { left, top, right, bottom }
+          effW = Math.max(1, Math.round(natural.width * (1 - left - right)))
+          effH = Math.max(1, Math.round(natural.height * (1 - top - bottom)))
+        }
+      }
       const fit = element.fit ?? 'cover'
       if (fit === 'contain') {
-        const scale = Math.min(w / natural.width, h / natural.height)
-        const fitW = Math.max(1, Math.round(natural.width * scale))
-        const fitH = Math.max(1, Math.round(natural.height * scale))
+        const scale = Math.min(w / effW, h / effH)
+        const fitW = Math.max(1, Math.round(effW * scale))
+        const fitH = Math.max(1, Math.round(effH * scale))
         node.x = Math.round(x + (w - fitW) / 2)
         node.y = Math.round(y + (h - fitH) / 2)
         node.width = fitW
         node.height = fitH
+        if (subjectCrop) node.crop = subjectCrop
       } else {
         node.x = x
         node.y = y
         node.width = w
         node.height = h
-        node.crop = element.focus
-          ? coverCropWithFocus(w, h, natural.width, natural.height, element.focus)
-          : coverCropFor(w, h, natural.width, natural.height)
+        const innerCrop = element.focus
+          ? coverCropWithFocus(w, h, effW, effH, element.focus)
+          : coverCropFor(w, h, effW, effH)
+        node.crop = subjectCrop
+          ? {
+              left: subjectCrop.left + innerCrop.left * (1 - subjectCrop.left - subjectCrop.right),
+              top: subjectCrop.top + innerCrop.top * (1 - subjectCrop.top - subjectCrop.bottom),
+              right: subjectCrop.right + innerCrop.right * (1 - subjectCrop.left - subjectCrop.right),
+              bottom: subjectCrop.bottom + innerCrop.bottom * (1 - subjectCrop.top - subjectCrop.bottom),
+            }
+          : innerCrop
       }
       if (element.frame && element.frame !== 'rect') node.frameShape = element.frame
       if (element.radius !== undefined) node.radius = element.radius
@@ -835,6 +1029,9 @@ export async function compileDesign(
     palette: spec.palette,
     warnings: [],
     errors: [],
+    measureText: ctx?.measureText,
+    assetBoxes: normalizeAssetBoxes(ctx?.assetBoxes),
+    textMeasureCache: new Map(),
   }
 
   const background = spec.background ?? { color: '#ffffff' }

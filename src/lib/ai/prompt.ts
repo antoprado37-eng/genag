@@ -120,7 +120,18 @@ function assetLine(asset: PlannerAsset): string {
     asset.width && asset.height
       ? `${asset.width}x${asset.height}${asset.orientation ? ` ${asset.orientation}` : ''}`
       : undefined
-  const extra = [asset.theme, asset.style, dims, asset.alpha ? 'con alfa' : undefined]
+  const tone =
+    kind === 'fondo' && asset.luminance !== undefined
+      ? asset.luminance < 0.35
+        ? 'oscuro'
+        : asset.luminance > 0.6
+          ? 'claro'
+          : 'medio'
+      : undefined
+  const subject = asset.bbox
+    ? `sujeto ${Math.round((asset.bbox[2] - asset.bbox[0]) * 100)}x${Math.round((asset.bbox[3] - asset.bbox[1]) * 100)}%`
+    : undefined
+  const extra = [asset.theme, asset.style, dims, tone, subject, asset.alpha ? 'con alfa' : undefined]
     .filter(Boolean)
     .join(' · ')
   return `- ${asset.url} [${kind}${extra ? ` · ${extra}` : ''}]`
@@ -184,12 +195,62 @@ export function buildPlannerMessages(
   const userParts = [`Pedido del usuario: ${prompt.trim()}`]
   if (retryError) {
     userParts.push(
-      `Atención: la propuesta anterior no compiló (${retryError}). Generá las propuestas corrigiendo ese problema, sin cambiar la intención del pedido.`,
+      `Atención: la propuesta anterior tuvo estos problemas (${retryError}). Generá las propuestas corrigiendo esos problemas, sin cambiar la intención del pedido.`,
     )
   }
 
   return [
     { role: 'system', content: system },
     { role: 'user', content: userParts.join('\n') },
+  ]
+}
+
+/**
+ * Etapa 6B: mensajes para revisar UNA propuesta con una instrucción.
+ * La spec base va completa en el prompt y se piden cambios mínimos.
+ */
+export function buildRevisionMessages(
+  base: {
+    spec: unknown
+    score: { total: number; breakdown: Record<string, number>; warnings: string[] }
+  },
+  instruction: string,
+  assets: PlannerAsset[],
+  recipePrompt?: string,
+): AiMessage[] {
+  const lowCriteria = (
+    Object.entries(base.score.breakdown) as Array<[string, number]>
+  )
+    .filter(([, value]) => value < 55)
+    .map(([key, value]) => `${key} ${value}/100`)
+    .join(', ')
+  const system = [
+    'Sos el diseñador de GENAG Studio. Revisás UNA propuesta existente y devolvés la spec COMPLETA revisada.',
+    'Respondé ÚNICAMENTE con un JSON válido con la forma { "proposals": [ DesignSpec ] } (una sola propuesta revisada).',
+    SPEC_CONTRACT,
+    COMPOSITION_RECIPE,
+    ...(recipePrompt ? [`RECETA POR CATEGORÍA a respetar:\n${recipePrompt}`] : []),
+    'Assets autorizados (copiá la url EXACTA; los de la spec base también están permitidos aunque no estén acá):',
+    assetSections(assets),
+    [
+      'INSTRUCCIÓN DEL USUARIO: aplicá este cambio sobre la propuesta base, con cambios mínimos al resto:',
+      instruction.trim(),
+      `Puntaje actual de la base: ${base.score.total}/100${lowCriteria ? ` (flojos: ${lowCriteria})` : ''}.`,
+      base.score.warnings.length > 0
+        ? `Advertencias actuales: ${base.score.warnings.join('; ')}`
+        : '',
+      'Spec base actual:',
+      JSON.stringify(base.spec),
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  ].join('\n')
+
+  return [
+    { role: 'system', content: system },
+    {
+      role: 'user',
+      content: `Revisá la propuesta base aplicando: ${instruction.trim()}`,
+    },
   ]
 }

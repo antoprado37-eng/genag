@@ -44,6 +44,11 @@ export type PlannerAsset = {
   orientation?: AssetOrientation
   /** PNG con fondo transparente (canal alfa/tRNS en el encabezado). */
   alpha?: boolean
+  /** Etapa 6A: color promedio medido y luminancia relativa 0..1 (0 oscuro). */
+  avg?: [number, number, number]
+  luminance?: number
+  /** Etapa 6A: caja del sujeto visible como fracción del lienzo. */
+  bbox?: [number, number, number, number]
 }
 
 /** Orientación según medidas reales; las proporciones cercanas entran como cuadrada. */
@@ -84,6 +89,49 @@ export function desiredOrientationFor(
     return 'horizontal'
   }
   return orientationOf(presetWidth, presetHeight) ?? 'cuadrada'
+}
+
+/** Luminancia relativa WCAG (0 negro, 1 blanco) desde el color promedio medido. */
+export function luminanceOf(avg?: readonly [number, number, number]): number | undefined {
+  if (!avg) return undefined
+  const channel = (v: number) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(avg[0]) + 0.7152 * channel(avg[1]) + 0.0722 * channel(avg[2])
+}
+
+/** Orientación del sujeto (bbox) si existe; si no, la del lienzo completo. */
+export function subjectOrientationOf(item: PackItem): AssetOrientation | undefined {
+  if (item.bbox && item.width && item.height) {
+    const w = (item.bbox[2] - item.bbox[0]) * item.width
+    const h = (item.bbox[3] - item.bbox[1]) * item.height
+    if (w > 0 && h > 0) return orientationOf(w, h)
+  }
+  return orientationOf(item.width, item.height)
+}
+
+/** Tono pedido en el texto (fondo oscuro/claro) para ordenar fondos por luminancia real. */
+export function desiredToneFor(query: string): 'oscuro' | 'claro' | undefined {
+  const folded = foldText(query)
+  if (
+    folded.includes('oscur') ||
+    folded.includes('negro') ||
+    folded.includes('noche') ||
+    folded.includes('dark')
+  ) {
+    return 'oscuro'
+  }
+  if (
+    folded.includes('clar') ||
+    folded.includes('blanco') ||
+    folded.includes('blanca') ||
+    folded.includes('delicad') ||
+    folded.includes('pastel')
+  ) {
+    return 'claro'
+  }
+  return undefined
 }
 
 export type PlannerContextData = {
@@ -270,10 +318,14 @@ export function toPlannerAsset(item: PackItem): PlannerAsset {
       ? {
           width: item.width,
           height: item.height,
-          orientation: orientationOf(item.width, item.height),
+          orientation: subjectOrientationOf(item),
         }
       : {}),
     ...(item.alpha ? { alpha: true } : {}),
+    ...(item.avg
+      ? { avg: item.avg, luminance: luminanceOf(item.avg) }
+      : {}),
+    ...(item.bbox ? { bbox: item.bbox } : {}),
   }
 }
 
@@ -292,7 +344,12 @@ export type BuildContextOptions = {
 type Scored = { item: PackItem; score: number }
 
 /** Puntaje de relevancia: término que aparece suma; orientación y alfa ayudan a desempatar. */
-function scoreItem(item: PackItem, terms: string[], desired?: AssetOrientation): number {
+function scoreItem(
+  item: PackItem,
+  terms: string[],
+  desired?: AssetOrientation,
+  desiredTone?: 'oscuro' | 'claro',
+): number {
   if (terms.length === 0) return 0
   const curated = CURATED_BY_URL.get(relativeUrl(item.url))
   const haystack = foldText(
@@ -309,13 +366,22 @@ function scoreItem(item: PackItem, terms: string[], desired?: AssetOrientation):
   if (curated) score += 1
   // Etapa 2: orientación acorde al formato (los fondos importan más:
   // una vertical en un lienzo horizontal recorta la mitad de la foto).
-  const orientation = orientationOf(item.width, item.height)
+  // Etapa 6A: manda la orientación del sujeto (bbox), no del lienzo.
+  const orientation = subjectOrientationOf(item)
   if (orientation && desired) {
     if (item.folder === 'Fondos') {
       if (orientation === desired) score += 4
       else if (orientation === 'cuadrada') score += 1
     } else if (orientation === desired || orientation === 'cuadrada') {
       score += 1
+    }
+  }
+  // Etapa 6A: tono del fondo según luminancia medida (no por el nombre).
+  if (item.folder === 'Fondos' && desiredTone) {
+    const lum = luminanceOf(item.avg)
+    if (lum !== undefined) {
+      if (desiredTone === 'oscuro' && lum < 0.35) score += 3
+      if (desiredTone === 'claro' && lum > 0.55) score += 3
     }
   }
   // Etapa 2: si piden sticker/transparente, los PNG con alfa ganan.
@@ -420,9 +486,13 @@ function selectAssets(
   terms: string[],
   maxAssets: number,
   desired?: AssetOrientation,
+  desiredTone?: 'oscuro' | 'claro',
 ): PlannerAsset[] {
   const usable = items
-  const scored: Scored[] = usable.map((item) => ({ item, score: scoreItem(item, terms, desired) }))
+  const scored: Scored[] = usable.map((item) => ({
+    item,
+    score: scoreItem(item, terms, desired, desiredTone),
+  }))
   const quotas = quotasFor(maxAssets)
   const chosen: PackItem[] = []
   const used = new Set<string>()
@@ -528,7 +598,8 @@ export async function buildPlannerContext(
 
   const terms = tokenizeQuery(options.query ?? '')
   const desired = desiredOrientationFor(options.query ?? '', preset.width, preset.height)
-  const assets = selectAssets(items, terms, maxAssets, desired)
+  const desiredTone = desiredToneFor(options.query ?? '')
+  const assets = selectAssets(items, terms, maxAssets, desired, desiredTone)
 
   return {
     presetId: preset.id,

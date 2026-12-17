@@ -7,7 +7,11 @@ import {
   buildPlannerContext,
   classifyAsset,
   desiredOrientationFor,
+  desiredToneFor,
+  luminanceOf,
   orientationOf,
+  subjectOrientationOf,
+  toPlannerAsset,
   tokenizeQuery,
 } from './context'
 import { buildPlannerMessages } from './prompt'
@@ -171,12 +175,50 @@ describe('Etapa 2 — dimensiones reales de los assets', () => {
     expect(orientationOf(undefined, 100)).toBeUndefined()
   })
 
-  it('la orientación deseada sale del pedido o del preset', () => {
-    expect(desiredOrientationFor('una historia para instagram', 1080, 1080)).toBe('vertical')
+  it('la orientación deseada sale del pedido o del preset', () => {    expect(desiredOrientationFor('una historia para instagram', 1080, 1080)).toBe('vertical')
     expect(desiredOrientationFor('miniatura de youtube', 1080, 1080)).toBe('horizontal')
     expect(desiredOrientationFor('un flyer', 1080, 1920)).toBe('vertical')
     expect(desiredOrientationFor('un flyer', 1920, 1080)).toBe('horizontal')
     expect(desiredOrientationFor('un posteo', 1080, 1080)).toBe('cuadrada')
+  })
+
+  it('Etapa 6: luminancia, tono deseado y orientación del sujeto', () => {
+    expect(luminanceOf([0, 0, 0])).toBe(0)
+    expect(luminanceOf([255, 255, 255])).toBeCloseTo(1)
+    expect(luminanceOf(undefined)).toBeUndefined()
+    expect(desiredToneFor('un fondo oscuro de noche')).toBe('oscuro')
+    expect(desiredToneFor('una tarjeta clara y delicada')).toBe('claro')
+    expect(desiredToneFor('un flyer gamer')).toBeUndefined()
+    // Lienzo cuadrado pero sujeto vertical: manda el sujeto.
+    expect(
+      subjectOrientationOf(
+        item('packs/elementos/x.png', 'Elementos', 'x', {
+          width: 768, height: 768, bbox: [0.4, 0.05, 0.6, 0.95],
+        }),
+      ),
+    ).toBe('vertical')
+    const asset = toPlannerAsset(
+      item('packs/fondos/gamer-fondos/01_Geometricos/fondo.jpg', 'Fondos', 'fondos-100', {
+        width: 1080, height: 1920, avg: [240, 240, 240], bbox: [0, 0, 1, 1],
+      }),
+    )
+    expect(asset.avg).toEqual([240, 240, 240])
+    expect(asset.luminance).toBeGreaterThan(0.8)
+    expect(asset.bbox).toEqual([0, 0, 1, 1])
+  })
+
+  it('Etapa 6: para un fondo oscuro elige primero el fondo de luminancia baja', async () => {
+    const items = [
+      item('packs/fondos/fondos-100/01_Geometricos/fondo_claro.jpg', 'Fondos', 'fondos-100', { width: 1080, height: 1080, avg: [240, 240, 240] }),
+      item('packs/fondos/fondos-100/01_Geometricos/fondo_neutro.jpg', 'Fondos', 'fondos-100', { width: 1080, height: 1080, avg: [18, 18, 25] }),
+    ]
+    const ctx = await buildPlannerContext({
+      query: 'un fondo gamer oscuro',
+      loadItems: async () => items,
+    })
+    const fondos = ctx.assets.filter((asset) => asset.kind === 'fondo')
+    expect(fondos[0]?.url).toContain('fondo_neutro')
+    expect(fondos[0]?.luminance).toBeLessThan(0.1)
   })
 
   it('para una historia elige primero el fondo vertical y marca medidas/alfa', async () => {
@@ -223,6 +265,15 @@ describe('Etapa 2 — dimensiones reales de los assets', () => {
     const pngs = items.filter((item) => String(item.url).endsWith('.png'))
     expect(pngs.length).toBeGreaterThan(0)
     expect(pngs.every((item) => item.alpha === true)).toBe(true)
+    // Etapa 6A: color promedio medido en todos y bbox de sujeto en PNG/SVG.
+    expect(items.every((item) => Array.isArray(item.avg) && (item.avg as unknown[]).length === 3)).toBe(true)
+    expect(pngs.every((item) => Array.isArray(item.bbox))).toBe(true)
+    for (const item of pngs) {
+      const bbox = item.bbox as number[]
+      expect(bbox[0]).toBeGreaterThanOrEqual(0)
+      expect(bbox[2]).toBeLessThanOrEqual(1)
+      expect(bbox[2]).toBeGreaterThan(bbox[0]!)
+    }
   })
 })
 

@@ -516,8 +516,7 @@ describe('Etapa 1 — capacidades visuales expuestas', () => {
     if (text.type === 'text') expect(text.fillGradient?.stops[0]?.color).toBe('#111827')
   })
 
-  it('rechaza rangos fuera de lo seguro', async () => {
-    const badRotation = await compileDesign(
+  it('rechaza rangos fuera de lo seguro', async () => {    const badRotation = await compileDesign(
       page1([{ kind: 'text', text: 'X', rotation: 200, rect: { x: 0, y: 0, w: 0.5, h: 0.1 } }]),
       fakeCtx,
     )
@@ -690,5 +689,110 @@ describe('Etapa 4 — grupos y máscaras', () => {
     )
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.errors.join(' ')).toContain('trazado')
+  })
+})
+
+describe('Etapas 5-6 — texto medido y caja del sujeto', () => {
+  const page1 = (elements: unknown[], extra: Record<string, unknown> = {}) => ({
+    name: 'Etapas 5-6',
+    presetId: 'ig-post',
+    ...extra,
+    pages: [{ elements }],
+  })
+
+  it('encoge un título que no entra en su caja (measureText inyectado)', async () => {
+    const ctx = {
+      ...fakeCtx,
+      measureText: (text: string, fontCss: string, trackingPx: number) => {
+        const size = Number(fontCss.match(/(\d+)px/)?.[1] ?? 0)
+        return text.length * size * 0.62 + trackingPx * text.length
+      },
+    }
+    const result = await compileDesign(
+      page1([
+        {
+          kind: 'text', text: 'GRAN TORNEO GRANDE', role: 'title',
+          rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.08 },
+        },
+      ]),
+      ctx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const text = result.doc.pages[0]!.nodes[0]!
+    if (text.type === 'text') {
+      expect(text.fontSize).toBeLessThan(92)
+      expect(text.fontSize).toBeGreaterThan(40)
+    }
+    expect(result.warnings.join(' ')).toContain('Texto ajustado')
+  })
+
+  it('sin medición disponible el título conserva su tamaño de rol', async () => {
+    const result = await compileDesign(
+      page1([
+        { kind: 'text', text: 'GRAN TORNEO GRANDE', role: 'title', rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.08 } },
+      ]),
+      fakeCtx,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const text = result.doc.pages[0]!.nodes[0]!
+    if (text.type === 'text') expect(text.fontSize).toBe(92)
+  })
+
+  it('recorta la imagen a la caja del sujeto antes de contain y de cover', async () => {
+    const ctx = {
+      ...fakeCtx,
+      assetBoxes: {
+        'packs/elementos/gastronomia/png/gastronomia_001.png': [0.25, 0.25, 0.75, 0.75] as const,
+      },
+    }
+    const contained = await compileDesign(
+      {
+        name: 'Sujeto contain', width: 1000, height: 1000,
+        pages: [{
+          elements: [{
+            kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+            rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, fit: 'contain',
+          }],
+        }],
+      },
+      ctx,
+    )
+    expect(contained.ok).toBe(true)
+    if (contained.ok) {
+      const node = contained.doc.pages[0]!.nodes[0]!
+      if (node.type === 'image') {
+        // Sujeto 50%x50% (con pad 2%): el crop es la caja, no toda la foto.
+        expect(node.crop?.left).toBeCloseTo(0.23)
+        expect(node.crop?.top).toBeCloseTo(0.23)
+        expect(node.crop?.right).toBeCloseTo(0.23)
+        expect(node.width).toBe(500)
+        expect(node.height).toBe(250)
+      }
+    }
+
+    const covered = await compileDesign(
+      {
+        name: 'Sujeto cover', width: 1000, height: 1000,
+        pages: [{
+          elements: [{
+            kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+            rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, fit: 'cover',
+          }],
+        }],
+      },
+      ctx,
+    )
+    expect(covered.ok).toBe(true)
+    if (covered.ok) {
+      const node = covered.doc.pages[0]!.nodes[0]!
+      if (node.type === 'image') {
+        // Cover sobre el sujeto (1000x500) en caja cuadrada: ventana 50% centrada.
+        expect(node.crop?.left).toBeCloseTo(0.365, 2)
+        expect(node.crop?.right).toBeCloseTo(0.365, 2)
+        expect(node.crop?.top).toBeCloseTo(0.23)
+      }
+    }
   })
 })

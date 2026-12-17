@@ -8,7 +8,7 @@ import {
   createTextNode,
 } from '../document/factory'
 import type { DesignDocument, Page, TextNode } from '../document/schema'
-import { qualityLabel, scoreDesign } from './quality'
+import { proposalSignature, qualityLabel, scoreDesign } from './quality'
 
 function baseDoc(name: string, background = '#14101f'): { doc: DesignDocument; page: Page } {
   const doc = createDocument(name, { width: 1080, height: 1080 })
@@ -245,10 +245,54 @@ describe('puntaje de calidad visual', () => {
     const mixed = scoreDesign(doc)
     expect(mixed.total).toBeLessThan(scoreDesign(richDoc()).total)
     expect(mixed.total).toBeGreaterThan(scoreDesign(poorDoc()).total)
+    // Etapa 5: pesa también la peor página (0,3), no solo el promedio.
+    const average = (scoreDesign(richDoc()).total + scoreDesign(poorDoc()).total) / 2
+    expect(mixed.total).toBeLessThan(average)
   })
 
-  it('las etiquetas de calidad cortan en 75 y 55', () => {
-    expect(qualityLabel(90)).toBe('Alta')
+  it('Etapa 5: textos pisados bajan la composición', () => {
+    const overlapped = baseDoc('Pisados')
+    addText(overlapped.page, 'TITULO UNO', { x: 90, y: 200, w: 900, h: 120, size: 80, weight: 700 })
+    addText(overlapped.page, 'TITULO DOS', { x: 90, y: 240, w: 900, h: 120, size: 80, weight: 700 })
+    addImage(overlapped.page, { x: 340, y: 500, w: 400, h: 400 })
+
+    const separated = baseDoc('Separados')
+    addText(separated.page, 'TITULO UNO', { x: 90, y: 200, w: 900, h: 120, size: 80, weight: 700 })
+    addText(separated.page, 'TITULO DOS', { x: 90, y: 700, w: 900, h: 120, size: 80, weight: 700 })
+    addImage(separated.page, { x: 340, y: 420, w: 400, h: 400 })
+
+    expect(scoreDesign(overlapped.doc).breakdown.composicion).toBeLessThan(
+      scoreDesign(separated.doc).breakdown.composicion,
+    )
+  })
+
+  it('Etapa 6: el contraste sobre foto usa el color promedio medido', () => {
+    const make = (avg: [number, number, number]) => {
+      const { doc, page } = baseDoc('Foto medida')
+      addImage(page, {
+        x: 0, y: 0, w: 1080, h: 1080, locked: true,
+        src: 'packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg',
+      })
+      addText(page, 'Hola', { size: 60, fill: '#ffffff' })
+      const colors = new Map<string, readonly [number, number, number]>([
+        ['packs/fondos/gamer-fondos/04_Cyberpunk/031_Cyberpunk_01.jpg', avg],
+      ])
+      return scoreDesign(doc, colors).breakdown.contraste
+    }
+    expect(make([240, 240, 240])).toBeLessThan(40)
+    expect(make([15, 15, 25])).toBeGreaterThanOrEqual(85)
+  })
+
+  it('Etapa 5: la firma detecta duplicadas e ignora el nombre del documento', () => {
+    const a = richDoc()
+    const b = richDoc()
+    b.name = 'Otro nombre'
+    const poor = poorDoc()
+    expect(proposalSignature(a)).toBe(proposalSignature(b))
+    expect(proposalSignature(a)).not.toBe(proposalSignature(poor))
+  })
+
+  it('las etiquetas de calidad cortan en 75 y 55', () => {    expect(qualityLabel(90)).toBe('Alta')
     expect(qualityLabel(75)).toBe('Alta')
     expect(qualityLabel(74)).toBe('Media')
     expect(qualityLabel(55)).toBe('Media')

@@ -11,6 +11,10 @@ export type PackItem = {
   height?: number
   /** PNG con canal alfa o chunk tRNS (fondo transparente). */
   alpha?: boolean
+  /** Etapa 6A: color promedio [r,g,b] medido a 96px (scripts/analizar-assets.js). */
+  avg?: [number, number, number]
+  /** Etapa 6A: caja del sujeto visible [x0,y0,x1,y1] como fracción del lienzo. */
+  bbox?: [number, number, number, number]
 }
 
 /** Saca las tildes para buscar "gato" aunque el archivo diga "gáto". */

@@ -137,11 +137,28 @@ function shapeFillColors(node: SceneNode): Rgb[] {
     .filter((color): color is Rgb => Boolean(color))
 }
 
+/** Color promedio medido de un asset, por URL tal como está en el manifiesto. */
+export type AssetColorMap = ReadonlyMap<string, readonly [number, number, number]>
+
+function lookupAvgColor(
+  src: string,
+  assetColors?: AssetColorMap,
+): Rgb | undefined {
+  if (!assetColors) return undefined
+  const keys = [src, src.replace(/^\//, ''), src.split('/packs/').slice(1).join('/packs/')]
+  for (const key of keys) {
+    const avg = assetColors.get(key)
+    if (avg) return { r: avg[0], g: avg[1], b: avg[2], a: 1 }
+  }
+  return undefined
+}
+
 /** Color de fondo conocido detrás de un texto; undefined si hay foto sin velo claro. */
 function knownBackgrounds(
   page: Page,
   below: SceneNode[],
   textRect: Rect,
+  assetColors?: AssetColorMap,
 ): Rgb[] | undefined {
   const center = { x: textRect.x + textRect.w / 2, y: textRect.y + textRect.h / 2, w: 0, h: 0 }
   const overlaps = (node: SceneNode) => {
@@ -151,6 +168,7 @@ function knownBackgrounds(
   }
 
   let hasPhoto = false
+  let photoAvg: Rgb | undefined
   let candidates: Rgb[] = page.gradient
     ? [parseColor(page.gradient.from), parseColor(page.gradient.to)].filter(
         (c): c is Rgb => Boolean(c),
@@ -162,6 +180,7 @@ function knownBackgrounds(
     if (!overlaps(node)) continue
     if (node.type === 'image') {
       hasPhoto = true
+      photoAvg = lookupAvgColor(node.src, assetColors) ?? photoAvg
       continue
     }
     if (hasPhoto) continue
@@ -182,8 +201,9 @@ function knownBackgrounds(
 
   if (!hasPhoto) return candidates
 
-  // Foto detrás: solo se estima si hay velo (forma semitransparente) encima.
-  let estimated: Rgb = { r: 128, g: 128, b: 128, a: 1 }
+  // Foto detrás: con color promedio medido se estima directo; sin él,
+  // solo si hay velo (forma semitransparente) encima.
+  let estimated: Rgb = photoAvg ?? { r: 128, g: 128, b: 128, a: 1 }
   let veilAlpha = 0
   for (const node of below) {
     if (!SHAPE_TYPES.has(node.type) || !overlaps(node)) continue
@@ -195,7 +215,7 @@ function knownBackgrounds(
       }
     }
   }
-  return veilAlpha >= 0.2 ? [estimated] : undefined
+  return veilAlpha >= 0.2 || photoAvg ? [estimated] : undefined
 }
 
 function scoreFromRatio(ratio: number): number {
@@ -207,7 +227,7 @@ function scoreFromRatio(ratio: number): number {
   return 5
 }
 
-function textContrastScore(page: Page, nodes: SceneNode[]): number {
+function textContrastScore(page: Page, nodes: SceneNode[], assetColors?: AssetColorMap): number {
   const texts = nodes.filter((node) => node.type === 'text')
   if (texts.length === 0) return 50
   let weighted = 0
@@ -234,7 +254,7 @@ function textContrastScore(page: Page, nodes: SceneNode[]): number {
     } else if (text.fillImageSrc && !text.fillGradient) {
       ratio = 1.8
     } else {
-      const backgrounds = knownBackgrounds(page, below, rect)
+      const backgrounds = knownBackgrounds(page, below, rect, assetColors)
       const fills = text.fillGradient
         ? text.fillGradient.stops
             .map((s) => parseColor(s.color))
@@ -256,7 +276,7 @@ function textContrastScore(page: Page, nodes: SceneNode[]): number {
   return totalWeight > 0 ? weighted / totalWeight : 50
 }
 
-function scorePage(page: Page): QualityBreakdown {
+function scorePage(page: Page, assetColors?: AssetColorMap): QualityBreakdown {
   const nodes = flatten(page.nodes)
   const pageArea = page.width * page.height
   const content = nodes.filter((node) => !isFullPageImage(node, page))
@@ -344,7 +364,7 @@ function scorePage(page: Page): QualityBreakdown {
   const cobertura = 100 * (0.65 * (occupied / 16) + 0.35 * (minQuadrant / 4))
 
   // ---- Contraste de textos contra lo que tienen detrás.
-  const contraste = textContrastScore(page, nodes)
+  const contraste = textContrastScore(page, nodes, assetColors)
 
   // ---- Composición: cantidad, variedad, equilibrio y efectos.
   const countScore = Math.min(100, content.length * 12)
@@ -394,12 +414,31 @@ function scorePage(page: Page): QualityBreakdown {
     if (node.opacity < 0.9) effectKinds.add('opacity')
   }
   const effectsScore = Math.min(100, (effectKinds.size / 3) * 100)
+  // Etapa 5A: textos pisados o fuera de la página restan composición.
+  let overlapPairs = 0
+  let outsideTexts = 0
+  const textNodes = nodes.filter((node) => node.type === 'text')
+  for (let i = 0; i < textNodes.length; i++) {
+    const a = textNodes[i]!
+    const aRect = clippedRect(a, page)
+    const unclippedArea = a.width * a.height
+    if (unclippedArea > 0 && areaOf(aRect) < unclippedArea * 0.75) outsideTexts += 1
+    for (let j = i + 1; j < textNodes.length; j++) {
+      const bRect = clippedRect(textNodes[j]!, page)
+      const overlap = areaOf(intersection(aRect, bRect))
+      if (overlap > Math.min(areaOf(aRect), areaOf(bRect)) * 0.1 && overlap > 0) {
+        overlapPairs += 1
+      }
+    }
+  }
+  const overlapPenalty = Math.min(35, overlapPairs * 12) + Math.min(20, outsideTexts * 10)
   const composicion =
     countScore * 0.25 +
     varietyScore * 0.25 +
     centroidScore * 0.25 +
     quadrantScore * 0.15 +
-    effectsScore * 0.1
+    effectsScore * 0.1 -
+    overlapPenalty
 
   return {
     protagonismo: Math.round(clamp(protagonismo, 0, 100)),
@@ -410,12 +449,21 @@ function scorePage(page: Page): QualityBreakdown {
   }
 }
 
+const weightedTotal = (b: QualityBreakdown) =>
+  Math.round(
+    WEIGHTS.protagonismo * b.protagonismo +
+      WEIGHTS.jerarquia * b.jerarquia +
+      WEIGHTS.cobertura * b.cobertura +
+      WEIGHTS.contraste * b.contraste +
+      WEIGHTS.composicion * b.composicion,
+  )
+
 /**
- * Puntaje 0..100 de un diseño. En documentos multipágina promedia el
- * puntaje por página (la primera página define la primera impresión,
- * pero ninguna página mala debería pasar desapercibida).
+ * Puntaje 0..100 de un diseño. En documentos multipágina combina el
+ * promedio con la peor página (0,7/0,3): ninguna página mala debería
+ * pasar desapercibida diluida entre las demás.
  */
-export function scoreDesign(doc: DesignDocument): QualityScore {
+export function scoreDesign(doc: DesignDocument, assetColors?: AssetColorMap): QualityScore {
   const pages = doc.pages.length > 0 ? doc.pages : []
   const breakdown: QualityBreakdown = {
     protagonismo: 0,
@@ -424,8 +472,10 @@ export function scoreDesign(doc: DesignDocument): QualityScore {
     contraste: 0,
     composicion: 0,
   }
+  const pageTotals: number[] = []
   for (const page of pages) {
-    const score = scorePage(page)
+    const score = scorePage(page, assetColors)
+    pageTotals.push(weightedTotal(score))
     ;(Object.keys(breakdown) as Array<keyof QualityBreakdown>).forEach((key) => {
       breakdown[key] += score[key]
     })
@@ -435,13 +485,11 @@ export function scoreDesign(doc: DesignDocument): QualityScore {
       breakdown[key] = Math.round(breakdown[key] / pages.length)
     })
   }
-  const total = Math.round(
-    WEIGHTS.protagonismo * breakdown.protagonismo +
-      WEIGHTS.jerarquia * breakdown.jerarquia +
-      WEIGHTS.cobertura * breakdown.cobertura +
-      WEIGHTS.contraste * breakdown.contraste +
-      WEIGHTS.composicion * breakdown.composicion,
-  )
+  const averageTotal = weightedTotal(breakdown)
+  const total =
+    pageTotals.length > 1
+      ? Math.round(0.7 * averageTotal + 0.3 * Math.min(...pageTotals))
+      : averageTotal
 
   const warnings: string[] = []
   if (breakdown.protagonismo < 50) {
@@ -461,6 +509,77 @@ export function scoreDesign(doc: DesignDocument): QualityScore {
   }
 
   return { total, breakdown, warnings }
+}
+
+const basename = (url: string) => url.split('/').pop()?.split('?')[0] ?? url
+
+/**
+ * Firma gruesa de una propuesta (primera página) para detectar
+ * duplicadas: fondo + héroe + paleta frecuente + estructura. Dos
+ * specs con la misma firma son, a efectos de variedad, la misma
+ * propuesta con otro nombre.
+ */
+export function proposalSignature(doc: DesignDocument): string {
+  const page = doc.pages[0]
+  if (!page) return 'sin-paginas'
+  const nodes = flatten(page.nodes)
+  const pageArea = page.width * page.height
+  const backgroundImage = nodes.find((node) => isFullPageImage(node, page))
+  const background = backgroundImage && backgroundImage.type === 'image'
+    ? `foto:${basename(backgroundImage.src)}`
+    : page.gradient
+      ? `grad:${page.gradient.from}>${page.gradient.to}`
+      : `color:${page.background.toLowerCase()}`
+
+  let hero = 'sin-heroe'
+  let heroArea = 0
+  for (const node of nodes) {
+    if (isFullPageImage(node, page)) continue
+    if (node.type !== 'image' && node.type !== 'svg') continue
+    const area = areaOf(clippedRect(node, page)) / pageArea
+    if (area > heroArea) {
+      heroArea = area
+      hero = basename(node.src)
+    }
+  }
+
+  const colorCounts = new Map<string, number>()
+  const bump = (value: string | undefined) => {
+    if (!value) return
+    const parsed = parseColor(value)
+    if (!parsed || parsed.a < 0.5) return
+    const key = value.toLowerCase()
+    colorCounts.set(key, (colorCounts.get(key) ?? 0) + 1)
+  }
+  for (const node of nodes) {
+    if (node.type === 'text') {
+      bump(node.fill)
+      if (node.fillGradient) node.fillGradient.stops.forEach((s) => bump(s.color))
+    } else if (SHAPE_TYPES.has(node.type)) {
+      bump((node as { fill?: string }).fill)
+      if ('fillGradient' in node && node.fillGradient) {
+        node.fillGradient.stops.forEach((s) => bump(s.color))
+      }
+    }
+  }
+  const palette = [...colorCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([color]) => color)
+    .join(',')
+
+  const typeCounts = new Map<string, number>()
+  for (const node of nodes) typeCounts.set(node.type, (typeCounts.get(node.type) ?? 0) + 1)
+  const structure = [...typeCounts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([type, count]) => `${type}x${count}`)
+    .join(',')
+  const biggestText = nodes
+    .filter((node) => node.type === 'text')
+    .sort((a, b) => (b.type === 'text' ? b.fontSize : 0) - (a.type === 'text' ? a.fontSize : 0))[0]
+  const titleBand = biggestText ? Math.round((biggestText.y / page.height) * 10) / 10 : -1
+
+  return `${background}|${hero}|${palette}|${structure}|titulo@${titleBand}`
 }
 
 /** Etiqueta corta para mostrar el puntaje en la interfaz. */
