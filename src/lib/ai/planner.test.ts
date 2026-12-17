@@ -162,4 +162,57 @@ describe('planner de GENA AI', () => {
     expect(system).toContain('pop')
     expect(system).toContain('ig-post')
   })
+
+  it('ordena las propuestas por puntaje visual de mayor a menor', async () => {
+    const poor = {
+      name: 'Pobre',
+      presetId: 'ig-post',
+      background: { color: '#ffffff' },
+      pages: [{
+        elements: [
+          { kind: 'text', text: 'hola', role: 'body', color: '#eeeeee', rect: { x: 0.4, y: 0.45, w: 0.2, h: 0.05 } },
+        ],
+      }],
+    }
+    const rich = {
+      name: 'Rica',
+      presetId: 'ig-post',
+      background: { color: '#14101f' },
+      palette: { acento: '#ffd23f', texto: '#ffffff' },
+      pages: [{
+        elements: [
+          {
+            kind: 'text', text: 'GRAN TORNEO', role: 'title', color: '$texto', scale: 1.6,
+            shadow: { color: '#00000066', blur: 0.02, offsetY: 0.015 },
+            rect: { x: 0.08, y: 0.12, w: 0.84, h: 0.18 },
+          },
+          {
+            kind: 'image', asset: 'packs/elementos/gastronomia/png/gastronomia_001.png',
+            rect: { x: 0.28, y: 0.38, w: 0.44, h: 0.36 }, fit: 'contain',
+            shadow: { color: '#00000066', blur: 0.04, offsetY: 0.02 },
+          },
+          {
+            kind: 'text', text: 'Premios en efectivo', role: 'subtitle', color: '$texto',
+            rect: { x: 0.15, y: 0.78, w: 0.7, h: 0.07 },
+          },
+          { kind: 'shape', shape: 'rect', fill: '$acento', radius: 40, rotation: -3, rect: { x: 0.32, y: 0.88, w: 0.36, h: 0.06 } },
+          {
+            kind: 'text', text: 'SÁBADO 20 HS', role: 'body', color: '#14101f', weight: 700, rotation: -3,
+            rect: { x: 0.32, y: 0.895, w: 0.36, h: 0.04 },
+          },
+          { kind: 'shape', shape: 'star', fill: '$acento', rotation: 18, rect: { x: 0.85, y: 0.6, w: 0.09, h: 0.11 } },
+        ],
+      }],
+    }
+    const provider = new FakeProvider([{ proposals: [poor, rich] }])
+    const result = await planDesigns('un flyer', { provider, context, compileCtx })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.proposals).toHaveLength(2)
+    expect(result.proposals[0]!.doc.name).toBe('Rica')
+    expect(result.proposals[1]!.doc.name).toBe('Pobre')
+    expect(result.proposals[0]!.score.total).toBeGreaterThan(result.proposals[1]!.score.total)
+    expect(result.proposals[0]!.score.breakdown.protagonismo).toBeGreaterThanOrEqual(50)
+    expect(result.proposals[1]!.warnings.join(' ')).toContain('Contraste bajo')
+  })
 })

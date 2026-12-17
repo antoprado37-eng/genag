@@ -5,6 +5,7 @@ import type { AiProvider } from './provider'
 import { AiProviderError } from './provider'
 import { allowedAssetSet, buildPlannerContext, type PlannerContextData } from './context'
 import { buildPlannerMessages } from './prompt'
+import { scoreDesign, type QualityScore } from './quality'
 
 /**
  * GENA AI — Fase 2: el planner.
@@ -20,6 +21,8 @@ export type Proposal = {
   spec: DesignSpec
   doc: DesignDocument
   warnings: string[]
+  /** Puntaje visual determinista (Etapa 3); las propuestas van ordenadas por él. */
+  score: QualityScore
 }
 
 export type PlanResult =
@@ -111,10 +114,12 @@ export async function planDesigns(
         allowedAssets,
       })
       if (compiled.ok) {
+        const score = scoreDesign(compiled.doc)
         proposals.push({
           spec: candidates[i] as DesignSpec,
           doc: compiled.doc,
-          warnings: compiled.warnings,
+          warnings: [...new Set([...compiled.warnings, ...score.warnings])],
+          score,
         })
       } else {
         attemptErrors.push(`Propuesta ${i + 1}: ${compiled.errors.join('; ')}`)
@@ -122,6 +127,9 @@ export async function planDesigns(
     }
 
     if (proposals.length > 0) {
+      // Etapa 3: de mayor a menor calidad visual (orden estable: ante
+      // empate se conserva el orden de los arquetipos del modelo).
+      proposals.sort((a, b) => b.score.total - a.score.total)
       return { ok: true, proposals, attempts: attempt }
     }
 

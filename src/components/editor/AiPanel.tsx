@@ -7,6 +7,7 @@ import { useEditorStore } from '../../lib/editor/store'
 import { ByokProvider, OllamaProvider } from '../../lib/ai/providers'
 import { planDesigns } from '../../lib/ai/planner'
 import { renderDesignPreview } from '../../lib/ai/preview'
+import { qualityLabel } from '../../lib/ai/quality'
 
 /**
  * GENAG IA — panel de chat del editor (Fase 3).
@@ -66,6 +67,8 @@ type ChatMessage = { role: 'user' | 'assistant' | 'error'; text: string }
 
 type ProposalCard = {
   doc: DesignDocument
+  /** Puntaje visual 0..100 (Etapa 3); las tarjetas van ordenadas por él. */
+  score?: number
   preview?: string
   previewError?: string
   applied?: boolean
@@ -132,9 +135,11 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
 
       pushMessage({
         role: 'assistant',
-        text: `Te armé ${result.proposals.length} propuesta/s. Tocá Aplicar en la que te guste — se suma como página nueva sin tocar la actual.`,
+        text: `Te armé ${result.proposals.length} propuesta/s, ordenadas de mejor a peor según su calidad visual. Tocá Aplicar en la que te guste — se suma como página nueva sin tocar la actual.`,
       })
-      setProposals(result.proposals.map((proposal) => ({ doc: proposal.doc })))
+      setProposals(
+        result.proposals.map((proposal) => ({ doc: proposal.doc, score: proposal.score.total })),
+      )
 
       for (let i = 0; i < result.proposals.length; i++) {
         setStatus('Armando las vistas previas…')
@@ -478,10 +483,25 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                 <div className="truncate text-sm font-medium text-violet-950">
                   {proposal.doc.name}
                 </div>
-                <div className="text-[11px] text-[#7d6b91]">
-                  {proposal.doc.pages.length}{' '}
-                  {proposal.doc.pages.length === 1 ? 'página' : 'páginas'}
-                  {proposal.doc.pages.length > 1 ? ' · vista previa: la primera' : ''}
+                <div className="flex items-center gap-1.5 text-[11px] text-[#7d6b91]">
+                  <span>
+                    {proposal.doc.pages.length}{' '}
+                    {proposal.doc.pages.length === 1 ? 'página' : 'páginas'}
+                    {proposal.doc.pages.length > 1 ? ' · vista previa: la primera' : ''}
+                  </span>
+                  {proposal.score !== undefined && (
+                    <span
+                      className={
+                        qualityLabel(proposal.score) === 'Alta'
+                          ? 'rounded-full bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-700'
+                          : qualityLabel(proposal.score) === 'Media'
+                            ? 'rounded-full bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700'
+                            : 'rounded-full bg-rose-100 px-1.5 py-0.5 font-medium text-rose-600'
+                      }
+                    >
+                      {proposal.score} · {qualityLabel(proposal.score)}
+                    </span>
+                  )}
                 </div>
               </div>
               {proposal.applied ? (
