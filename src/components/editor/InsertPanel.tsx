@@ -69,7 +69,7 @@ export default function InsertPanel({ tool }: Props) {
     <div
       ref={panelRef}
       data-insert-panel
-      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:max-h-[40dvh] max-md:w-full max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
+      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:max-h-[42dvh] max-md:w-full max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:rounded-t-2xl max-md:border-t max-md:shadow-[0_-10px_30px_rgba(30,10,50,0.18)] md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
     >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}

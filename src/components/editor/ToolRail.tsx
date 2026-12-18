@@ -3,7 +3,7 @@ import { Image, Images, Layers, LayoutTemplate, Shapes, Sparkles, Sticker, Type 
 
 export type Tool = 'plantillas' | 'texto' | 'elementos' | 'fotos' | 'fondos' | 'marcos' | 'stickers' | 'capas'
 
-const TOOLS: Array<{ id: Tool; label: string; icon: LucideIcon }> = [
+export const TOOLS: Array<{ id: Tool; label: string; icon: LucideIcon }> = [
   { id: 'plantillas', label: 'Plantillas', icon: LayoutTemplate },
   { id: 'texto', label: 'Texto', icon: Type },
   { id: 'elementos', label: 'Elementos', icon: Shapes },
@@ -21,7 +21,7 @@ type Props = {
 
 export default function ToolRail({ tool, onChange }: Props) {
   return (
-    <nav className="flex shrink-0 gap-1 overflow-x-auto border-line bg-[#241233] p-2 shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] max-md:w-full max-md:border-b md:w-[88px] md:flex-col md:border-r">
+    <nav aria-label="Herramientas" className="flex shrink-0 gap-1 overflow-x-auto border-line bg-[#241233] p-2 shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] max-md:hidden md:w-[88px] md:flex-col md:border-r">
       {TOOLS.map(({ id, label, icon: Icon }) => {
         const active = id === tool
         return (

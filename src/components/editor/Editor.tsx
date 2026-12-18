@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, ImagePlus, Italic, Loader2, Minus, Plus, SlidersHorizontal, Trash2, Underline, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, ImagePlus, Italic, LayoutGrid, Loader2, Minus, Plus, SlidersHorizontal, Trash2, Underline, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import { safeParseDocument } from '../../lib/document/schema'
@@ -14,7 +14,7 @@ import AiPanel from './AiPanel'
 import VideoTimeline from './VideoTimeline'
 import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
-import ToolRail, { type Tool } from './ToolRail'
+import ToolRail, { TOOLS, type Tool } from './ToolRail'
 import TopBar from './TopBar'
 
 type Props = {
@@ -33,6 +33,10 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   const [panelOpen, setPanelOpen] = useState(false)
   const [videoMode, setVideoMode] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  // Celular: catálogo temporal abierto desde la barra inferior y
+  // administrador de páginas compacto. En escritorio no se usan.
+  const [mobileToolOpen, setMobileToolOpen] = useState(false)
+  const [mobilePagesOpen, setMobilePagesOpen] = useState(false)
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
@@ -138,6 +142,21 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
     }, 700)
     return () => clearTimeout(timer)
   }, [doc, ready, setSaveState])
+
+  // Celular: el catálogo se cierra solo al aplicar algo (elemento
+  // nuevo, selección en el lienzo o plantilla como página nueva) y
+  // el lienzo recupera todo el ancho/alto.
+  const prevSelectionRef = useRef(selection)
+  useEffect(() => {
+    const changed = prevSelectionRef.current !== selection
+    prevSelectionRef.current = selection
+    if (changed && selection.length > 0) setMobileToolOpen(false)
+  }, [selection])
+  const prevPageCountRef = useRef(doc.pages.length)
+  useEffect(() => {
+    if (doc.pages.length > prevPageCountRef.current) setMobileToolOpen(false)
+    prevPageCountRef.current = doc.pages.length
+  }, [doc.pages.length])
 
   // Guarda el último cambio al salir del editor.
   const latestDoc = useRef(doc)
@@ -295,7 +314,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       />
 
       {selectedNode && (
-        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-line bg-white px-2 shadow-sm md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
+        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-line bg-white px-2 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
           <button
             type="button"
             onClick={() => moveSelection('front')}
@@ -473,11 +492,19 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <ToolRail tool={tool} onChange={setTool} />
-        <div className={panelOpen ? 'hidden lg:contents' : 'contents'}>
+        <div
+          className={
+            panelOpen
+              ? 'hidden lg:contents'
+              : mobileToolOpen
+                ? 'contents max-md:order-2 max-md:block'
+                : 'contents max-md:hidden'
+          }
+        >
           <InsertPanel tool={tool} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <CanvasStage engineRef={engineRef} />
+        <div className="flex min-w-0 flex-1 flex-col max-md:order-1">
+          <CanvasStage engineRef={engineRef} mobilePagesOpen={mobilePagesOpen} />
           {videoMode && <VideoTimeline engineRef={engineRef} />}
         </div>
         <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 lg:block">
@@ -511,11 +538,63 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
       {/* Celular: hoja inferior con su propio espacio. */}
       {panelOpen && (
-        <section className="max-h-[38vh] shrink-0 overflow-y-auto border-t border-line bg-surface p-4 md:hidden">
+        <section className="max-h-[34dvh] shrink-0 overflow-y-auto border-t border-line bg-surface p-4 md:hidden">
           <PanelHeader onClose={() => setPanelOpen(false)} hint />
           <PropertiesPanel onPreview={previewMotion} />
         </section>
       )}
+
+      {/* Celular: categorías en barra inferior compacta (desplazable).
+          Tocar una categoría abre su catálogo temporal; volver a
+          tocarla lo cierra. Páginas abre el administrador compacto. */}
+      <nav
+        aria-label="Categorías"
+        className="flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-line bg-[#241233] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden"
+      >
+        {TOOLS.map(({ id, label, icon: Icon }) => {
+          const active = tool === id && mobileToolOpen
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                const same = tool === id
+                setTool(id)
+                setMobileToolOpen(same ? !mobileToolOpen : true)
+                setPanelOpen(false)
+                setMobilePagesOpen(false)
+              }}
+              className={`flex min-w-[3.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-[10px] transition ${
+                active
+                  ? 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30'
+                  : 'text-slate-400 hover:bg-surface-2/60 hover:text-slate-200'
+              }`}
+            >
+              <Icon size={19} strokeWidth={1.8} />
+              {label}
+            </button>
+          )
+        })}
+        <span className="mx-1 w-px shrink-0 bg-white/10" aria-hidden />
+        <button
+          type="button"
+          aria-pressed={mobilePagesOpen}
+          onClick={() => {
+            setMobilePagesOpen((open) => !open)
+            setMobileToolOpen(false)
+            setPanelOpen(false)
+          }}
+          className={`flex min-w-[3.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-[10px] transition ${
+            mobilePagesOpen
+              ? 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30'
+              : 'text-slate-400 hover:bg-surface-2/60 hover:text-slate-200'
+          }`}
+        >
+          <LayoutGrid size={19} strokeWidth={1.8} />
+          Páginas ({doc.pages.length})
+        </button>
+      </nav>
     </div>
   )
 }

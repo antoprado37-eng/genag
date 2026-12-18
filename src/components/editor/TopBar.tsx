@@ -238,8 +238,11 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-[#1d1129] px-2 shadow-lg shadow-black/20 md:px-3">
-      <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+    <header
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-line bg-[#1d1129] px-2 py-1 shadow-lg shadow-black/20 md:gap-2 md:px-3"
+    >
+      <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover max-md:h-7 max-md:w-7 max-[399px]:hidden" />
       <div className="hidden shrink-0 leading-none sm:block">
         <div className="text-[13px] font-extrabold tracking-wide text-white">
           GENAG <span className="text-fuchsia-400">STUDIO</span>
@@ -258,7 +261,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
 
       <div className="mx-1 hidden h-6 w-px bg-line sm:block" />
 
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {renaming ? (
           <input
             autoFocus
@@ -271,23 +274,23 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             }}
             maxLength={120}
             aria-label="Nombre del diseño"
-            className="w-40 rounded border border-accent/60 bg-surface-2 px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64"
+            className="w-full max-w-[11rem] rounded border border-accent/60 bg-surface-2 px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
           />
         ) : (
           <button
             type="button"
             onClick={startRename}
             title="Renombrar el diseño"
-            className="max-w-[11rem] truncate rounded px-1 -mx-1 text-left text-sm font-medium text-slate-200 hover:bg-surface-2 md:max-w-[20rem]"
+            className="w-full max-w-[11rem] truncate rounded px-1 -mx-1 text-left text-sm font-medium text-slate-200 hover:bg-surface-2 md:max-w-[20rem]"
           >
             {doc.name}
           </button>
         )}
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <span>
+          <span className="max-[399px]:hidden">
             {page ? `${page.width} × ${page.height}` : ''}
           </span>
-          <span aria-hidden>·</span>
+          <span aria-hidden className="max-[399px]:hidden">·</span>
           <span className={saveState === 'error' ? 'text-rose-400' : undefined}>
             {saveState === 'guardando' ? (
               <span className="flex items-center gap-1">
@@ -326,7 +329,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           aria-label="Propiedades"
           aria-pressed={panelOpen}
           onClick={onTogglePanel}
-          className={`rounded-lg p-2 hover:bg-surface-2 hover:text-slate-200 lg:hidden ${
+          className={`hidden rounded-lg p-2 hover:bg-surface-2 hover:text-slate-200 md:block lg:hidden ${
             panelOpen ? 'bg-accent/15 text-white' : 'text-slate-400'
           }`}
         >
@@ -349,14 +352,14 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             aria-pressed={aiActive === true}
             aria-label="Abrir GENAG IA"
             onClick={onToggleAi}
-            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition max-md:px-2 ${
               aiActive
                 ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
                 : 'text-slate-300 hover:bg-surface-2 hover:text-white'
             }`}
           >
             <Sparkles size={15} />
-            <span>IA</span>
+            <span className="max-[399px]:hidden">IA</span>
           </button>
         )}
 
@@ -364,16 +367,17 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           <button
             type="button"
             title="Modo video: línea de tiempo"
+            aria-label="Modo video"
             aria-pressed={videoActive === true}
             onClick={onToggleVideo}
-            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+            className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition max-md:px-2 ${
               videoActive
                 ? 'bg-accent/25 text-white'
                 : 'text-slate-300 hover:bg-surface-2 hover:text-white'
             }`}
           >
             <Clapperboard size={15} />
-            <span>Video</span>
+            <span className="hidden sm:inline">Video</span>
           </button>
         )}
 
@@ -381,7 +385,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95 [&::-webkit-details-marker]:hidden">
             <Download size={15} />
             <span className="hidden sm:inline">Descargar</span>
-            <ChevronDown size={13} />
+            <ChevronDown size={13} className="max-sm:hidden" />
           </summary>
           <div className="absolute right-0 z-30 mt-1 w-60 rounded-xl border border-line bg-surface-2 p-1 shadow-2xl">
             <label className="mb-1 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface">

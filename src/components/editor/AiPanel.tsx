@@ -349,7 +349,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   return (
     <aside
       aria-label="GENAG IA"
-      className="fixed bottom-0 right-0 top-14 z-40 flex w-[min(400px,94vw)] flex-col border-l border-line bg-surface shadow-2xl"
+      className="fixed bottom-0 right-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-40 flex w-[min(400px,94vw)] flex-col border-l border-line bg-surface shadow-2xl"
     >
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Sparkles size={16} className="text-accent" />

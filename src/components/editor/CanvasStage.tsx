@@ -10,6 +10,8 @@ import { PreviewThumb } from '../PreviewThumb'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
+  /** Celular: el administrador de páginas arranca cerrado (botón en la barra inferior). */
+  mobilePagesOpen?: boolean
 }
 
 type PinchStart = {
@@ -59,7 +61,7 @@ function zoomToNodeOnSmallScreen(
   )
 }
 
-export default function CanvasStage({ engineRef }: Props) {
+export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doc = useEditorStore((state) => state.doc)
@@ -421,7 +423,7 @@ export default function CanvasStage({ engineRef }: Props) {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pb-40 pt-2 md:px-6 md:pb-40 md:pt-2 lg:pb-24"
+      className={`relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pt-2 md:px-6 md:pb-40 md:pt-2 lg:pb-24 ${mobilePagesOpen ? 'pb-40 max-md:pb-36' : 'pb-40 max-md:pb-14'}`}
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
@@ -559,7 +561,7 @@ export default function CanvasStage({ engineRef }: Props) {
         </button>
       </div>
 
-      <div className="absolute bottom-2 left-1/2 z-10 flex max-w-[calc(100%-13.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur sm:max-w-[60vw] md:bottom-4 lg:max-w-[50vw]">
+      <div className={`absolute bottom-2 left-1/2 z-10 flex max-w-[calc(100%-13.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-xl backdrop-blur sm:max-w-[60vw] md:bottom-4 lg:max-w-[50vw] ${mobilePagesOpen ? 'max-md:flex' : 'max-md:hidden'}`}>
         {doc.pages.map((pageItem, index) => (
           <button
             key={pageItem.id}
