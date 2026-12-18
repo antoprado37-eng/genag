@@ -4,11 +4,13 @@ import { cloneNode, createId } from '../../lib/document/factory'
 import type { DesignDocument } from '../../lib/document/schema'
 import type { Command } from '../../lib/editor/commands'
 import { useEditorStore } from '../../lib/editor/store'
-import { ByokProvider, OllamaProvider } from '../../lib/ai/providers'
+import { ByokProvider, OllamaProvider, ServerProvider } from '../../lib/ai/providers'
 import { planDesigns, reviseProposal, type Proposal } from '../../lib/ai/planner'
 import { renderDesignPreview } from '../../lib/ai/preview'
 import { qualityLabel, type QualityScore } from '../../lib/ai/quality'
-import { buildPlannerContext } from '../../lib/ai/context'
+import { buildPlannerContext, tokenizeQuery } from '../../lib/ai/context'
+import { matchRecipe } from '../../lib/ai/recipes'
+import { TEMPLATES, type TemplateCategory } from '../../lib/templates'
 
 /**
  * GENAG IA — panel de chat del editor (Fase 3).
@@ -26,12 +28,14 @@ import { buildPlannerContext } from '../../lib/ai/context'
 const CONFIG_KEY = 'genag-ai-config'
 
 type AiConfig = {
-  kind: 'ollama' | 'byok'
+  kind: 'ollama' | 'byok' | 'server'
   ollamaBase: string
   ollamaModel: string
   byokBase: string
   byokModel: string
   apiKey: string
+  /** Etapa 7: base del servidor propio (vacía = este mismo sitio). */
+  serverBase: string
 }
 
 const DEFAULT_CONFIG: AiConfig = {
@@ -41,6 +45,20 @@ const DEFAULT_CONFIG: AiConfig = {
   byokBase: 'https://api.groq.com/openai/v1',
   byokModel: 'openai/gpt-oss-120b',
   apiKey: '',
+  serverBase: '',
+}
+
+/** Etapa 7: categorías de plantilla para el respaldo sin IA. */
+const RECIPE_CATEGORIES: Record<string, TemplateCategory[]> = {
+  'flyer-evento': ['Flyers', 'Eventos', 'Promos'],
+  'tarjeta-personal': ['Tarjetas personales', 'Tarjetas'],
+  invitacion: ['Invitaciones', 'Eventos'],
+  'menu-lista': ['Menús', 'Listas de precios', 'Gastronomía'],
+  logo: ['Logotipos'],
+  catalogo: ['Catálogos', 'Listas de precios'],
+  cv: ['Currículums'],
+  'infografia-pasos': ['Infografías', 'Presentaciones'],
+  portada: ['YouTube', 'Portadas', 'Promos'],
 }
 
 const BYOK_PRESETS: Array<{ label: string; baseUrl: string; model: string }> = [
@@ -117,11 +135,13 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   function makeProvider() {
     return config.kind === 'ollama'
       ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
-      : new ByokProvider({
-          baseUrl: config.byokBase,
-          model: config.byokModel,
-          apiKey: config.apiKey,
-        })
+      : config.kind === 'server'
+        ? new ServerProvider({ baseUrl: config.serverBase })
+        : new ByokProvider({
+            baseUrl: config.byokBase,
+            model: config.byokModel,
+            apiKey: config.apiKey,
+          })
   }
 
   async function enviar() {
@@ -231,10 +251,15 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
     try {
       const result = await planDesigns(text, { provider: makeProvider(), onStatus: setStatus })
       if (!result.ok) {
-        pushMessage({
-          role: 'error',
-          text: `No pude generar el diseño: ${result.errors.join(' ')}`,
-        })
+        // Etapa 7: nunca un error seco para la gente. Si la IA no
+        // respondió, se deja una plantilla parecida lista para editar.
+        const respaldo = await aplicarPlantillaParecida(text)
+        if (!respaldo) {
+          pushMessage({
+            role: 'error',
+            text: `No pude generar el diseño: ${result.errors.join(' ')}`,
+          })
+        }
         return
       }
 
@@ -277,6 +302,56 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
       setSending(false)
       setStatus('')
     }
+  }
+
+  /** Etapa 7: respaldo sin IA — plantilla más parecida como página nueva (un Ctrl+Z). */
+  async function aplicarPlantillaParecida(promptText: string): Promise<boolean> {
+    const terms = tokenizeQuery(promptText)
+    const recipe = matchRecipe(promptText)
+    const categories = recipe ? (RECIPE_CATEGORIES[recipe.id] ?? []) : []
+    const scored = TEMPLATES.map((template) => {
+      let score = 0
+      const name = template.name.toLowerCase()
+      const category = template.category.toLowerCase()
+      const description = template.description.toLowerCase()
+      for (const term of terms) {
+        if (name.includes(term)) score += 3
+        if (category.includes(term)) score += 2
+        if (description.includes(term)) score += 1
+      }
+      if (categories.includes(template.category)) score += 5
+      return { template, score }
+    })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+
+    for (const { template } of scored.slice(0, 3)) {
+      try {
+        const templateDoc = await template.build()
+        const state = useEditorStore.getState()
+        if (state.doc.pages.length + templateDoc.pages.length > 20) continue
+        const insertAt = Math.min(state.activePageIndex + 1, state.doc.pages.length)
+        const commands: Command[] = templateDoc.pages.map((page, i) => ({
+          type: 'addPage',
+          page: {
+            ...page,
+            id: createId('p'),
+            nodes: page.nodes.map((node) => cloneNode(node, 0)),
+          },
+          index: insertAt + i,
+        }))
+        state.run({ type: 'batch', commands })
+        state.setActivePage(insertAt)
+        pushMessage({
+          role: 'assistant',
+          text: `La IA no respondió ahora, así que te dejé la plantilla "${template.name}" como página nueva para arrancar. Se edita igual que cualquier diseño.`,
+        })
+        return true
+      } catch {
+        continue
+      }
+    }
+    return false
   }
 
   function aplicar(index: number) {
@@ -324,15 +399,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
   async function probarConexion() {
     setTestStatus('Probando…')
     try {
-      const provider =
-        config.kind === 'ollama'
-          ? new OllamaProvider({ baseUrl: config.ollamaBase, model: config.ollamaModel })
-          : new ByokProvider({
-              baseUrl: config.byokBase,
-              model: config.byokModel,
-              apiKey: config.apiKey,
-            })
-      await provider.plan({
+      await makeProvider().plan({
         messages: [{ role: 'user', content: 'Respondé SOLO con este JSON: {"ok":true}' }],
         temperature: 0,
         maxTokens: 50,
@@ -397,6 +464,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
               className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
             >
               <option value="ollama">IA local en esta PC (Ollama, gratis)</option>
+              <option value="server">GENAG IA (servidor propio, sin clave tuya)</option>
               <option value="byok">Mi clave de un servicio gratuito (Groq, Gemini…)</option>
             </select>
           </label>
@@ -427,6 +495,25 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
               <p className="text-[11px] leading-relaxed text-[#7d6b91]">
                 En tu PC: instalá Ollama, bajá el modelo (`ollama pull qwen2.5:7b`) y abrilo con
                 `OLLAMA_ORIGINS=*` para que esta página pueda hablarle.
+              </p>
+            </>
+          ) : config.kind === 'server' ? (
+            <>
+              <label className="block text-xs font-medium text-violet-900">
+                Dirección del servidor (opcional)
+                <input
+                  value={config.serverBase}
+                  onChange={(event) =>
+                    setConfig((current) => ({ ...current, serverBase: event.target.value }))
+                  }
+                  placeholder="Vacío = este mismo sitio"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                />
+              </label>
+              <p className="text-[11px] leading-relaxed text-[#7d6b91]">
+                Sin clave en tu navegador: el servidor (Cloudflare Worker) pone los
+                modelos en cadena y reintenta solo si uno está saturado. Si el sitio
+                todavía no tiene servidor, usá tu clave gratis.
               </p>
             </>
           ) : (

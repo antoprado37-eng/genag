@@ -134,6 +134,81 @@ export class OllamaProvider implements AiProvider {
   }
 }
 
+export type ServerOptions = {
+  /** Base del servidor propio (Worker). Vacía = mismo origen (`/api/plan`). */
+  baseUrl?: string
+  fetchFn?: FetchFn
+  defaultTimeoutMs?: number
+}
+
+/**
+ * Etapa 7: servidor intermedio propio (Cloudflare Worker en `server/`).
+ * La clave vive solo en el servidor; acá no viaja ninguna credencial.
+ * El servidor responde con el mismo JSON que devuelve el modelo.
+ */
+export class ServerProvider implements AiProvider {
+  readonly id = 'server'
+  private readonly url: string
+  private readonly fetchFn?: FetchFn
+  private readonly defaultTimeoutMs?: number
+
+  constructor(options: ServerOptions = {}) {
+    const base = (options.baseUrl ?? '').trim().replace(/\/+$/, '')
+    this.url = !base
+      ? (typeof window !== 'undefined' ? `${window.location.origin}/api/plan` : '/api/plan')
+      : base.endsWith('/api/plan')
+        ? base
+        : `${base}/api/plan`
+    this.fetchFn = options.fetchFn
+    this.defaultTimeoutMs = options.defaultTimeoutMs
+  }
+
+  async plan(request: PlanRequest): Promise<unknown> {
+    const fetchFn = this.fetchFn ?? fetch
+    const timeoutMs = request.timeoutMs ?? this.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs)
+    const onExternalAbort = () => controller.abort(request.signal?.reason)
+    request.signal?.addEventListener('abort', onExternalAbort, { once: true })
+    try {
+      const response = await fetchFn(this.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: request.messages,
+          temperature: request.temperature ?? 0.7,
+          maxTokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
+        }),
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '')
+        throw new AiProviderError(
+          `El proveedor respondió HTTP ${response.status}${detail ? `: ${detail.slice(0, 400)}` : ''}`,
+          'http',
+        )
+      }
+      try {
+        return (await response.json()) as unknown
+      } catch {
+        throw new AiProviderError('La respuesta del servidor no es JSON válido', 'invalid-json')
+      }
+    } catch (error) {
+      if (error instanceof AiProviderError) throw error
+      if ((error as Error)?.name === 'AbortError') {
+        throw new AiProviderError(`Tiempo de espera agotado (${timeoutMs} ms)`, 'timeout')
+      }
+      throw new AiProviderError(
+        `No se pudo contactar al servidor de IA: ${(error as Error)?.message ?? String(error)}`,
+        'network',
+      )
+    } finally {
+      clearTimeout(timer)
+      request.signal?.removeEventListener('abort', onExternalAbort)
+    }
+  }
+}
+
 export type ByokOptions = {
   baseUrl: string
   model: string
