@@ -106,7 +106,10 @@ function esMarcoParaFoto(
   if (!node || node.type !== 'image') return false
   if (node.clipPathData) return true
   if (node.frameShape && node.frameShape !== 'rect') return true
-  return node.src.length < 500
+  // Solo el placeholder transparente 1x1 cuenta como vacío. Antes se
+  // usaba "src corto" y cualquier imagen de pack (URL corta) pasaba por
+  // marco vacío: un fondo común se reemplazaba al poner una foto nueva.
+  return node.src.startsWith('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB')
 }
 
 /**
@@ -116,6 +119,29 @@ function esMarcoParaFoto(
 function agregarFondoPagina(page: Page, src: string, natW: number, natH: number) {
   const state = useEditorStore.getState()
   const previousSelection = state.selection
+  // Si ya hay un fondo de página entera (índice 0), se cambia en el
+  // lugar: agregar otro atrás lo taparía el anterior y no se vería nada.
+  const existing = page.nodes[0]
+  if (
+    existing?.type === 'image' &&
+    existing.x <= 0 &&
+    existing.y <= 0 &&
+    existing.width >= page.width &&
+    existing.height >= page.height
+  ) {
+    state.run({
+      type: 'updateNode',
+      pageId: page.id,
+      nodeId: existing.id,
+      patch: {
+        src,
+        naturalWidth: natW,
+        naturalHeight: natH,
+        crop: coverCropFor(page.width, page.height, natW, natH),
+      },
+    })
+    return
+  }
   const node = createImageNode(page, src, natW, natH)
   node.x = 0
   node.y = 0
@@ -1339,14 +1365,15 @@ function UploadOptions() {
         const size = parseSvgSize(text)
         addNode(createSvgNode(page, text, size.width, size.height))
       } else {
-        // Si hay una imagen seleccionada, la foto nueva va adentro de esa
-        // imagen/marco en vez de entrar como una foto nueva encima.
+        // Solo un marco/casillero vacío recibe la foto adentro. Con una
+        // imagen común seleccionada (incluido el fondo), la foto nueva
+        // entra encima como una más: si no, se reemplaza el fondo.
         const state = useEditorStore.getState()
         const selected =
           state.selection.length === 1
             ? page.nodes.find((node) => node.id === state.selection[0])
             : undefined
-        if (selected?.type === 'image') {
+        if (esMarcoParaFoto(selected)) {
           const base = { src: image.src, naturalWidth: image.width, naturalHeight: image.height }
           if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
             state.run({

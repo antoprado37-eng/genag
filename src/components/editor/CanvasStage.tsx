@@ -23,6 +23,42 @@ type PinchStart = {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
+/**
+ * Celular: si el elemento se ve en miniatura, acercar la vista a él
+ * (centrado) para poder agarrarlo y leerlo. En escritorio no hace nada.
+ */
+function zoomToNodeOnSmallScreen(
+  engine: CanvasEngine,
+  nodeId: string,
+  triggerShare: number,
+  targetShare: number,
+  maxZoom: number,
+) {
+  if (typeof window === 'undefined' || window.innerWidth >= 768) return
+  const doc = useEditorStore.getState().doc
+  const node = doc.pages.flatMap((page) => page.nodes).find((n) => n.id === nodeId)
+  if (!node) return
+  const vp = engine.getViewport()
+  if (!vp.width || !vp.height) return
+  const scale = engine.currentScale
+  const screenW = node.width * scale * vp.zoom
+  const screenH = node.height * scale * vp.zoom
+  if (screenW >= vp.width * triggerShare && screenH >= vp.height * triggerShare) return
+  const factor = Math.max(
+    (vp.width * targetShare) / Math.max(1, screenW),
+    (vp.height * targetShare) / Math.max(1, screenH),
+  )
+  const target = clamp(vp.zoom * factor, vp.zoom, maxZoom)
+  if (target <= vp.zoom) return
+  const centerX = node.x + node.width / 2
+  const centerY = node.y + node.height / 2
+  engine.applyView(
+    target,
+    vp.width / 2 - centerX * scale * target,
+    vp.height / 2 - centerY * scale * target,
+  )
+}
+
 export default function CanvasStage({ engineRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -348,11 +384,21 @@ export default function CanvasStage({ engineRef }: Props) {
   // Va después del efecto de renderizado para apoyarse en la vista nueva.
   useEffect(() => {
     if (!lastAddedNodeId) return
-    engineRef.current?.focusNode(lastAddedNodeId)
+    const engine = engineRef.current
+    if (!engine) return
+    engine.focusNode(lastAddedNodeId)
+    // En el celu, un elemento recién puesto puede quedar en miniatura:
+    // acercar la vista a él para poder editarlo.
+    zoomToNodeOnSmallScreen(engine, lastAddedNodeId, 0.55, 0.55, 3)
   }, [lastAddedNodeId, engineRef])
 
   useEffect(() => {
-    engineRef.current?.setSelection(selection)
+    const engine = engineRef.current
+    engine?.setSelection(selection)
+    // Y si en el celu tocan un elemento chico que ya estaba, acercarse.
+    if (engine && selection.length === 1) {
+      zoomToNodeOnSmallScreen(engine, selection[0]!, 0.3, 0.5, 2.5)
+    }
   }, [selection, engineRef])
 
   // Modo dibujo (pincel/borrador) elegido desde el panel de Elementos.
