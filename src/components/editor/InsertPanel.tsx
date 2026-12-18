@@ -1338,6 +1338,8 @@ function ShapeButton({
   )
 }
 
+type WebImage = { url: string; thumb: string; title: string; license: string }
+
 function UploadOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
@@ -1345,6 +1347,10 @@ function UploadOptions() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [library, setLibrary] = useState<StoredAsset[]>([])
+  const [webQuery, setWebQuery] = useState('')
+  const [webBusy, setWebBusy] = useState(false)
+  const [webSearched, setWebSearched] = useState(false)
+  const [webResults, setWebResults] = useState<WebImage[]>([])
 
   useEffect(() => {
     let alive = true
@@ -1357,6 +1363,45 @@ function UploadOptions() {
       alive = false
     }
   }, [])
+
+  /** Pone una imagen ya preparada: adentro de un marco vacío o como capa nueva encima. */
+  function addPreparedImage(image: { src: string; width: number; height: number }, page: Page) {
+    const state = useEditorStore.getState()
+    const selected =
+      state.selection.length === 1
+        ? page.nodes.find((node) => node.id === state.selection[0])
+        : undefined
+    if (esMarcoParaFoto(selected)) {
+      const base = { src: image.src, naturalWidth: image.width, naturalHeight: image.height }
+      if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
+        state.run({
+          type: 'updateNode',
+          pageId: page.id,
+          nodeId: selected.id,
+          patch: { ...base, crop: coverCropFor(selected.width, selected.height, image.width, image.height) },
+        })
+      } else {
+        const fit = Math.min(selected.width / image.width, selected.height / image.height)
+        const w = Math.max(1, Math.round(image.width * fit))
+        const h = Math.max(1, Math.round(image.height * fit))
+        state.run({
+          type: 'updateNode',
+          pageId: page.id,
+          nodeId: selected.id,
+          patch: {
+            ...base,
+            width: w,
+            height: h,
+            x: Math.round(selected.x + selected.width / 2 - w / 2),
+            y: Math.round(selected.y + selected.height / 2 - h / 2),
+            crop: { left: 0, top: 0, right: 0, bottom: 0 },
+          },
+        })
+      }
+    } else {
+      addNode(createImageNode(page, image.src, image.width, image.height))
+    }
+  }
 
   async function handleFile(file: File | undefined) {
     if (!file) return
@@ -1372,44 +1417,7 @@ function UploadOptions() {
         const size = parseSvgSize(text)
         addNode(createSvgNode(page, text, size.width, size.height))
       } else {
-        // Solo un marco/casillero vacío recibe la foto adentro. Con una
-        // imagen común seleccionada (incluido el fondo), la foto nueva
-        // entra encima como una más: si no, se reemplaza el fondo.
-        const state = useEditorStore.getState()
-        const selected =
-          state.selection.length === 1
-            ? page.nodes.find((node) => node.id === state.selection[0])
-            : undefined
-        if (esMarcoParaFoto(selected)) {
-          const base = { src: image.src, naturalWidth: image.width, naturalHeight: image.height }
-          if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
-            state.run({
-              type: 'updateNode',
-              pageId: page.id,
-              nodeId: selected.id,
-              patch: { ...base, crop: coverCropFor(selected.width, selected.height, image.width, image.height) },
-            })
-          } else {
-            const fit = Math.min(selected.width / image.width, selected.height / image.height)
-            const w = Math.max(1, Math.round(image.width * fit))
-            const h = Math.max(1, Math.round(image.height * fit))
-            state.run({
-              type: 'updateNode',
-              pageId: page.id,
-              nodeId: selected.id,
-              patch: {
-                ...base,
-                width: w,
-                height: h,
-                x: Math.round(selected.x + selected.width / 2 - w / 2),
-                y: Math.round(selected.y + selected.height / 2 - h / 2),
-                crop: { left: 0, top: 0, right: 0, bottom: 0 },
-              },
-            })
-          }
-        } else {
-          addNode(createImageNode(page, image.src, image.width, image.height))
-        }
+        addPreparedImage(image, page)
       }
       // Queda guardada en la librería para reutilizarla en otros diseños. Si
       // no hay espacio, el diseño igual ya tiene la imagen puesta.
@@ -1439,6 +1447,114 @@ function UploadOptions() {
     const page = useEditorStore.getState().doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
     addNode(createImageNode(page, asset.src, asset.width, asset.height))
+  }
+
+  /** Fotos gratis de internet (Wikimedia Commons, sin clave). Necesita conexión. */
+  async function searchWeb() {
+    const q = webQuery.trim()
+    if (!q || webBusy) return
+    setWebBusy(true)
+    setError(null)
+    try {
+      const params = new URLSearchParams({
+        action: 'query',
+        generator: 'search',
+        gsrnamespace: '6',
+        gsrsearch: `${q} filetype:bitmap`,
+        gsrlimit: '24',
+        prop: 'imageinfo',
+        iiprop: 'url|size|mime|extmetadata',
+        iiurlwidth: '480',
+        format: 'json',
+        origin: '*',
+      })
+      const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = (await response.json()) as {
+        query?: {
+          pages?: Record<
+            string,
+            {
+              title?: string
+              index?: number
+              imageinfo?: Array<{
+                url?: string
+                thumburl?: string
+                mime?: string
+                extmetadata?: { LicenseShortName?: { value?: string } }
+              }>
+            }
+          >
+        }
+      }
+      const results: WebImage[] = Object.values(data.query?.pages ?? {})
+        .sort((a, b) => (a.index ?? 99) - (b.index ?? 99))
+        .flatMap((page) => {
+          const info = page.imageinfo?.[0]
+          if (!info?.url) return []
+          return [
+            {
+              url: info.url,
+              thumb: info.thumburl || info.url,
+              title: (page.title ?? 'Imagen de internet')
+                .replace(/^File:/i, '')
+                .replace(/\.[a-z0-9]+$/i, '')
+                .replace(/_/g, ' '),
+              license: info.extmetadata?.LicenseShortName?.value ?? '',
+            },
+          ]
+        })
+      setWebResults(results)
+    } catch {
+      setWebResults([])
+      setError('No se pudo buscar en internet. Revisá tu conexión y probá de nuevo.')
+    } finally {
+      setWebBusy(false)
+      setWebSearched(true)
+    }
+  }
+
+  async function addWebImage(result: WebImage) {
+    const page = useEditorStore.getState().doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const response = await fetch(result.url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      let blob = await response.blob()
+      // Los GIF/archivos gigantes se traen en su versión miniatura de Wikimedia.
+      if (blob.size > 20 * 1024 * 1024 && result.thumb !== result.url) {
+        const thumbResponse = await fetch(result.thumb)
+        if (thumbResponse.ok) blob = await thumbResponse.blob()
+      }
+      if (blob.size > 20 * 1024 * 1024) throw new Error('La imagen es demasiado pesada')
+      const ext =
+        (result.url.split('?')[0]?.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') ||
+        'jpg'
+      const type = blob.type || `image/${ext === 'jpg' ? 'jpeg' : ext}`
+      const file = new File([blob], `web-${Date.now()}.${ext}`, { type })
+      const image = await prepareImage(file)
+      addPreparedImage(image, page)
+      try {
+        const asset: StoredAsset = {
+          id: createId('a'),
+          name: result.title.slice(0, 80),
+          src: image.src,
+          width: image.width,
+          height: image.height,
+          updatedAt: Date.now(),
+        }
+        await saveAsset(asset)
+        setLibrary((current) => [asset, ...current])
+      } catch {
+        // Sin librería esta vez; el diseño igual ya tiene la imagen puesta.
+      }
+    } catch {
+      setError('No se pudo traer esa imagen (el sitio no lo permite). Probá con otra.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   function removeFromLibrary(asset: StoredAsset) {
@@ -1474,6 +1590,59 @@ function UploadOptions() {
         Las imágenes se achican al importarlas para que el celular no se quede sin memoria.
         También quedan guardadas abajo, en tu librería.
       </p>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <SectionTitle>Buscar en internet</SectionTitle>
+        <div className="flex gap-1.5">
+          <input
+            value={webQuery}
+            onChange={(event) => setWebQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void searchWeb()
+            }}
+            placeholder="Ej.: atardecer, gato, fútbol…"
+            aria-label="Buscar imágenes en internet"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={webBusy || !webQuery.trim()}
+            onClick={() => void searchWeb()}
+            className="shrink-0 rounded-lg bg-gradient-to-r from-accent to-accent-2 px-3 py-1.5 text-xs font-medium text-white shadow-lg shadow-accent/25 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {webBusy ? 'Buscando…' : 'Buscar'}
+          </button>
+        </div>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[#7d6b91]">
+          Fotos gratis con licencia libre (Wikimedia Commons). Tocá una para ponerla en el diseño. Necesita internet.
+        </p>
+        {webSearched && !webBusy && webResults.length === 0 && (
+          <p className="mt-2 text-[11px] text-[#7d6b91]">
+            No encontré imágenes para eso. Probá con otra palabra.
+          </p>
+        )}
+        {webResults.length > 0 && (
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {webResults.map((result) => (
+              <button
+                key={result.url}
+                type="button"
+                disabled={busy}
+                onClick={() => void addWebImage(result)}
+                title={`${result.title}${result.license ? ` · Licencia ${result.license}` : ''}`}
+                aria-label={`Poner en el diseño: ${result.title}`}
+                className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 text-left transition hover:border-accent/60 disabled:opacity-50"
+              >
+                <img src={result.thumb} alt={result.title} loading="lazy" className="h-16 w-full rounded object-cover" />
+                <span className="mt-1 block truncate text-[9px] text-violet-900">{result.title}</span>
+                {result.license && (
+                  <span className="block text-[8px] uppercase text-[#9b8ab0]">{result.license}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="mt-5 border-t border-line pt-4">
         <SectionTitle>Mis imágenes</SectionTitle>

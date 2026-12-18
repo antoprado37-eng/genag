@@ -322,6 +322,7 @@ export class CanvasEngine {
   private motionFrame = 0
   private suspended: string[] | null = null
   private recording = false
+  private animatedTimer: number | undefined
   private eraserMode = false
   private drawColor = '#111827'
   private drawWidth = 8
@@ -579,6 +580,7 @@ export class CanvasEngine {
     }
 
     this.canvas.requestRenderAll()
+    this.updateAnimatedLoop()
 
     // Un arrastre con varios objetos deshace la selección temporalmente para
     // que cada nodo se vuelva a dibujar en su posición nueva. Acá se reconstruye
@@ -895,6 +897,7 @@ export class CanvasEngine {
 
   dispose(): void {
     this.disposed = true
+    this.stopAnimatedLoop()
     this.stopMotion()
     this.emitGuides([])
     this.canvas.upperCanvasEl.removeEventListener('wheel', this.handleWheel)
@@ -903,6 +906,34 @@ export class CanvasEngine {
   }
 
   // --- internos -----------------------------------------------------------
+
+  /**
+   * Elementos animados (GIF/WebP): Fabric dibuja el frame actual en cada
+   * repintado, así que mientras haya alguno en la página se repinta a
+   * ~11 fps. Sin animados (o grabando video) no hay bucle: cero costo.
+   */
+  private updateAnimatedLoop(): void {
+    const hasAnimated =
+      !this.recording && this.page !== null && hasAnimatedImage(this.page.nodes)
+    if (hasAnimated && this.animatedTimer === undefined && !this.disposed) {
+      this.animatedTimer = window.setInterval(() => {
+        if (this.disposed) {
+          this.stopAnimatedLoop()
+          return
+        }
+        this.canvas.requestRenderAll()
+      }, 90)
+    } else if (!hasAnimated) {
+      this.stopAnimatedLoop()
+    }
+  }
+
+  private stopAnimatedLoop(): void {
+    if (this.animatedTimer !== undefined) {
+      window.clearInterval(this.animatedTimer)
+      this.animatedTimer = undefined
+    }
+  }
 
   private commitView(): void {
     if (this.disposed) return
@@ -2676,9 +2707,27 @@ async function sleepUntil(deadline: number): Promise<void> {
   }
 }
 
-/** Busca un nodo en la página, bajando a los hijos de los grupos. */
-function findNodeDeep(nodes: SceneNode[], id: string): SceneNode | undefined {
+/** ¿Hay algún GIF/WebP animado en la página (incluidos hijos de grupos)? */
+function hasAnimatedImage(nodes: SceneNode[]): boolean {
   for (const node of nodes) {
+    if (node.type === 'group') {
+      if (hasAnimatedImage(node.children)) return true
+    } else if (node.type === 'image') {
+      const src = node.src
+      if (
+        /\.gif($|[?#])/i.test(src) ||
+        src.startsWith('data:image/gif') ||
+        src.includes('#genag-anim')
+      ) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+/** Busca un nodo en la página, bajando a los hijos de los grupos. */
+function findNodeDeep(nodes: SceneNode[], id: string): SceneNode | undefined {  for (const node of nodes) {
     if (node.id === id) return node
     if (node.type === 'group') {
       const found = findNodeDeep(node.children, id)

@@ -65,8 +65,36 @@ export function parseSvgSize(svgText: string): { width: number; height: number }
   return { width: 512, height: 512 }
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+/** True si el WebP tiene chunks ANMF o el flag de animación en VP8X. */
+async function esWebpAnimado(file: File): Promise<boolean> {
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (bytes.length < 21) return false
+    const fourCc = (offset: number) =>
+      String.fromCharCode(bytes[offset]!, bytes[offset + 1]!, bytes[offset + 2]!, bytes[offset + 3]!)
+    if (fourCc(0) !== 'RIFF' || fourCc(8) !== 'WEBP') return false
+    let offset = 12
+    while (offset + 8 <= bytes.length) {
+      const type = fourCc(offset)
+      const size =
+        (bytes[offset + 4]! |
+          (bytes[offset + 5]! << 8) |
+          (bytes[offset + 6]! << 16) |
+          (bytes[offset + 7]! << 24)) >>>
+        0
+      if (type === 'ANMF') return true
+      if (type === 'VP8X' && offset + 8 < bytes.length && (bytes[offset + 8]! & 0x02) !== 0) {
+        return true
+      }
+      offset += 8 + size + (size % 2)
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {  return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error('La imagen no se pudo abrir'))
@@ -105,6 +133,21 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
 
   const dataUrl = await readAsDataUrl(file)
   const image = await loadImage(dataUrl)
+
+  // GIF/WebP animados: no aplanar al redimensionar (se perdería el
+  // movimiento). El WebP animado se marca con #genag-anim al final para
+  // que el motor sepa que tiene que redibujar en bucle.
+  const animado =
+    file.type.includes('gif') ||
+    (file.type.includes('webp') && (await esWebpAnimado(file)))
+  if (animado) {
+    return {
+      src: file.type.includes('webp') ? `${dataUrl}#genag-anim` : dataUrl,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+    }
+  }
+
   const largest = Math.max(image.naturalWidth, image.naturalHeight)
   const needsResize = largest > MAX_DIMENSION
 
