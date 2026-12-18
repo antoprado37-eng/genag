@@ -69,7 +69,7 @@ export default function InsertPanel({ tool }: Props) {
     <div
       ref={panelRef}
       data-insert-panel
-      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:w-full max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
+      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:max-h-[40dvh] max-md:w-full max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:border-b md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
     >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
@@ -121,6 +121,8 @@ function agregarFondoPagina(page: Page, src: string, natW: number, natH: number)
   node.y = 0
   node.width = page.width
   node.height = page.height
+  // Recorte cover: sin esto, un fondo vertical en página cuadrada se estira deformado.
+  node.crop = coverCropFor(page.width, page.height, natW, natH)
   state.addNode(node)
   state.run({ type: 'moveNode', pageId: page.id, nodeId: node.id, toIndex: 0 })
   if (previousSelection.length > 0) state.select(previousSelection)
