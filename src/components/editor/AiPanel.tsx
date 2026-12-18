@@ -340,8 +340,13 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
       })
       setTestStatus('Conexión OK ✓ — ya podés pedirle diseños a GENAG IA.')
     } catch (error) {
+      const raw = error instanceof Error ? error.message : String(error)
       setTestStatus(
-        `No conectó: ${error instanceof Error ? error.message : String(error)}`,
+        raw.includes('HTTP 503')
+          ? 'El modelo de IA está con mucha demanda ahora mismo (error 503). Esperá un minuto y probá de nuevo.'
+          : raw.includes('HTTP 429')
+            ? 'El servicio de IA llegó a su límite por ahora (error 429). Esperá un rato y probá de nuevo.'
+            : `No conectó: ${raw}`,
       )
     }
   }

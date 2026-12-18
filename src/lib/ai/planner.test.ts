@@ -132,6 +132,33 @@ describe('planner de GENA AI', () => {
     expect(provider.calls).toHaveLength(2)
   })
 
+  it('un 503 del proveedor da un mensaje simple, sin duplicar el JSON crudo', async () => {
+    const provider = new FakeProvider([
+      new AiProviderError('El proveedor respondió HTTP 503: {"error":{"message":"high demand"}}', 'http'),
+      new AiProviderError('El proveedor respondió HTTP 503: {"error":{"message":"high demand"}}', 'http'),
+    ])
+    const result = await planDesigns('un flyer', { provider, context, compileCtx })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(provider.calls).toHaveLength(2)
+    expect(result.errors).toHaveLength(1)
+    expect(result.errors[0]).toContain('mucha demanda')
+    expect(result.errors[0]).not.toContain('high demand')
+  })
+
+  it('un 503 transitorio se reintenta tras la espera y puede funcionar', async () => {
+    const provider = new FakeProvider([
+      new AiProviderError('El proveedor respondió HTTP 503: {"error":{"message":"high demand"}}', 'http'),
+      { proposals: [validSpec('Ahora sí', 'Ahora sí')] },
+    ])
+    const result = await planDesigns('un flyer', { provider, context, compileCtx })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(provider.calls).toHaveLength(2)
+    expect(result.proposals[0]!.doc.name).toBe('Ahora sí')
+    expect(result.attempts).toBe(2)
+  })
+
   it('con pedido vacío no llama al proveedor', async () => {
     const provider = new FakeProvider([])
     const result = await planDesigns('   ', { provider, context, compileCtx })

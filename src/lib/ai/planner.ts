@@ -62,6 +62,39 @@ const proposalsSchema = z.object({
 const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
 
+const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function httpStatusOf(message: string): number | undefined {
+  const match = message.match(/HTTP (\d{3})/)
+  return match ? Number(match[1]) : undefined
+}
+
+/** Errores del proveedor que suelen resolverse solos en segundos (saturación, límite, red). */
+function esErrorTransitorio(message: string): boolean {
+  const status = httpStatusOf(message)
+  return (
+    status === 429 ||
+    status === 503 ||
+    (status !== undefined && status >= 500) ||
+    /timeout|agotado|fetch failed|network/i.test(message)
+  )
+}
+
+/** Mensaje corto en español para los errores más comunes del proveedor. */
+function mensajeAmableProvider(message: string): string {
+  const status = httpStatusOf(message)
+  if (status === 503) {
+    return 'El modelo de IA está con mucha demanda ahora mismo (error 503). Esperá un minuto y probá de nuevo.'
+  }
+  if (status === 429) {
+    return 'El servicio de IA llegó a su límite por ahora (error 429). Esperá un rato y probá de nuevo.'
+  }
+  if (status === 401 || status === 403) {
+    return 'Tu clave de IA no fue aceptada. Revisala en Proveedor.'
+  }
+  return message
+}
+
 /** Etapa 6A: mapas de bbox/color promedio desde los assets del contexto. */
 function mapsFromContext(context: PlannerContextData) {
   const boxes = new Map<string, AssetBox>()
@@ -165,6 +198,12 @@ export async function planDesigns(
   const pool: PoolEntry[] = []
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // Saturación/límite/red del proveedor: reintentar al instante vuelve
+    // a dar el mismo error (el 503 de Gemini). Esperar unos segundos.
+    if (attempt > 1 && lastError && esErrorTransitorio(lastError)) {
+      options.onStatus?.('El servicio de IA está ocupado, reintentando…')
+      await espera(attempt === 2 ? 1500 : 4000)
+    }
     options.onStatus?.(
       attempt > 1 ? 'Reintentando con la corrección…' : 'Consultando a la IA…',
     )
@@ -181,7 +220,7 @@ export async function planDesigns(
         error instanceof AiProviderError
           ? `Proveedor (${error.code ?? 'error'}): ${error.message}`
           : `Proveedor: ${errorText(error)}`
-      collected.push(message)
+      collected.push(mensajeAmableProvider(message))
       lastError = message
       continue
     }
@@ -231,7 +270,7 @@ export async function planDesigns(
     collected.push(lastError)
   }
 
-  if (pool.length === 0) return { ok: false, errors: collected }
+  if (pool.length === 0) return { ok: false, errors: [...new Set(collected)] }
   const selected = selectTopProposals(pool, maxProposals)
   return {
     ok: true,
@@ -296,7 +335,7 @@ export async function reviseProposal(
       error instanceof AiProviderError
         ? `Proveedor (${error.code ?? 'error'}): ${error.message}`
         : `Proveedor: ${errorText(error)}`
-    return { ok: false, errors: [message] }
+    return { ok: false, errors: [mensajeAmableProvider(message)] }
   }
 
   const shape = proposalsSchema.safeParse(raw)
