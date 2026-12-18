@@ -113,6 +113,23 @@ function esMarcoParaFoto(
 }
 
 /**
+ * Medidas de un asset sin decodificarlo cuando el manifiesto ya las trae
+ * (Etapa 2). Antes se esperaba `img.decode()` en cada elección y el
+ * elemento tardaba en aparecer, sobre todo en el celular.
+ */
+async function medidasDe(item: PackItem): Promise<{ w: number; h: number } | null> {
+  if (item.width && item.height) return { w: item.width, h: item.height }
+  const img = new Image()
+  img.src = item.url
+  try {
+    await img.decode()
+  } catch {
+    return null
+  }
+  return { w: img.naturalWidth || 100, h: img.naturalHeight || 100 }
+}
+
+/**
  * Pone un fondo a página completa detrás de todo lo demás (al fondo de
  * las capas), sin tocar la selección que había: tu imagen queda encima.
  */
@@ -333,15 +350,10 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
       return
     }
 
-    const img = new Image()
-    img.src = item.url
-    try {
-      await img.decode()
-    } catch {
-      return
-    }
-    const natW = img.naturalWidth || 100
-    const natH = img.naturalHeight || 100
+    const medidas = await medidasDe(item)
+    if (!medidas) return
+    const natW = medidas.w
+    const natH = medidas.h
 
     if (folder === 'Fondos') {
       // Solo un marco/casillero vacío recibe el fondo adentro. Una foto
@@ -970,13 +982,10 @@ function ShapeOptions() {
       }
       return
     }
-    const img = new Image()
-    img.src = item.url
-    try {
-      await img.decode()
-    } catch {
-      return
-    }
+    const medidas = await medidasDe(item)
+    if (!medidas) return
+    const natW = medidas.w
+    const natH = medidas.h
     // Un fondo con un marco/casillero vacío seleccionado va adentro de ese
     // marco. Con una foto normal seleccionada, el fondo va atrás de todo
     // y la foto queda intacta.
@@ -986,8 +995,6 @@ function ShapeOptions() {
         ? page.nodes.find((node) => node.id === state.selection[0])
         : undefined
     if (item.folder === 'Fondos' && esMarcoParaFoto(selected)) {
-      const natW = img.naturalWidth || 100
-      const natH = img.naturalHeight || 100
       const base = { src: item.url, naturalWidth: natW, naturalHeight: natH }
       if ((selected.frameShape && selected.frameShape !== 'rect') || (selected.radius ?? 0) > 0 || selected.clipPathData) {
         state.run({
@@ -1017,10 +1024,10 @@ function ShapeOptions() {
       return
     }
     if (item.folder === 'Fondos') {
-      agregarFondoPagina(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
+      agregarFondoPagina(page, item.url, natW, natH)
       return
     }
-    const node = createImageNode(page, item.url, img.naturalWidth || 100, img.naturalHeight || 100)
+    const node = createImageNode(page, item.url, natW, natH)
     const scale = Math.min((page.width * 0.4) / node.width, (page.height * 0.4) / node.height, 1)
     node.width = Math.max(1, Math.round(node.width * scale))
     node.height = Math.max(1, Math.round(node.height * scale))
