@@ -1,0 +1,8 @@
+{
+  "appId": "com.genag.studio",
+  "appName": "GENAG Studio",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#09070d"
+  }
+}
