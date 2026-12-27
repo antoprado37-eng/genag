@@ -172,11 +172,11 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     }
   }
 
-  function handlePdf() {
+  async function handlePdf() {
     const engine = engineRef.current
     if (!engine) return
     try {
-      downloadPdf(engine, doc.name, pdfBleedMm)
+      await downloadPdf(engine, doc.name, pdfBleedMm)
     } catch {
       window.alert('No se pudo crear el PDF. Probá exportar una imagen en su lugar.')
     }
@@ -450,7 +450,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             <button
               type="button"
               onClick={(event) => {
-                handlePdf()
+                void handlePdf()
                 const details = event.currentTarget.closest('details')
                 if (details instanceof HTMLDetailsElement) details.open = false
               }}
