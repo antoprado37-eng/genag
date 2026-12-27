@@ -62,6 +62,94 @@ export function themeOf(item: PackItem): string {
   return clean ? packLabel(clean) : 'General'
 }
 
+/**
+ * Nombre visible para la biblioteca. Los packs numerados o con nombres
+ * repetidos reciben el tema y su número real, sin inventar qué representa
+ * una ilustración que no tiene descripción propia.
+ */
+export function friendlyPackItemName(item: PackItem): string {
+  const clean = (value: string) =>
+    value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const titleCase = (value: string) =>
+    clean(value).replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase('es'))
+  const name = clean(item.name)
+  const pack = clean(item.pack ?? '')
+  const foldedName = foldText(name)
+  const foldedPack = foldText(pack)
+  const generic = !name || foldedName === foldedPack ||
+    foldedName === 'original' || foldedName === 'coquette' ||
+    new RegExp('^' + foldedPack.replace(/[.*+?^${}()|[\]\\]/g, '\\/** Fondos agrupados por color según las palabras de su nombre/carpeta. */') + '\\s+\\d+
+export const COLOR_FILTERS: Array<{ label: string; words: string[] }> = [
+  { label: 'Rosa', words: ['rosa', 'coquette', 'kawaii', 'corazon', 'pastel', 'ballet', 'lazo', 'flores'] },
+  { label: 'Neon', words: ['neon', 'neón', 'gamer', 'cyber', 'laser', 'led', 'futurista'] },
+  { label: 'Fuego', words: ['fuego', 'lava', 'llama', 'rojo', 'infierno'] },
+  { label: 'Hielo', words: ['hielo', 'cristal', 'invierno', 'azul', 'nieve', 'agua'] },
+  { label: 'Dorado', words: ['dorado', 'dorada', 'lujo', 'gold', 'oro'] },
+  { label: 'Verde', words: ['verde', 'bosque', 'naturaleza', 'selva', 'jungla'] },
+  { label: 'Oscuro', words: ['oscuro', 'negro', 'black', 'noche', 'sombra'] },
+  { label: 'Claro', words: ['blanco', 'claro', 'delicado', 'suave', 'crema'] },
+]
+
+export function colorMatches(item: PackItem, label: string): boolean {
+  if (label === 'Todos') return true
+  const group = COLOR_FILTERS.find((entry) => entry.label === label)
+  if (!group) return true
+  const haystack = foldText(item.search)
+  return group.words.some((word) => haystack.includes(foldText(word)))
+}
+
+let cache: Promise<PackItem[]> | null = null
+
+/** Baja el índice de packs (2.800+ archivos) una sola vez por sesión. */
+export function loadPackItems(): Promise<PackItem[]> {
+  cache ??= fetch(`${import.meta.env.BASE_URL}packs-manifest.json`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`No se pudo cargar el índice (${response.status})`)
+      return response.json() as Promise<PackItem[]>
+    })
+    .then((items) =>
+      items.map((item) => ({ ...item, url: `${import.meta.env.BASE_URL}${item.url}` })),
+    )
+    .catch(() => [])
+  return cache
+}
+
+/** Items de los packs GENAG, listos para sumar a la Biblioteca. */
+export function usePackItems(): PackItem[] {
+  const [items, setItems] = useState<PackItem[]>([])
+
+  useEffect(() => {
+    let alive = true
+    loadPackItems()
+      .then((loaded) => {
+        if (alive) setItems(loaded)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  return items
+}
+).test(foldedName)
+
+  const file = item.url.split('/').pop()?.replace(/\.[^.]+$/, '') ?? ''
+  const number = file.match(/(?:^|[_-])(\d{1,4})(?:[_-]|$)/)?.[1] ??
+    name.match(/\b(\d{1,4})\b/)?.[1]
+  const theme = themeOf(item)
+
+  if (/^f\d{2,4}\s+(borde|mascara)$/i.test(name)) {
+    const match = name.match(/^f(\d{2,4})\s+(borde|mascara)$/i)!
+    return `${theme} · Marco ${match[1]} · ${match[2] === 'borde' ? 'Borde' : 'Máscara'}`
+  }
+  if (generic || /^\d{1,4}\s+original$/i.test(name)) {
+    const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
+    return number ? `${theme} · ${kind} ${number.padStart(3, '0')}` : `${theme} · ${kind}`
+  }
+  return titleCase(name)
+}
+
 /** Fondos agrupados por color según las palabras de su nombre/carpeta. */
 export const COLOR_FILTERS: Array<{ label: string; words: string[] }> = [
   { label: 'Rosa', words: ['rosa', 'coquette', 'kawaii', 'corazon', 'pastel', 'ballet', 'lazo', 'flores'] },
