@@ -24,7 +24,9 @@ export default function VideoTimeline({ engineRef }: Props) {
   const setVideoAudio = useEditorStore((state) => state.setVideoAudio)
   const run = useEditorStore((state) => state.run)
   const select = useEditorStore((state) => state.select)
+  const selection = useEditorStore((state) => state.selection)
   const [playing, setPlaying] = useState(false)
+  const [keyframeTime, setKeyframeTime] = useState('0')
   const [drag, setDrag] = useState<{ nodeId: string; delay: number; duration: number } | null>(null)
   const stopRef = useRef(false)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -43,6 +45,7 @@ export default function VideoTimeline({ engineRef }: Props) {
     : 3
   const animatedNodes = page ? page.nodes.filter((node) => node.animation) : []
   const captionNodes = page ? page.nodes.filter((node) => node.type === 'text' && node.videoCaption) : []
+  const selectedNode = page?.nodes.find((node) => node.id === selection[0])
 
   async function playAll() {
     if (playing) {
@@ -169,6 +172,18 @@ export default function VideoTimeline({ engineRef }: Props) {
         >
           + Subtítulo
         </button>
+        <div className="flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-1">
+          <span className="text-[10px] text-[#7d6b91]">Fotograma</span>
+          <input aria-label="Segundo del fotograma clave" type="number" min="0" max={activeDuration} step="0.1" value={keyframeTime} onChange={(event) => setKeyframeTime(event.target.value)} className="w-12 bg-transparent text-xs text-violet-900 outline-none" />
+          <button type="button" disabled={!selectedNode} onClick={() => {
+            if (!page || !selectedNode) return
+            const time = clamp(Number(keyframeTime) || 0, 0, 3600)
+            const frame = { time, x: selectedNode.x, y: selectedNode.y, width: selectedNode.width, height: selectedNode.height, rotation: selectedNode.rotation, opacity: selectedNode.opacity }
+            const frames = [...(selectedNode.keyframes ?? []).filter((item) => Math.abs(item.time - time) > 0.001), frame].sort((a, b) => a.time - b.time)
+            run({ type: 'updateNode', pageId: page.id, nodeId: selectedNode.id, patch: { keyframes: frames } })
+          }} className="rounded-full bg-accent px-2 py-0.5 text-[10px] text-white disabled:opacity-40">+ Guardar</button>
+          <span className="text-[10px] text-[#7d6b91]">{selectedNode?.keyframes?.length ?? 0}</span>
+        </div>
         <span className="hidden text-[11px] text-[#7d6b91] md:inline">
           Cada página es una escena. Arrastrá los bordes para cambiar duraciones.
         </span>
