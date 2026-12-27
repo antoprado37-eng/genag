@@ -89,7 +89,10 @@ export default function VideoTimeline({ engineRef }: Props) {
           if (!video.videoWidth) { URL.revokeObjectURL(url); return }
           const start = node.videoTrimStart ?? 0
           const end = node.videoTrimEnd ?? asset.duration
-          video.currentTime = Math.min(start, Math.max(0, asset.duration - 0.05))
+          const reverse = node.videoReverse ?? false
+          video.currentTime = reverse
+            ? Math.max(start, end - 0.05)
+            : Math.min(start, Math.max(0, asset.duration - 0.05))
           await new Promise<void>((resolve) => {
             if (video.readyState >= 2) resolve()
             else { video.onseeked = () => resolve(); window.setTimeout(resolve, 1500) }
@@ -97,17 +100,37 @@ export default function VideoTimeline({ engineRef }: Props) {
           video.playbackRate = node.videoPlaybackRate ?? 1
           const engine = engineRef.current
           engine?.setVideoFrame(node.id, video)
-          await video.play().catch(() => {})
           let frame = 0
-          const tick = () => {
-            if (video.currentTime >= end || video.ended) {
-              video.pause()
-              return
+          if (reverse) {
+            let previous = 0
+            const reverseTick = (now: number) => {
+              if (!previous) previous = now
+              const elapsed = Math.min(0.1, (now - previous) / 1000)
+              previous = now
+              const nextTime = video.currentTime - elapsed * (node.videoPlaybackRate ?? 1)
+              if (nextTime <= start) {
+                video.pause()
+                video.currentTime = start
+                engine?.setVideoFrame(node.id, video)
+                return
+              }
+              video.currentTime = nextTime
+              engine?.setVideoFrame(node.id, video)
+              frame = requestAnimationFrame(reverseTick)
             }
-            engine?.setVideoFrame(node.id, video)
+            frame = requestAnimationFrame(reverseTick)
+          } else {
+            await video.play().catch(() => {})
+            const tick = () => {
+              if (video.currentTime >= end || video.ended) {
+                video.pause()
+                return
+              }
+              engine?.setVideoFrame(node.id, video)
+              frame = requestAnimationFrame(tick)
+            }
             frame = requestAnimationFrame(tick)
           }
-          frame = requestAnimationFrame(tick)
           clipCleanups.push(() => {
             cancelAnimationFrame(frame)
             video.pause()
@@ -347,6 +370,10 @@ export default function VideoTimeline({ engineRef }: Props) {
                       const value = clamp(Number(event.target.value) || duration, Math.min(duration, start + 0.1), duration)
                       run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoTrimEnd: value } })
                     }} className="w-16 rounded border border-line bg-surface px-1.5 py-1 text-violet-900" />
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={node.videoReverse ?? false} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoReverse: event.target.checked } })} />
+                    Invertir
                   </label>
                   <label className="flex items-center gap-1">Velocidad
                     <select aria-label="Velocidad del clip" value={node.videoPlaybackRate ?? 1} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoPlaybackRate: Number(event.target.value) } })} className="rounded border border-line bg-surface px-1.5 py-1 text-violet-900">
