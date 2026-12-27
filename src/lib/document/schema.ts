@@ -404,6 +404,7 @@ export type NodePatch = {
   visible?: boolean
   text?: string
   videoCaption?: { start: number; end: number } | null
+  keyframes?: NodeKeyframe[]
   fontSize?: number
   fontFamily?: string
   fontStyle?: 'normal' | 'italic'
