@@ -1085,20 +1085,22 @@ function ShapeOptions() {
           </span>
         </ChipButton>
       </div>
-      {drawMode && !drawMode.eraser && (
+      {drawMode && (
         <div className="mb-2 space-y-2">
           <div className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Color del pincel"
-              value={drawColor}
-              onChange={(event) => {
-                setDrawColor(event.target.value)
-                setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
-              }}
-              className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
-            />
-            <span className="text-xs text-slate-400">Grosor {drawWidth} px</span>
+            {!drawMode.eraser && (
+              <input
+                type="color"
+                aria-label="Color del pincel"
+                value={drawColor}
+                onChange={(event) => {
+                  setDrawColor(event.target.value)
+                  setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
+                }}
+                className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+              />
+            )}
+            <span className="text-xs text-slate-400">{drawMode.eraser ? "Tamaño del borrador" : "Grosor"} {drawWidth} px</span>
           </div>
           <input
             type="range"
@@ -1110,7 +1112,7 @@ function ShapeOptions() {
             onChange={(event) => {
               const width = Number(event.target.value)
               setDrawWidth(width)
-              setDrawMode({ color: drawColor, width, eraser: false })
+              setDrawMode({ color: drawColor, width, eraser: drawMode.eraser })
             }}
             className="w-full accent-[#a855f7]"
           />
@@ -1118,7 +1120,7 @@ function ShapeOptions() {
       )}
       <p className="mb-1 text-[11px] leading-relaxed text-[#7d6b91]">
         {drawMode?.eraser
-          ? 'Tocá un trazo para borrarlo.'
+          ? 'Seleccioná una imagen y pasá el borrador para quitar partes. Sin imagen seleccionada, borra trazos.'
           : drawMode
             ? 'Dibujá sobre el lienzo. Sale como un elemento que podés mover y recolorear.'
             : 'Dibujá libre sobre el lienzo o borrá trazos con el borrador.'}
