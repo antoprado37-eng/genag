@@ -122,15 +122,17 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 ## Pendiente — lista grande (pedida 2026-12-14)
 
-- [ ] Video avanzado: transiciones entre escenas, keyframes (posición/
-      tamaño/rotación/opacidad en el tiempo), subtítulos, grabación de
-      pantalla/cámara, velocidad y reversa de clips importados.
-- [ ] Tablas y gráficos editables.
-- [ ] Texto: relleno con imagen/textura.
+- [ ] Video avanzado: importar clips al lienzo y editar su reproducción.
+- [x] Video: transiciones entre escenas, keyframes (posición/tamaño/rotación/
+      opacidad), subtítulos y grabación de pantalla/cámara.
+- [ ] Video: controles de velocidad y reversa para clips importados.
+- [x] Tablas y gráficos editables.
+- [x] Texto: relleno con imagen.
 - [ ] Dibujo: borrador que borra pedazos de imagen (hoy borra trazos).
 - [ ] Mockups (remeras/tazas/celulares) y kit de marca (logo/colores/letras).
-- [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).\n- [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
-- [ ] PDF para imprenta: márgenes, sangrado y medidas en cm/mm.
+- [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).
+- [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
+- [x] PDF para imprenta: medidas físicas y sangrado configurable.
 - [ ] IA generativa (imágenes/fondos): necesita servicio pago o modelo
       local pesado; no entra en "costo cero" por ahora.
 - [ ] Música de biblioteca con licencia: solo importar la propia por ahora.
@@ -145,7 +147,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Collages: máscaras de slot como recorte real (contorno trazado).
 - [ ] Collages: decoraciones editables (hoy van horneadas en el arte).
 - [x] Varios contornos (más de un borde) en texto y formas.
-- [ ] SVG: recolorear por parte/capa (hoy el color es global).
+- [x] SVG: recolorear por parte/capa.
 - [x] Barra contextual rica sobre el lienzo según lo seleccionado
       (texto: fuente/tamaño/B-I-U; foto: cambiar/recortar/marco;
       forma: color/borde). Hoy la franja es básica.
