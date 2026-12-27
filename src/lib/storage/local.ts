@@ -9,6 +9,7 @@ const PROJECT_PREFIX = 'proyecto:'
 const ASSET_PREFIX = 'activo:'
 const SNAPSHOT_PREFIX = 'snap:'
 const TEMPLATE_PREFIX = 'plantilla:'
+const FAVORITE_PREFIX = 'favorito:'
 const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
@@ -17,6 +18,7 @@ type StoredRecord = {
   doc?: DesignDocument
   template?: CustomTemplate
   asset?: StoredAsset
+  favorite?: boolean
 }
 
 export type ProjectSummary = {
@@ -26,6 +28,7 @@ export type ProjectSummary = {
   height: number
   updatedAt: number
   preview: Preview
+  favorite: boolean
 }
 
 const projectKey = (id: string): string => `${PROJECT_PREFIX}${id}`
@@ -168,6 +171,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   })
   db.close()
 
+  const favorites = new Set(records.filter((record) => record.key.startsWith(FAVORITE_PREFIX) && record.favorite).map((record) => record.key.slice(FAVORITE_PREFIX.length)))
   const byId = new Map<string, ProjectSummary>()
   let current: ProjectSummary | null = null
 
@@ -181,6 +185,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
       height: doc.pages[0].height,
       updatedAt: record.updatedAt,
       preview: previewOf(doc),
+      favorite: favorites.has(doc.id),
     }
     if (record.key === CURRENT_KEY) {
       current = summary
@@ -196,6 +201,22 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   if (current && !byId.has(current.id)) byId.set(current.id, current)
 
   return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/** Marca o desmarca un proyecto como favorito, sin modificar el diseño. */
+export async function toggleProjectFavorite(id: string, favorite: boolean): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    const key = FAVORITE_PREFIX + id
+    if (favorite) store.put({ key, updatedAt: Date.now(), favorite: true })
+    else store.delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo actualizar el favorito'))
+    tx.onabort = () => reject(tx.error ?? new Error('Actualización cancelada'))
+  })
+  db.close()
 }
 
 /** Devuelve el documento completo de un proyecto guardado. */
