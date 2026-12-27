@@ -153,23 +153,6 @@ export function usePackItems(): PackItem[] {
 
   return items
 }
-).test(foldedName)
-
-  const file = item.url.split('/').pop()?.replace(/\.[^.]+$/, '') ?? ''
-  const number = file.match(/(?:^|[_-])(\d{1,4})(?:[_-]|$)/)?.[1] ??
-    name.match(/\b(\d{1,4})\b/)?.[1]
-  const theme = themeOf(item)
-
-  if (/^f\d{2,4}\s+(borde|mascara)$/i.test(name)) {
-    const match = name.match(/^f(\d{2,4})\s+(borde|mascara)$/i)!
-    return `${theme} · Marco ${match[1]} · ${match[2] === 'borde' ? 'Borde' : 'Máscara'}`
-  }
-  if (generic || /^\d{1,4}\s+original$/i.test(name)) {
-    const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
-    return theme + ' · ' + kind + (number ? ' ' + number.padStart(3, '0') : '')
-  }
-  return titleCase(name)
-}
 
 /** Fondos agrupados por color según las palabras de su nombre/carpeta. */
 export const COLOR_FILTERS: Array<{ label: string; words: string[] }> = [
