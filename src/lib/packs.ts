@@ -99,7 +99,7 @@ export function friendlyPackItemName(item: PackItem): string {
   return titleCase(name)
 }
 
-/** Fondos agrupados por color según las palabras de su nombre/carpeta. */') + '\\s+\\d+
+/** Fondos agrupados por color según las palabras de su nombre/carpeta. */
 export const COLOR_FILTERS: Array<{ label: string; words: string[] }> = [
   { label: 'Rosa', words: ['rosa', 'coquette', 'kawaii', 'corazon', 'pastel', 'ballet', 'lazo', 'flores'] },
   { label: 'Neon', words: ['neon', 'neón', 'gamer', 'cyber', 'laser', 'led', 'futurista'] },
