@@ -199,7 +199,7 @@ async function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHe
 }
 
 /** Exporta el diseño actual como PDF de una página, listo para imprimir. */
-export function downloadPdf(engine: CanvasEngine, fileName: string, bleedMm = 0): void {
+export async function downloadPdf(engine: CanvasEngine, fileName: string, bleedMm = 0): Promise<void> {
   const page = engine.pageSize
   if (!page.width || !page.height) throw new Error('No hay página para exportar el PDF.')
   const pdf = buildPdf(await renderedPageImage(engine, page.width, page.height, bleedMm))
