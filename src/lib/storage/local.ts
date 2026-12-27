@@ -417,3 +417,79 @@ export async function deleteCustomTemplate(id: string): Promise<void> {
   })
   db.close()
 }
+
+
+/** Clip de video guardado como Blob en IndexedDB; el documento solo conserva su ID. */
+export type StoredVideoAsset = {
+  id: string
+  name: string
+  blob: Blob
+  mimeType: string
+  duration: number
+  width: number
+  height: number
+  updatedAt: number
+}
+
+const videoAssetKey = (id: string): string => `video:${id}`
+
+/** Guarda el archivo original sin convertirlo a base64 ni inflar el documento. */
+export async function saveVideoAsset(
+  asset: Omit<StoredVideoAsset, 'updatedAt'>,
+): Promise<void> {
+  const db = await openDb()
+  const updatedAt = Date.now()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({
+      key: videoAssetKey(asset.id),
+      updatedAt,
+      video: { ...asset, updatedAt },
+    })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar el video'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado del video cancelado'))
+  })
+  db.close()
+}
+
+/** Recupera el archivo original para reproducirlo o exportarlo. */
+export async function loadVideoAsset(id: string): Promise<StoredVideoAsset | null> {
+  const db = await openDb()
+  const record = await new Promise<{ video?: StoredVideoAsset } | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).get(videoAssetKey(id))
+    request.onsuccess = () => resolve(request.result as { video?: StoredVideoAsset } | undefined)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer el video'))
+  })
+  db.close()
+  return record?.video ?? null
+}
+
+/** Lista los clips importados en este dispositivo. */
+export async function listVideoAssets(): Promise<StoredVideoAsset[]> {
+  const db = await openDb()
+  const records = await new Promise<Array<{ key: string; video?: StoredVideoAsset }>>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).getAll()
+    request.onsuccess = () => resolve(request.result as typeof records)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer la biblioteca de videos'))
+  })
+  db.close()
+  return records
+    .filter((record) => record.key.startsWith('video:') && record.video)
+    .map((record) => record.video!)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/** Elimina el archivo de la biblioteca; no modifica proyectos ya guardados. */
+export async function deleteVideoAsset(id: string): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(videoAssetKey(id))
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar el video'))
+  })
+  db.close()
+}
