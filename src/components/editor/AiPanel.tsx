@@ -425,7 +425,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
     >
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Sparkles size={16} className="text-accent" />
-        <span className="text-sm font-semibold text-violet-950">GENAG IA</span>
+        <span className="text-sm font-semibold text-slate-100">GENAG IA</span>
         <button
           type="button"
           onClick={() => setShowConfig((open) => !open)}
@@ -433,8 +433,8 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
           title="Proveedor de IA"
           className={`ml-auto flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs transition ${
             showConfig
-              ? 'bg-accent/20 text-violet-950'
-              : 'text-violet-900 hover:bg-surface-2'
+              ? 'bg-accent/20 text-slate-100'
+              : 'text-slate-300 hover:bg-surface-2'
           }`}
         >
           <SlidersHorizontal size={14} /> Proveedor
@@ -443,7 +443,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Cerrar GENAG IA"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-surface-2"
         >
           <X size={16} />
         </button>
@@ -451,7 +451,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
 
       {showConfig && (
         <div className="max-h-[55%] shrink-0 space-y-3 overflow-y-auto border-b border-line bg-surface-2/60 px-4 py-3">
-          <label className="block text-xs font-medium text-violet-900">
+          <label className="block text-xs font-medium text-slate-300">
             Conectar con
             <select
               value={config.kind}
@@ -461,7 +461,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   kind: event.target.value as AiConfig['kind'],
                 }))
               }
-              className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+              className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
             >
               <option value="ollama">IA local en esta PC (Ollama, gratis)</option>
               <option value="server">GENAG IA (servidor propio, sin clave tuya)</option>
@@ -471,17 +471,17 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
 
           {config.kind === 'ollama' ? (
             <>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Dirección de Ollama
                 <input
                   value={config.ollamaBase}
                   onChange={(event) =>
                     setConfig((current) => ({ ...current, ollamaBase: event.target.value }))
                   }
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
               </label>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Modelo
                 <input
                   value={config.ollamaModel}
@@ -489,7 +489,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                     setConfig((current) => ({ ...current, ollamaModel: event.target.value }))
                   }
                   placeholder="qwen2.5:7b"
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
               </label>
               <p className="text-[11px] leading-relaxed text-[#7d6b91]">
@@ -499,7 +499,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
             </>
           ) : config.kind === 'server' ? (
             <>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Dirección del servidor (opcional)
                 <input
                   value={config.serverBase}
@@ -507,7 +507,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                     setConfig((current) => ({ ...current, serverBase: event.target.value }))
                   }
                   placeholder="Vacío = este mismo sitio"
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
               </label>
               <p className="text-[11px] leading-relaxed text-[#7d6b91]">
@@ -518,7 +518,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
             </>
           ) : (
             <>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Servicio
                 <select
                   value={
@@ -541,7 +541,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                       }))
                     }
                   }}
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 >
                   {BYOK_PRESETS.map((preset, index) => (
                     <option key={preset.label} value={index}>
@@ -550,7 +550,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   ))}
                 </select>
               </label>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Dirección (base URL)
                 <input
                   value={config.byokBase}
@@ -558,10 +558,10 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                     setConfig((current) => ({ ...current, byokBase: event.target.value }))
                   }
                   placeholder="https://api.groq.com/openai/v1"
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
               </label>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Modelo
                 <input
                   value={config.byokModel}
@@ -569,10 +569,10 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                     setConfig((current) => ({ ...current, byokModel: event.target.value }))
                   }
                   placeholder="openai/gpt-oss-120b"
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
               </label>
-              <label className="block text-xs font-medium text-violet-900">
+              <label className="block text-xs font-medium text-slate-300">
                 Tu clave
                 <input
                   type="password"
@@ -593,7 +593,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   }}
                   placeholder="Pegá tu clave gratuita"
                   autoComplete="off"
-                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
                 />
                 {config.apiKey && (
                   <span className="mt-1 block text-[11px] text-emerald-600">
@@ -647,7 +647,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                 ? 'ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm text-white shadow-lg shadow-accent/20'
                 : message.role === 'error'
                   ? 'w-fit max-w-[95%] whitespace-pre-wrap rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-200'
-                  : 'w-fit max-w-[95%] whitespace-pre-wrap rounded-2xl bg-surface-2 px-3 py-2 text-sm text-violet-950'
+                  : 'w-fit max-w-[95%] whitespace-pre-wrap rounded-2xl bg-surface-2 px-3 py-2 text-sm text-slate-100'
             }
           >
             {message.text}
@@ -655,7 +655,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
         ))}
 
         {sending && (
-          <div className="flex items-center gap-2 text-sm text-violet-900/70">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <Loader2 size={15} className="animate-spin" />
             {status || 'Pensando…'}
           </div>
@@ -678,14 +678,14 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   {proposal.previewError}
                 </span>
               ) : (
-                <span className="flex items-center gap-2 text-xs text-violet-900/60">
+                <span className="flex items-center gap-2 text-xs text-slate-400">
                   <Loader2 size={14} className="animate-spin" /> Armando vista previa…
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-violet-950">
+                <div className="truncate text-sm font-medium text-slate-100">
                   {proposal.doc.name}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-[#7d6b91]">
@@ -725,7 +725,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                   <button
                     type="button"
                     onClick={() => descartar(index)}
-                    className="rounded-full border border-line px-2.5 py-1.5 text-xs text-violet-900 transition hover:bg-surface-2"
+                    className="rounded-full border border-line px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-surface-2"
                   >
                     Descartar
                   </button>
@@ -739,8 +739,8 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                       aria-pressed={adjustingIndex === index}
                       className={`rounded-full border px-2.5 py-1.5 text-xs transition ${
                         adjustingIndex === index
-                          ? 'border-accent bg-accent/15 text-violet-950'
-                          : 'border-line text-violet-900 hover:bg-surface-2'
+                          ? 'border-accent bg-accent/15 text-slate-100'
+                          : 'border-line text-slate-300 hover:bg-surface-2'
                       }`}
                     >
                       Ajustar
@@ -773,7 +773,7 @@ export default function AiPanel({ onClose }: { onClose: () => void }) {
                 : 'Pedime un diseño… ej.: un flyer gamer para un torneo de fútbol'
             }
             aria-label="Pedido para GENAG IA"
-            className="min-h-10 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+            className="min-h-10 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-slate-100 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
           />
           <button
             type="button"
