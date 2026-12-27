@@ -285,6 +285,8 @@ export const imageNodeSchema = z.object({
   videoTrimEnd: z.number().min(0).max(3600).optional(),
   videoPlaybackRate: z.number().min(0.25).max(4).optional(),
   videoReverse: z.boolean().optional(),
+  videoMuted: z.boolean().optional(),
+  videoVolume: z.number().min(0).max(1).optional(),
   /** Relación de aspecto original, para no deformar al restaurar. */
   naturalWidth: z.number().positive().max(20_000),
   naturalHeight: z.number().positive().max(20_000),
@@ -457,6 +459,8 @@ export type NodePatch = {
   videoTrimEnd?: number
   videoPlaybackRate?: number
   videoReverse?: boolean
+  videoMuted?: boolean
+  videoVolume?: number
   naturalWidth?: number
   naturalHeight?: number
   shadow?: z.infer<typeof textShadowSchema> | null
@@ -521,7 +525,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
-    'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'clipPathData', 'shadow', 'src', 'mediaType', 'videoAssetId', 'videoDuration', 'videoTrimStart', 'videoTrimEnd', 'videoPlaybackRate', 'videoReverse', 'naturalWidth', 'naturalHeight',
+    'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'clipPathData', 'shadow', 'src', 'mediaType', 'videoAssetId', 'videoDuration', 'videoTrimStart', 'videoTrimEnd', 'videoPlaybackRate', 'videoReverse', 'videoMuted', 'videoVolume', 'naturalWidth', 'naturalHeight',
   ],
 }
 
