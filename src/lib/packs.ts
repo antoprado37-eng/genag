@@ -90,7 +90,7 @@ export function friendlyPackItemName(item: PackItem): string {
 
   if (/^f\d{2,4}\s+(borde|mascara)$/i.test(name)) {
     const match = name.match(/^f(\d{2,4})\s+(borde|mascara)$/i)!
-    return \`\${theme} · Marco \${match[1]} · \${match[2] === 'borde' ? 'Borde' : 'Máscara'}\`
+    return theme + ' · Marco ' + match[1] + ' · ' + (match[2] === 'borde' ? 'Borde' : 'Máscara')
   }
   if (generic || /^\d{1,4}\s+original$/i.test(name)) {
     const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
