@@ -774,7 +774,7 @@ export class CanvasEngine {
     quality?: VideoQuality
     onProgress?: (progress: number) => void
     /** Escenas (páginas) en orden; reemplaza a `duration` si viene. */
-    scenes?: Array<{ page: Page; duration: number }>
+    scenes?: Array<{ page: Page; duration: number; transition?: 'none' | 'fade' }>
     /** Pistas de audio ya mezcladas para sumar al video. */
     audioTracks?: MediaStreamTrack[]
   }): Promise<RecordedVideo> {
@@ -845,11 +845,18 @@ export class CanvasEngine {
 
       recorder.start(500)
       const frameMs = 1000 / fps
+      const transitionSeconds = 0.5
+      let previousFrame: HTMLCanvasElement | null = null
       let elapsedBefore = 0
       for (const scene of scenes) {
         this.internalRender({ ...doc, pages: [scene.page] }, width, height)
         await this.whenImagesReady()
         this.setMotionTime(0)
+        const currentFrame = document.createElement('canvas')
+        currentFrame.width = width
+        currentFrame.height = height
+        const currentContext = currentFrame.getContext('2d')
+        if (!currentContext) throw new Error('No se pudo preparar la transición.')
         const sceneStarted = performance.now()
         let last = sceneStarted
         let time = 0
@@ -863,12 +870,26 @@ export class CanvasEngine {
           // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
           // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
           // hace falta que el cuadro ya esté pintado antes de pedir su captura.
-          renderer.renderCanvas(outputContext, this.canvas.getObjects())
+          currentContext.clearRect(0, 0, width, height)
+          renderer.renderCanvas(currentContext, this.canvas.getObjects())
+          outputContext.clearRect(0, 0, width, height)
+          const fadeProgress = scene.transition === 'fade' && previousFrame
+            ? Math.min(1, time / transitionSeconds)
+            : 1
+          if (previousFrame && fadeProgress < 1) outputContext.drawImage(previousFrame, 0, 0)
+          outputContext.globalAlpha = fadeProgress
+          outputContext.drawImage(currentFrame, 0, 0)
+          outputContext.globalAlpha = 1
           // Pide capturar el cuadro recién dibujado. Sin esto, el navegador
           // solo captura cuando redibuja la pantalla y el video queda entrecortado.
           capture?.requestFrame?.()
           options.onProgress?.((elapsedBefore + time) / totalDuration)
         }
+        const completedFrame = document.createElement('canvas')
+        completedFrame.width = width
+        completedFrame.height = height
+        completedFrame.getContext('2d')?.drawImage(output, 0, 0)
+        previousFrame = completedFrame
         elapsedBefore += scene.duration
       }
       // Un instante más con el cuadro final, así el reproductor no corta la

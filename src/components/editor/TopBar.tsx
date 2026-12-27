@@ -125,6 +125,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       videoAllPages && doc.pages.length > 1
         ? doc.pages.map((scenePage) => ({
             page: scenePage,
+            transition: 'fade',
             duration: Math.min(
               15,
               Math.max(
@@ -240,7 +241,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   return (
     <header
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
-      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-line bg-[#1d1129] px-2 py-1 shadow-lg shadow-black/20 md:gap-2 md:px-3"
+      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-white/[0.07] bg-[#100c17]/95 px-2 py-1 shadow-[0_10px_35px_-24px_rgba(0,0,0,.95)] backdrop-blur-xl md:gap-2 md:px-3"
     >
       <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover max-md:h-7 max-md:w-7 max-[399px]:hidden" />
       <div className="hidden shrink-0 leading-none sm:block">
@@ -254,7 +255,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       <button
         type="button"
         onClick={onExit}
-        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-surface-2 hover:text-slate-200"
+        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-white/[0.07] hover:text-white"
       >
         <ArrowLeft size={16} /> <span className="hidden sm:inline">Inicio</span>
       </button>
@@ -274,7 +275,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             }}
             maxLength={120}
             aria-label="Nombre del diseño"
-            className="w-full max-w-[11rem] rounded border border-accent/60 bg-surface-2 px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
+            className="w-full max-w-[11rem] rounded border border-accent/60 bg-[#21182b] px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
           />
         ) : (
           <button

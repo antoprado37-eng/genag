@@ -2,6 +2,10 @@
 
 Estados: `pendiente` · `en curso` · `hecho`.
 
+## Hecho — Identidad visual
+
+- [x] Aplicar tema oscuro elegante: negro carbón, ciruela, violeta y magenta con iluminación sutil.
+
 ## Hecho — Etapa 0
 
 - [x] Instalar Git en la PC de desarrollo.
