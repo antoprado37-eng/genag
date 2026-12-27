@@ -1,9 +1,12 @@
 ﻿import type { RefObject } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
   Clapperboard,
+  Camera,
+  Monitor,
+  Square,
   Download,
   Film,
   Loader2,
@@ -95,6 +98,10 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
+  const [captureMode, setCaptureMode] = useState<'pantalla' | 'camara' | null>(null)
+  const captureRecorder = useRef<MediaRecorder | null>(null)
+  const captureStream = useRef<MediaStream | null>(null)
+  const captureChunks = useRef<Blob[]>([])
   const [videoAllPages, setVideoAllPages] = useState(false)
   const sceneDurations = useEditorStore((state) => state.sceneDurations)
   const videoAudioSrc = useEditorStore((state) => state.videoAudioSrc)
@@ -116,6 +123,61 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   function commitRename() {
     setName(draftName)
     setRenaming(false)
+  }
+
+  async function startCapture(mode: 'pantalla' | 'camara') {
+    if (captureRecorder.current || typeof MediaRecorder === 'undefined') return
+    try {
+      const stream = mode === 'pantalla'
+        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+        : await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      const mimeType = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+      ].find((type) => MediaRecorder.isTypeSupported(type))
+      if (!mimeType) {
+        stream.getTracks().forEach((track) => track.stop())
+        window.alert('Este navegador no permite grabar en un formato compatible.')
+        return
+      }
+      const recorder = new MediaRecorder(stream, { mimeType })
+      captureStream.current = stream
+      captureChunks.current = []
+      captureRecorder.current = recorder
+      setCaptureMode(mode)
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) captureChunks.current.push(event.data)
+      }
+      recorder.onstop = () => {
+        const blob = new Blob(captureChunks.current, { type: mimeType })
+        if (blob.size > 0) {
+          downloadBlob(blob, `genag-${mode}-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`)
+        }
+        stream.getTracks().forEach((track) => track.stop())
+        captureStream.current = null
+        captureRecorder.current = null
+        captureChunks.current = []
+        setCaptureMode(null)
+      }
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (recorder.state !== 'inactive') recorder.stop()
+      }, { once: true })
+      recorder.start(1000)
+    } catch {
+      captureStream.current?.getTracks().forEach((track) => track.stop())
+      captureStream.current = null
+      captureRecorder.current = null
+      setCaptureMode(null)
+      window.alert(mode === 'pantalla'
+        ? 'No se pudo iniciar la grabación de pantalla. Revisá el permiso del navegador.'
+        : 'No se pudo iniciar la cámara. Revisá el permiso del navegador.')
+    }
+  }
+
+  function stopCapture() {
+    const recorder = captureRecorder.current
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
   }
 
   async function handleVideo() {
@@ -543,6 +605,34 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 Pegala en WhatsApp, Canva o donde quieras
               </span>
             </button>
+            <div className="my-1 h-px bg-line" />
+            <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400">Grabación de pantalla y cámara</div>
+            {captureMode ? (
+              <button
+                type="button"
+                onClick={stopCapture}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-300 hover:bg-rose-500/10"
+              >
+                <Square size={14} /> Detener grabación y guardar
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void startCapture('pantalla')}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                >
+                  <Monitor size={14} /> Grabar pantalla
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void startCapture('camara')}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                >
+                  <Camera size={14} /> Grabar cámara
+                </button>
+              </>
+            )}
             {video && (
               <>
                 <div className="my-1 h-px bg-line" />
