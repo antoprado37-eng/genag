@@ -1136,7 +1136,7 @@ export class CanvasEngine {
    */
   private applyMotion(object: FabricObject, node: SceneNode): void {
     const s = this.scale
-    const keyed = this.motionTime === null ? null : keyframeAt(node.keyframes, this.motionTime)
+    const keyed = this.motionTime === null ? null : keyframeAt(node.keyframes ?? undefined, this.motionTime)
     const frame = keyed ? { ...node, ...keyed } : node
     const state: MotionState =
       this.motionTime === null
