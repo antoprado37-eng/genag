@@ -764,6 +764,20 @@ export class CanvasEngine {
     if (this.motionTime !== null) this.setMotionTime(null)
   }
 
+  /** Sustituye temporalmente la portada de un clip por su fotograma actual. */
+  setVideoFrame(nodeId: string, video: HTMLVideoElement | null): void {
+    const object = this.objects.get(nodeId)
+    if (!(object instanceof FabricImage)) return
+    const page = this.page
+    const node = page?.nodes.find((item) => item.id === nodeId)
+    if (!node || node.type !== 'image' || node.mediaType !== 'video') return
+    const poster = this.elementCache.get(nodeId)
+    if (video) object.setElement(video)
+    else if (poster) object.setElement(poster)
+    this.applyImage(object, node)
+    this.canvas.requestRenderAll()
+  }
+
   /**
    * Graba las animaciones como video, en el navegador y sin servicios
    * externos. Mientras graba, el lienzo pasa al tamaño real de la página.
