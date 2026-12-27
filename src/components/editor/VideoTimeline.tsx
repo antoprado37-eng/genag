@@ -45,6 +45,7 @@ export default function VideoTimeline({ engineRef }: Props) {
     : 3
   const animatedNodes = page ? page.nodes.filter((node) => node.animation) : []
   const captionNodes = page ? page.nodes.filter((node) => node.type === 'text' && node.videoCaption) : []
+  const videoNodes = page ? page.nodes.filter((node) => node.type === 'image' && node.mediaType === 'video') : []
   const selectedNode = page?.nodes.find((node) => node.id === selection[0])
 
   async function playAll() {
@@ -273,6 +274,42 @@ export default function VideoTimeline({ engineRef }: Props) {
         })}
       </div>
 
+      {videoNodes.length > 0 && (
+        <div className="mb-2 space-y-2 rounded-lg border border-accent/30 bg-accent/5 p-2">
+          <span className="text-[11px] font-semibold text-violet-900">Clips importados</span>
+          {videoNodes.map((node) => {
+            if (node.type !== 'image') return null
+            const start = node.videoTrimStart ?? 0
+            const end = node.videoTrimEnd ?? node.videoDuration ?? 0
+            const duration = node.videoDuration ?? end
+            return (
+              <div key={node.id} className="space-y-1 rounded-md bg-surface-2 p-2">
+                <button type="button" onClick={() => select([node.id])} className="block max-w-full truncate text-left text-[11px] font-medium text-violet-900">
+                  ▶ {nodeLabel(node)} · {node.videoDuration?.toFixed(1) ?? '—'} s
+                </button>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#7d6b91]">
+                  <label className="flex items-center gap-1">Desde
+                    <input aria-label="Inicio del clip" type="number" min="0" max={Math.max(0, end - 0.1)} step="0.1" value={start} onChange={(event) => {
+                      const value = clamp(Number(event.target.value) || 0, 0, Math.max(0, end - 0.1))
+                      run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoTrimStart: value } })
+                    }} className="w-16 rounded border border-line bg-surface px-1.5 py-1 text-violet-900" />
+                  </label>
+                  <label className="flex items-center gap-1">Hasta
+                    <input aria-label="Fin del clip" type="number" min={Math.min(duration, start + 0.1)} max={duration} step="0.1" value={end} onChange={(event) => {
+                      const value = clamp(Number(event.target.value) || duration, Math.min(duration, start + 0.1), duration)
+                      run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoTrimEnd: value } })
+                    }} className="w-16 rounded border border-line bg-surface px-1.5 py-1 text-violet-900" />
+                  </label>
+                  <span className="ml-auto">{Math.max(0, end - start).toFixed(1)} s seleccionados</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-line">
+                  <div className="h-full rounded-full bg-gradient-to-r from-accent to-accent-2" style={{ marginLeft: `${duration ? (start / duration) * 100 : 0}%`, width: `${duration ? ((end - start) / duration) * 100 : 0}%` }} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
       {captionNodes.length > 0 && (
         <div className="mb-2 space-y-1 rounded-lg border border-line bg-surface-2 p-2">
           <span className="text-[11px] font-semibold text-violet-900">Subtítulos de esta escena</span>
