@@ -880,7 +880,6 @@ export class CanvasEngine {
             return !id || !captionIds.has(id)
           })
           renderer.renderCanvas(currentContext, visibleObjects)
-          const scaleX = width / scene.page.width
           const scaleY = height / scene.page.height
           const activeCaptions = captionNodes.filter(
             (node) => node.type === 'text' && time >= node.videoCaption!.start && time < node.videoCaption!.end,
