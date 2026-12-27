@@ -38,6 +38,7 @@ import type { Command } from './commands'
 import { keyframeAt, motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
 import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
 import { loadVideoAsset } from '../storage/local'
+import { eraseImageStroke } from './image-eraser'
 
 export type Guide = {
   orientation: 'vertical' | 'horizontal'
@@ -358,13 +359,12 @@ export class CanvasEngine {
     })
     this.canvas.on('path:created', ({ path }) => this.handlePathCreated(path as unknown as Path))
     this.canvas.on('mouse:down', ({ e }) => {
-      if (this.canvas.isDrawingMode) {
-        this.isStroking = true
-        this.drawingPoints = [this.pagePointFromEvent(e)]
-      }
+      if (!this.canvas.isDrawingMode && !this.eraserMode) return
+      this.isStroking = true
+      this.drawingPoints = [this.pagePointFromEvent(e)]
     })
     this.canvas.on('mouse:move', ({ e }) => {
-      if (!this.isStroking || !this.canvas.isDrawingMode) return
+      if (!this.isStroking || (!this.canvas.isDrawingMode && !this.eraserMode)) return
       const point = this.pagePointFromEvent(e)
       const last = this.drawingPoints[this.drawingPoints.length - 1]
       if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 2) {
@@ -372,41 +372,11 @@ export class CanvasEngine {
       }
     })
     this.canvas.on('mouse:up', ({ e }) => {
-      if (this.isStroking && this.canvas.isDrawingMode) {
+      if (this.isStroking && (this.canvas.isDrawingMode || this.eraserMode)) {
         this.drawingPoints.push(this.pagePointFromEvent(e))
+        if (this.eraserMode) void this.finishEraseStroke()
       }
       this.isStroking = false
-    })
-    this.canvas.on('mouse:down', ({ e }) => {
-      if (!this.eraserMode || !this.page) return
-      const point = this.pagePointFromEvent(e)
-      // El borrador busca el último trazo que pasa cerca del toque
-      // (tolerancia generosa para el dedo), sin depender del hit-test fino.
-      for (let i = this.page.nodes.length - 1; i >= 0; i--) {
-        const node = this.page.nodes[i]!
-        if (node.type !== 'path') continue
-        const tolerance = node.strokeWidth / 2 + 8
-        let hit = false
-        for (let j = 1; j < node.points.length && !hit; j++) {
-          const a = node.points[j - 1]!
-          const b = node.points[j]!
-          const ax = node.x + a.x
-          const ay = node.y + a.y
-          const bx = node.x + b.x
-          const by = node.y + b.y
-          const dx = bx - ax
-          const dy = by - ay
-          const lenSq = dx * dx + dy * dy
-          const t = lenSq > 0 ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / lenSq)) : 0
-          const px = ax + dx * t
-          const py = ay + dy * t
-          if (Math.hypot(point.x - px, point.y - py) <= tolerance) hit = true
-        }
-        if (hit) {
-          this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
-          return
-        }
-      }
     })
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
     this.canvas.on('object:moving', ({ target }) => this.snapMoving(target))
@@ -693,6 +663,55 @@ export class CanvasEngine {
     this.canvas.freeDrawingBrush = brush
     this.canvas.isDrawingMode = true
     this.canvas.selection = false
+  }
+
+  private async finishEraseStroke(): Promise<void> {
+    const points = this.drawingPoints
+    this.drawingPoints = []
+    if (!this.page || points.length < 1 || this.motionTime !== null) return
+    const active = this.canvas.getActiveObject()
+    const selectedId = active ? this.ids.get(active) : undefined
+    const selected = this.page.nodes.find((node) => node.id === selectedId)
+    if (selected?.type === 'image' && selected.mediaType !== 'video' && !selected.locked) {
+      try {
+        const src = await eraseImageStroke(selected, points, Math.max(6, this.drawWidth))
+        this.handlers.onChange({
+          type: 'updateNode',
+          pageId: this.page.id,
+          nodeId: selected.id,
+          patch: { src },
+        })
+      } catch {
+        // Si la imagen remota no permite edición local, no se altera el diseño.
+      }
+      return
+    }
+
+    // Sin una foto seleccionada, conserva el borrador clásico de trazos.
+    const point = points[0]!
+    for (let i = this.page.nodes.length - 1; i >= 0; i--) {
+      const node = this.page.nodes[i]!
+      if (node.type !== 'path') continue
+      const tolerance = node.strokeWidth / 2 + 8
+      let hit = false
+      for (let j = 1; j < node.points.length && !hit; j++) {
+        const a = node.points[j - 1]!
+        const b = node.points[j]!
+        const ax = node.x + a.x
+        const ay = node.y + a.y
+        const bx = node.x + b.x
+        const by = node.y + b.y
+        const dx = bx - ax
+        const dy = by - ay
+        const lenSq = dx * dx + dy * dy
+        const t = lenSq > 0 ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / lenSq)) : 0
+        if (Math.hypot(point.x - (ax + dx * t), point.y - (ay + dy * t)) <= tolerance) hit = true
+      }
+      if (hit) {
+        this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
+        return
+      }
+    }
   }
 
   private handlePathCreated(path: Path): void {
