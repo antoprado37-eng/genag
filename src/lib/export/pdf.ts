@@ -156,7 +156,7 @@ export function buildPdf(options: PdfPageImage): Blob {
 }
 
 /** Exporta la página que el lienzo está mostrando como imagen para el PDF. */
-async async function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHeight: number, bleedMm = 0): Promise<PdfPageImage> {
+async function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHeight: number, bleedMm = 0): Promise<PdfPageImage> {
   const cap = Math.sqrt(MAX_OUTPUT_PIXELS / (pageWidth * pageHeight))
   const scale = Math.max(0.25, Math.min(2, cap))
 
