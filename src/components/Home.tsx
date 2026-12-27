@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Star,
   Trash2,
   Upload,
   User,
@@ -31,6 +32,7 @@ import {
   loadProject,
   saveCustomTemplate,
   saveProject,
+  toggleProjectFavorite,
   type CustomTemplate,
   type ProjectSummary,
 } from '../lib/storage/local'
@@ -77,6 +79,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [favoriteOnly, setFavoriteOnly] = useState(false)
   const [importing, setImporting] = useState(false)
   const [importingTemplate, setImportingTemplate] = useState(false)
   const [importingZip, setImportingZip] = useState(false)
@@ -115,7 +118,17 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const homeTemplates = [...TEMPLATES, ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
-  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query))
+  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query) && (!favoriteOnly || project.favorite))
+
+  async function toggleFavorite(project: ProjectSummary) {
+    const favorite = !project.favorite
+    setProjects((current) => current.map((item) => item.id === project.id ? { ...item, favorite } : item))
+    try {
+      await toggleProjectFavorite(project.id, favorite)
+    } catch {
+      refreshProjects()
+    }
+  }
 
   function refreshProjects() {
     listProjects()
@@ -627,6 +640,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   }
                 />
 
+                <div className="mt-3 mb-3 flex gap-2">
+                  <button type="button" onClick={() => setFavoriteOnly(false)} className={`rounded-full px-3 py-1.5 text-xs transition ${!favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}>Todos</button>
+                  <button type="button" onClick={() => setFavoriteOnly(true)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition ${favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}><Star size={13}/> Favoritos</button>
+                </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <button
                     type="button"
@@ -648,6 +665,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onDuplicate={() => void duplicateProject(project)}
                       onRename={() => void renameProject(project)}
                       onDelete={() => void removeProject(project)}
+                      onToggleFavorite={() => void toggleFavorite(project)}
                     />
                   ))}
 
@@ -655,6 +673,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-[#9b8ab0]">
                       <Loader2 size={20} className="animate-spin" />
                     </div>
+                  )}
+
+                  {!loading && projects.length > 0 && visibleProjects.length === 0 && (
+                    <div className="col-span-full rounded-xl border border-line bg-surface/50 px-6 py-8 text-center text-sm text-[#9b8ab0]">No hay favoritos todavía.</div>
                   )}
 
                   {!loading && projects.length === 0 && (
@@ -734,6 +756,7 @@ function ProjectCard({
   onDuplicate,
   onRename,
   onDelete,
+  onToggleFavorite,
 }: {
   project: ProjectSummary
   busy: boolean
@@ -742,6 +765,7 @@ function ProjectCard({
   onDuplicate: () => void
   onRename: () => void
   onDelete: () => void
+  onToggleFavorite: () => void
 }) {
   return (
     <div className="genag-card group relative overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60">
@@ -760,6 +784,19 @@ function ProjectCard({
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
         </div>
+      </button>
+      <button
+        type="button"
+        title={project.favorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+        aria-label={project.favorite ? `Quitar ${project.name} de favoritos` : `Agregar ${project.name} a favoritos`}
+        aria-pressed={project.favorite}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggleFavorite()
+        }}
+        className={`absolute right-11 top-2 rounded-lg bg-black/50 p-1.5 backdrop-blur transition focus:opacity-100 group-hover:opacity-100 ${project.favorite ? "text-amber-300 opacity-100" : "text-slate-300 opacity-0 hover:text-amber-200"}`}
+      >
+        <Star size={14} fill={project.favorite ? "currentColor" : "none"} />
       </button>
       <button
         type="button"
