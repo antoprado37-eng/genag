@@ -79,7 +79,8 @@ export default function VideoTimeline({ engineRef }: Props) {
           const url = URL.createObjectURL(asset.blob)
           const video = document.createElement('video')
           video.preload = 'auto'
-          video.muted = true
+          video.muted = node.videoMuted ?? false
+          video.volume = node.videoVolume ?? 1
           video.playsInline = true
           video.src = url
           await new Promise<void>((resolve) => {
@@ -370,6 +371,13 @@ export default function VideoTimeline({ engineRef }: Props) {
                       const value = clamp(Number(event.target.value) || duration, Math.min(duration, start + 0.1), duration)
                       run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoTrimEnd: value } })
                     }} className="w-16 rounded border border-line bg-surface px-1.5 py-1 text-violet-900" />
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={node.videoMuted ?? false} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoMuted: event.target.checked } })} />
+                    Sin audio
+                  </label>
+                  <label className="flex items-center gap-1">Vol.
+                    <input aria-label="Volumen del clip" type="range" min="0" max="1" step="0.05" value={node.videoVolume ?? 1} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoVolume: Number(event.target.value) } })} className="w-16 accent-violet-500" />
                   </label>
                   <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={node.videoReverse ?? false} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoReverse: event.target.checked } })} />
