@@ -76,9 +76,30 @@ export function friendlyPackItemName(item: PackItem): string {
   const pack = clean(item.pack ?? '')
   const foldedName = foldText(name)
   const foldedPack = foldText(pack)
+  const suffix = foldedName.startsWith(foldedPack + ' ')
+    ? foldedName.slice(foldedPack.length).trim()
+    : ''
   const generic = !name || foldedName === foldedPack ||
     foldedName === 'original' || foldedName === 'coquette' ||
-    new RegExp('^' + foldedPack.replace(/[.*+?^${}()|[\]\\]/g, '\\/** Fondos agrupados por color según las palabras de su nombre/carpeta. */') + '\\s+\\d+
+    /^\d+$/.test(suffix)
+
+  const file = item.url.split('/').pop()?.replace(/\.[^.]+$/, '') ?? ''
+  const number = file.match(/(?:^|[_-])(\d{1,4})(?:[_-]|$)/)?.[1] ??
+    name.match(/\b(\d{1,4})\b/)?.[1]
+  const theme = themeOf(item)
+
+  if (/^f\d{2,4}\s+(borde|mascara)$/i.test(name)) {
+    const match = name.match(/^f(\d{2,4})\s+(borde|mascara)$/i)!
+    return \`\${theme} · Marco \${match[1]} · \${match[2] === 'borde' ? 'Borde' : 'Máscara'}\`
+  }
+  if (generic || /^\d{1,4}\s+original$/i.test(name)) {
+    const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
+    return number ? \`\${theme} · \${kind} \${number.padStart(3, '0')}\` : \`\${theme} · \${kind}\`
+  }
+  return titleCase(name)
+}
+
+/** Fondos agrupados por color según las palabras de su nombre/carpeta. */') + '\\s+\\d+
 export const COLOR_FILTERS: Array<{ label: string; words: string[] }> = [
   { label: 'Rosa', words: ['rosa', 'coquette', 'kawaii', 'corazon', 'pastel', 'ballet', 'lazo', 'flores'] },
   { label: 'Neon', words: ['neon', 'neón', 'gamer', 'cyber', 'laser', 'led', 'futurista'] },
