@@ -88,6 +88,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const setName = useEditorStore((state) => state.setName)
   const [transparent, setTransparent] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [pdfBleedMm, setPdfBleedMm] = useState(0)
   const [pagesBusy, setPagesBusy] = useState(false)
   const [zipBusy, setZipBusy] = useState(false)
   const [copiedImage, setCopiedImage] = useState(false)
@@ -175,7 +176,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     const engine = engineRef.current
     if (!engine) return
     try {
-      downloadPdf(engine, doc.name)
+      downloadPdf(engine, doc.name, pdfBleedMm)
     } catch {
       window.alert('No se pudo crear el PDF. Probá exportar una imagen en su lugar.')
     }
@@ -186,7 +187,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     if (!engine || pdfBusy) return
     setPdfBusy(true)
     try {
-      await downloadPdfPages(engine, doc, doc.name, activePageIndex)
+      await downloadPdfPages(engine, doc, doc.name, activePageIndex, pdfBleedMm)
     } catch {
       window.alert('No se pudo crear el PDF de todas las páginas.')
     } finally {
@@ -432,6 +433,20 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 Respaldo completo para importar en otro dispositivo
               </span>
             </button>
+            <label className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-300">
+              Sangrado de imprenta
+              <select
+                value={pdfBleedMm}
+                onChange={(event) => setPdfBleedMm(Number(event.target.value))}
+                aria-label="Sangrado de imprenta"
+                className="rounded border border-line bg-surface px-2 py-1 text-xs text-slate-200"
+              >
+                <option value={0}>Sin sangrado</option>
+                <option value={2}>2 mm</option>
+                <option value={3}>3 mm</option>
+                <option value={5}>5 mm</option>
+              </select>
+            </label>
             <button
               type="button"
               onClick={(event) => {
