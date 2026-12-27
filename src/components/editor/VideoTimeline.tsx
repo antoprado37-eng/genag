@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { Clapperboard, Music, Pause, Play, X } from 'lucide-react'
-import { nodeLabel } from '../../lib/document/factory'
+import { createTextNode, nodeLabel } from '../../lib/document/factory'
 import type { Page, SceneNode } from '../../lib/document/schema'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { isLoopPreset, motionEndTime } from '../../lib/editor/motion'
@@ -42,6 +42,7 @@ export default function VideoTimeline({ engineRef }: Props) {
     ? Math.max(sceneDuration(page), motionEndTime(page.nodes), 2.5)
     : 3
   const animatedNodes = page ? page.nodes.filter((node) => node.animation) : []
+  const captionNodes = page ? page.nodes.filter((node) => node.type === 'text' && node.videoCaption) : []
 
   async function playAll() {
     if (playing) {
@@ -149,6 +150,25 @@ export default function VideoTimeline({ engineRef }: Props) {
           {playing ? <Pause size={13} /> : <Play size={13} />}
           {playing ? 'Parar' : 'Reproducir'}
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!page) return
+            const caption = createTextNode(page, 'Escribí tu subtítulo')
+            caption.x = Math.round(page.width * 0.1)
+            caption.y = Math.round(page.height * 0.78)
+            caption.width = Math.round(page.width * 0.8)
+            caption.height = Math.round(page.height * 0.12)
+            caption.fontSize = Math.max(24, Math.round(page.width * 0.035))
+            caption.fill = '#ffffff'
+            caption.videoCaption = { start: 0, end: Math.min(activeDuration, 3) }
+            run({ type: 'addNode', pageId: page.id, node: caption })
+            select([caption.id])
+          }}
+          className="h-7 rounded-full border border-accent/40 bg-accent/10 px-3 text-xs font-medium text-violet-900 hover:bg-accent/20"
+        >
+          + Subtítulo
+        </button>
         <span className="hidden text-[11px] text-[#7d6b91] md:inline">
           Cada página es una escena. Arrastrá los bordes para cambiar duraciones.
         </span>
@@ -238,6 +258,29 @@ export default function VideoTimeline({ engineRef }: Props) {
         })}
       </div>
 
+      {captionNodes.length > 0 && (
+        <div className="mb-2 space-y-1 rounded-lg border border-line bg-surface-2 p-2">
+          <span className="text-[11px] font-semibold text-violet-900">Subtítulos de esta escena</span>
+          {captionNodes.map((node) => {
+            if (node.type !== 'text' || !node.videoCaption) return null
+            return (
+              <div key={node.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+                <button type="button" onClick={() => select([node.id])} className="min-w-0 flex-1 truncate text-left text-violet-900">
+                  {node.text || 'Subtítulo'}
+                </button>
+                <label className="flex items-center gap-1 text-[#7d6b91]">
+                  Desde
+                  <input aria-label="Inicio del subtítulo" type="number" min="0" max={activeDuration} step="0.1" value={node.videoCaption.start} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoCaption: { ...node.videoCaption!, start: clamp(Number(event.target.value), 0, node.videoCaption!.end - 0.1) } } })} className="w-14 rounded border border-line bg-surface px-1 py-0.5 text-violet-900" />
+                </label>
+                <label className="flex items-center gap-1 text-[#7d6b91]">
+                  Hasta
+                  <input aria-label="Fin del subtítulo" type="number" min="0.1" max="3600" step="0.1" value={node.videoCaption.end} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoCaption: { ...node.videoCaption!, end: Math.max(node.videoCaption!.start + 0.1, Number(event.target.value)) } } })} className="w-14 rounded border border-line bg-surface px-1 py-0.5 text-violet-900" />
+                </label>
+              </div>
+            )
+          })}
+        </div>
+      )}
       {page && animatedNodes.length > 0 ? (
         <div className="space-y-1">
           {animatedNodes.map((node) => {
