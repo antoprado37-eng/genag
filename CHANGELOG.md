@@ -4,6 +4,8 @@
 
 ### Agregado
 
+- Quitar fondo: refinamiento de máscara con transiciones suaves y sin erosión general del contorno para conservar mejor detalles finos y bordes semitransparentes.
+
 - Mockups editables: celular, remera y taza; al insertarlos colocan automáticamente una captura del diseño actual y permiten reemplazarla arrastrando otra imagen.
 
 - Kit de marca local: guardar un logo seleccionado, personalizar una paleta de cinco colores y reutilizar colores y tipografías en los elementos seleccionados.
