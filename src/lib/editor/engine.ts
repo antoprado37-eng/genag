@@ -650,6 +650,7 @@ export class CanvasEngine {
   setDrawing(mode: { color: string; width: number; eraser: boolean } | null): void {
     if (this.disposed) return
     this.eraserMode = mode?.eraser === true
+    if (mode) this.drawWidth = mode.width
     if (!mode || mode.eraser) {
       this.canvas.isDrawingMode = false
       this.canvas.selection = !mode
