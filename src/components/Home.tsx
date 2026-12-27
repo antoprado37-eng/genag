@@ -317,8 +317,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
         : 'Flyers, menús, invitaciones y publicaciones. Todo desde el celular.'
 
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
+    <div className="genag-home flex h-full">
+      <aside className="hidden w-[84px] shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#0d0a13]/90 py-4 shadow-[12px_0_40px_-30px_rgba(0,0,0,.9)] backdrop-blur-xl md:flex">
         <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="mb-2 h-9 w-9 rounded-xl object-cover" />
         {RAIL.map(({ id, label, icon: Icon }) => {
           const active = id === view
@@ -344,7 +344,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
+        <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#0d0a13]/75 px-4 shadow-[0_10px_35px_-28px_rgba(0,0,0,.9)] backdrop-blur-xl md:px-7">
           <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-7 w-7 rounded-lg object-cover md:hidden" />
           <nav className="hidden items-center gap-1 md:flex">
             {(['inicio', 'plantillas', 'proyectos'] as View[]).map((item) => (
@@ -388,7 +388,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
         </header>
 
         <div className="scroll-thin flex-1 overflow-y-auto">
-          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
+          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-7 md:py-10 lg:py-12">
             {view === 'inicio' && (
               <img
                 src="/brand/genag-logo.jpg"
@@ -397,10 +397,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 className="pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-0 sm:block md:right-6 md:h-56 md:w-56"
               />
             )}
-            <h1 className="text-2xl font-serif font-semibold tracking-tight text-slate-100 md:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-white md:text-[2rem]">
               {heading}
             </h1>
-            <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{subtitle}</p>
 
             {view === 'inicio' && (
               <section className="genag-hero relative mt-7 overflow-hidden rounded-[28px] p-6 sm:p-8 lg:p-10">
@@ -429,7 +429,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
             )}
 
             {view === 'inicio' && (
-              <label className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm transition focus-within:border-accent/60">
+              <label className="mt-6 flex max-w-2xl items-center gap-3 rounded-2xl border border-white/[0.09] bg-[#17121f]/90 px-4 py-3.5 shadow-[0_12px_35px_-25px_rgba(0,0,0,.9)] transition focus-within:border-accent/60 focus-within:shadow-[0_0_0_3px_rgba(180,92,255,.10)]">
                 <Search size={18} className="shrink-0 text-[#7d6b91]" />
                 <input
                   value={query}
@@ -871,7 +871,7 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
       onClick={() => onPick(preset)}
       className="group flex flex-col gap-2 text-left transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
     >
-      <div className="genag-card relative flex h-28 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
+      <div className="genag-card relative flex h-32 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
         <div
           className="rounded-[3px] bg-gradient-to-br from-accent/30 to-accent-2/20 ring-1 ring-white/10 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] transition group-hover:from-accent/40"
           style={{ width: thumb.width, height: thumb.height }}
