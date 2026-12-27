@@ -124,7 +124,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 - [x] Video: importar clips MP4/WebM/MOV al lienzo y guardar originales en IndexedDB.
 - [x] Video: recortar inicio/fin, ajustar velocidad (0,5×–4×), invertir reproducción y controlar volumen/silencio.
-- [ ] Video: integrar clips y su audio en la exportación final del proyecto.
+- [x] Video: integrar clips y su audio en la exportación final del proyecto.
 - [x] Video: transiciones entre escenas, keyframes (posición/tamaño/rotación/
       opacidad), subtítulos y grabación de pantalla/cámara.
 - [x] Video: controles de velocidad y reversa para clips importados.
