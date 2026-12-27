@@ -1,0 +1,71 @@
+import type { ImageNode } from '../document/schema'
+
+export type PagePoint = { x: number; y: number }
+
+/** Convierte un punto del lienzo a píxeles de la foto original. */
+export function imagePointFromPage(node: ImageNode, point: PagePoint): PagePoint | null {
+  const angle = (-node.rotation * Math.PI) / 180
+  const cx = node.x + node.width / 2
+  const cy = node.y + node.height / 2
+  const dx = point.x - cx
+  const dy = point.y - cy
+  const localX = dx * Math.cos(angle) - dy * Math.sin(angle) + node.width / 2
+  const localY = dx * Math.sin(angle) + dy * Math.cos(angle) + node.height / 2
+  if (localX < 0 || localY < 0 || localX > node.width || localY > node.height) return null
+
+  const crop = node.crop
+  const left = crop?.left ?? 0
+  const right = crop?.right ?? 0
+  const top = crop?.top ?? 0
+  const bottom = crop?.bottom ?? 0
+  let x = left + (localX / node.width) * (1 - left - right)
+  let y = top + (localY / node.height) * (1 - top - bottom)
+  if (node.flipX) x = 1 - x
+  if (node.flipY) y = 1 - y
+  return { x: x * node.naturalWidth, y: y * node.naturalHeight }
+}
+
+/** Aplica un trazo transparente sobre la foto original y devuelve un PNG. */
+export async function eraseImageStroke(
+  node: ImageNode,
+  points: PagePoint[],
+  brushWidth: number,
+): Promise<string> {
+  if (!points.length) return node.src
+  const image = new Image()
+  image.crossOrigin = 'anonymous'
+  image.src = node.src
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve()
+    image.onerror = () => reject(new Error('No se pudo cargar la imagen para borrarla.'))
+  })
+
+  const width = Math.max(1, Math.round(node.naturalWidth))
+  const height = Math.max(1, Math.round(node.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('No se pudo preparar el borrador.')
+  context.drawImage(image, 0, 0, width, height)
+
+  const mapped = points.map((point) => imagePointFromPage(node, point)).filter((point): point is PagePoint => point !== null)
+  if (!mapped.length) return node.src
+  const cropWidth = width * (1 - (node.crop?.left ?? 0) - (node.crop?.right ?? 0))
+  const lineWidth = Math.max(1, (brushWidth / Math.max(1, node.width)) * cropWidth)
+  context.save()
+  context.globalCompositeOperation = 'destination-out'
+  context.lineCap = 'round'
+  context.lineJoin = 'round'
+  context.lineWidth = lineWidth
+  context.beginPath()
+  context.moveTo(mapped[0]!.x, mapped[0]!.y)
+  for (const point of mapped.slice(1)) context.lineTo(point.x, point.y)
+  if (mapped.length === 1) context.lineTo(mapped[0]!.x + 0.1, mapped[0]!.y + 0.1)
+  context.stroke()
+  context.restore()
+
+  const result = canvas.toDataURL('image/png')
+  if (result.length > 7_800_000) throw new Error('La imagen editada supera el límite de tamaño.')
+  return result
+}
