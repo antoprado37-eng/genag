@@ -4,7 +4,7 @@
 
 ### Agregado
 
-- Mockups editables: bases vectoriales de celular, remera y taza con un área de imagen reemplazable al arrastrar una foto o diseño exportado.
+- Mockups editables: celular, remera y taza; al insertarlos colocan automáticamente una captura del diseño actual y permiten reemplazarla arrastrando otra imagen.
 
 - Kit de marca local: guardar un logo seleccionado, personalizar una paleta de cinco colores y reutilizar colores y tipografías en los elementos seleccionados.
 
