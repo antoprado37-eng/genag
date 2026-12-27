@@ -11,7 +11,7 @@ describe('refinamiento de máscara', () => {
   it('conserva transiciones suaves en cabello y bordes finos', () => {
     expect(refineMaskValue(80)).toBeGreaterThan(0)
     expect(refineMaskValue(80)).toBeLessThan(255)
-    expect(refineMaskValue(128)).toBeCloseTo(128, -1)
+    expect(refineMaskValue(128)).toBeCloseTo(128, 0)
     expect(refineMaskValue(180)).toBeGreaterThan(refineMaskValue(80))
   })
 
