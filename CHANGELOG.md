@@ -4,6 +4,8 @@
 
 ### Agregado
 
+- Kit de marca local: guardar un logo seleccionado, personalizar una paleta de cinco colores y reutilizar colores y tipografías en los elementos seleccionados.
+
 - Borrador de imágenes: elimina partes de una foto con transparencia, respeta recorte, giro y volteos, permite ajustar el tamaño y conserva el deshacer.
 
 - Video avanzado: transiciones de fundido entre escenas, subtítulos con intervalos de aparición y fotogramas clave para interpolar posición, tamaño, giro y opacidad durante la reproducción y exportación.
