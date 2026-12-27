@@ -4,6 +4,8 @@
 
 ### Agregado
 
+- Video avanzado: transiciones de fundido entre escenas, subtítulos con intervalos de aparición y fotogramas clave para interpolar posición, tamaño, giro y opacidad durante la reproducción y exportación.
+
 - Identidad visual GENAG renovada: base negro carbón, superficies ciruela, acentos violeta y magenta, y fondos con iluminación sutil.
 
 - Zoom y paneo del lienzo: pellizco con dos dedos en el celular, Ctrl + rueda en la
