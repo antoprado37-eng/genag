@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   FolderOpen,
+  FolderPlus,
   Home as HomeIcon,
   LayoutTemplate,
   Loader2,
@@ -32,6 +33,7 @@ import {
   loadProject,
   saveCustomTemplate,
   saveProject,
+  setProjectFolder,
   toggleProjectFavorite,
   type CustomTemplate,
   type ProjectSummary,
@@ -80,6 +82,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const [folderFilter, setFolderFilter] = useState('Todas')
   const [importing, setImporting] = useState(false)
   const [importingTemplate, setImportingTemplate] = useState(false)
   const [importingZip, setImportingZip] = useState(false)
@@ -118,7 +121,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const homeTemplates = [...TEMPLATES, ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
-  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query) && (!favoriteOnly || project.favorite))
+  const projectFolders = [...new Set(projects.map((project) => project.folder).filter((folder): folder is string => Boolean(folder)))].sort((a, b) => a.localeCompare(b, 'es'))
+  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query) && (!favoriteOnly || project.favorite) && (folderFilter === 'Todas' || project.folder === folderFilter))
 
   async function toggleFavorite(project: ProjectSummary) {
     const favorite = !project.favorite
@@ -127,6 +131,19 @@ export default function Home({ onPick, onOpenProject }: Props) {
       await toggleProjectFavorite(project.id, favorite)
     } catch {
       refreshProjects()
+    }
+  }
+
+  async function organizeProject(project: ProjectSummary) {
+    const folder = window.prompt('Carpeta para este diseño (dejá vacío para quitarla):', project.folder ?? '')
+    if (folder === null) return
+    const normalized = folder.trim().slice(0, 40) || null
+    setProjects((current) => current.map((item) => item.id === project.id ? { ...item, folder: normalized } : item))
+    try {
+      await setProjectFolder(project.id, normalized)
+    } catch {
+      refreshProjects()
+      window.alert('No se pudo actualizar la carpeta. Probá de nuevo.')
     }
   }
 
@@ -640,9 +657,14 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   }
                 />
 
-                <div className="mt-3 mb-3 flex gap-2">
+                <div className="mt-3 mb-3 flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => setFavoriteOnly(false)} className={`rounded-full px-3 py-1.5 text-xs transition ${!favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}>Todos</button>
                   <button type="button" onClick={() => setFavoriteOnly(true)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition ${favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}><Star size={13}/> Favoritos</button>
+                  <select aria-label="Filtrar por carpeta" value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-slate-300 outline-none focus:border-accent">
+                    <option value="Todas">Todas las carpetas</option>
+                    {projectFolders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
+                  </select>
+                  <span className="ml-auto text-[11px] text-[#7d6b91]"><FolderPlus size={13} className="mr-1 inline"/>Usá el icono de carpeta en un diseño para organizarlo.</span>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <button
@@ -666,6 +688,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onRename={() => void renameProject(project)}
                       onDelete={() => void removeProject(project)}
                       onToggleFavorite={() => void toggleFavorite(project)}
+                      onOrganize={() => void organizeProject(project)}
                     />
                   ))}
 
@@ -757,6 +780,7 @@ function ProjectCard({
   onRename,
   onDelete,
   onToggleFavorite,
+  onOrganize,
 }: {
   project: ProjectSummary
   busy: boolean
@@ -766,6 +790,7 @@ function ProjectCard({
   onRename: () => void
   onDelete: () => void
   onToggleFavorite: () => void
+  onOrganize: () => void
 }) {
   return (
     <div className="genag-card group relative overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60">
@@ -783,6 +808,7 @@ function ProjectCard({
           <div className="text-[11px] text-[#7d6b91]">
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
+          {project.folder && <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-[#c6a8e8]"><FolderOpen size={10}/><span className="truncate">{project.folder}</span></div>}
         </div>
       </button>
       <button
@@ -797,6 +823,15 @@ function ProjectCard({
         className={`absolute right-11 top-2 rounded-lg bg-black/50 p-1.5 backdrop-blur transition focus:opacity-100 group-hover:opacity-100 ${project.favorite ? "text-amber-300 opacity-100" : "text-slate-300 opacity-0 hover:text-amber-200"}`}
       >
         <Star size={14} fill={project.favorite ? "currentColor" : "none"} />
+      </button>
+      <button
+        type="button"
+        title={project.folder ? "Cambiar carpeta" : "Organizar en carpeta"}
+        aria-label={`Organizar ${project.name} en una carpeta`}
+        onClick={(event) => { event.stopPropagation(); onOrganize() }}
+        className="absolute right-20 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+      >
+        <FolderPlus size={14}/>
       </button>
       <button
         type="button"
