@@ -125,7 +125,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       videoAllPages && doc.pages.length > 1
         ? doc.pages.map((scenePage) => ({
             page: scenePage,
-            transition: 'fade',
+            transition: 'fade' as const,
             duration: Math.min(
               15,
               Math.max(
