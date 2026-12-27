@@ -772,9 +772,12 @@ export class CanvasEngine {
     const node = page?.nodes.find((item) => item.id === nodeId)
     if (!node || node.type !== 'image' || node.mediaType !== 'video') return
     const poster = this.elementCache.get(nodeId)
-    if (video) object.setElement(video)
-    else if (poster) object.setElement(poster)
-    this.applyImage(object, node)
+    if (video) {
+      if (object.getElement() !== video) object.setElement(video)
+    } else {
+      if (poster && object.getElement() !== poster) object.setElement(poster)
+      this.applyImage(object, node)
+    }
     this.canvas.requestRenderAll()
   }
 
