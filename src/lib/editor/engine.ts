@@ -35,7 +35,7 @@ import type {
   TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
-import { motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
+import { keyframeAt, motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
 import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
 
 export type Guide = {
@@ -1136,6 +1136,8 @@ export class CanvasEngine {
    */
   private applyMotion(object: FabricObject, node: SceneNode): void {
     const s = this.scale
+    const keyed = this.motionTime === null ? null : keyframeAt(node.keyframes, this.motionTime)
+    const frame = keyed ? { ...node, ...keyed } : node
     const state: MotionState =
       this.motionTime === null
         ? REST_MOTION
@@ -1146,8 +1148,8 @@ export class CanvasEngine {
     // rotación horneada en el documento.
     if (node.type === 'group' || this.effectWrappers.has(object)) {
       object.set({
-        left: (node.x + node.width / 2 + state.dx * node.width) * s,
-        top: (node.y + node.height / 2 + state.dy * node.height) * s,
+        left: (frame.x + frame.width / 2 + state.dx * frame.width) * s,
+        top: (frame.y + frame.height / 2 + state.dy * frame.height) * s,
         scaleX: state.scaleX ?? state.scale,
         scaleY: state.scaleY ?? state.scale,
         flipX: node.type === 'group' ? node.flipX === true : false,
@@ -1165,24 +1167,24 @@ export class CanvasEngine {
     let baseX = 1
     let baseY = 1
     if (node.type === 'svg') {
-      baseX = (node.width * s) / Math.max(1, node.naturalWidth)
-      baseY = (node.height * s) / Math.max(1, node.naturalHeight)
+      baseX = (frame.width * s) / Math.max(1, node.naturalWidth)
+      baseY = (frame.height * s) / Math.max(1, node.naturalHeight)
     } else if (node.type === 'image') {
       const naturalWidth = object.width || node.naturalWidth || 1
       const naturalHeight = object.height || node.naturalHeight || 1
-      baseX = (node.width * s) / naturalWidth
-      baseY = (node.height * s) / naturalHeight
+      baseX = (frame.width * s) / naturalWidth
+      baseY = (frame.height * s) / naturalHeight
     }
 
     object.set({
-      left: (node.x + state.dx * node.width) * s,
-      top: (node.y + state.dy * node.height) * s,
+      left: (frame.x + state.dx * frame.width) * s,
+      top: (frame.y + state.dy * frame.height) * s,
       scaleX: baseX * (state.scaleX ?? state.scale),
       scaleY: baseY * (state.scaleY ?? state.scale),
       flipX: node.flipX === true,
       flipY: node.flipY === true,
-      angle: node.rotation + state.angle,
-      opacity: node.opacity * state.opacity,
+      angle: frame.rotation + state.angle,
+      opacity: frame.opacity * state.opacity,
     })
 
     // Resplandor animado: sombra que pulsa alrededor del elemento.
