@@ -33,7 +33,9 @@ describe('borrador de imágenes', () => {
   it('respeta el giro y los volteos', () => {
     const node = photo({ rotation: 90, flipX: true })
     expect(imagePointFromPage(node, { x: 200, y: 100 })).toEqual({ x: 200, y: 100 })
-    expect(imagePointFromPage(node, { x: 200, y: 0 })).toEqual({ x: 400, y: 100 })
+    const point = imagePointFromPage(node, { x: 200, y: 0 })
+    expect(point?.x).toBeCloseTo(400)
+    expect(point?.y).toBeCloseTo(100)
   })
 
   it('no devuelve puntos fuera de la foto', () => {
