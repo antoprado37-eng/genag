@@ -166,6 +166,8 @@ export const textNodeSchema = z.object({
   ...baseShape,
   type: z.literal('text'),
   ...textStyle,
+  /** Intervalo opcional de aparición como subtítulo durante la exportación de video. */
+  videoCaption: z.object({ start: z.number().min(0).max(3600), end: z.number().min(0).max(3600) }).refine((value) => value.end > value.start).optional(),
 })
 
 export const rectNodeSchema = z.object({
@@ -388,6 +390,7 @@ export type NodePatch = {
   locked?: boolean
   visible?: boolean
   text?: string
+  videoCaption?: { start: number; end: number } | null
   fontSize?: number
   fontFamily?: string
   fontStyle?: 'normal' | 'italic'
@@ -441,7 +444,7 @@ export type NodePatch = {
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
-    'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
+    'text', 'videoCaption', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'textVertical', 'fillImageSrc', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
