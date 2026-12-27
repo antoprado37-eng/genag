@@ -871,7 +871,52 @@ export class CanvasEngine {
           // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
           // hace falta que el cuadro ya esté pintado antes de pedir su captura.
           currentContext.clearRect(0, 0, width, height)
-          renderer.renderCanvas(currentContext, this.canvas.getObjects())
+          const captionNodes = scene.page.nodes.filter(
+            (node) => node.type === 'text' && node.videoCaption,
+          )
+          const captionIds = new Set(captionNodes.map((node) => node.id))
+          const visibleObjects = this.canvas.getObjects().filter((object) => {
+            const id = this.ids.get(object)
+            return !id || !captionIds.has(id)
+          })
+          renderer.renderCanvas(currentContext, visibleObjects)
+          const scaleX = width / scene.page.width
+          const scaleY = height / scene.page.height
+          const activeCaptions = captionNodes.filter(
+            (node) => node.type === 'text' && time >= node.videoCaption!.start && time < node.videoCaption!.end,
+          )
+          if (activeCaptions.length > 0) {
+            const caption = activeCaptions[activeCaptions.length - 1]!
+            if (caption.type === 'text') {
+              const padding = Math.max(10, Math.round(width * 0.018))
+              const fontSize = Math.max(14, Math.round(Math.min(caption.fontSize * scaleY, height * 0.055)))
+              const maxWidth = width * 0.86
+              currentContext.font = `700 ${fontSize}px Arial, sans-serif`
+              currentContext.textAlign = 'center'
+              currentContext.textBaseline = 'middle'
+              const words = caption.text.split(/\\s+/)
+              const lines: string[] = []
+              let line = ''
+              for (const word of words) {
+                const candidate = line ? `${line} ${word}` : word
+                if (line && currentContext.measureText(candidate).width > maxWidth - padding * 2) {
+                  lines.push(line)
+                  line = word
+                } else line = candidate
+              }
+              if (line) lines.push(line)
+              const shownLines = lines.slice(0, 2)
+              const lineHeight = fontSize * 1.2
+              const boxHeight = shownLines.length * lineHeight + padding * 2
+              const centerY = height - boxHeight * 0.72 - Math.max(18, height * 0.035)
+              currentContext.fillStyle = 'rgba(10, 8, 14, 0.78)'
+              currentContext.fillRect((width - maxWidth) / 2, centerY - boxHeight / 2, maxWidth, boxHeight)
+              currentContext.fillStyle = '#ffffff'
+              shownLines.forEach((text, index) => {
+                currentContext.fillText(text, width / 2, centerY - ((shownLines.length - 1) * lineHeight) / 2 + index * lineHeight, maxWidth - padding * 2)
+              })
+            }
+          }
           outputContext.clearRect(0, 0, width, height)
           const fadeProgress = scene.transition === 'fade' && previousFrame
             ? Math.min(1, time / transitionSeconds)
