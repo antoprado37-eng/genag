@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -41,12 +41,14 @@ import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
+import type { CanvasEngine } from '../../lib/editor/engine'
 import { deleteAsset, listAssets, listCustomTemplates, loadBrandKit, saveAsset, saveBrandKit, saveVideoAsset, type BrandKit, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
 type Props = {
   tool: Tool
+  engineRef: RefObject<CanvasEngine | null>
 }
 
 const TEXT_KINDS = [
@@ -55,7 +57,7 @@ const TEXT_KINDS = [
   { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
 ]
 
-export default function InsertPanel({ tool }: Props) {
+export default function InsertPanel({ tool, engineRef }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
 
   // Al cambiar de categoría, el panel vuelve arriba: los primeros
@@ -73,7 +75,7 @@ export default function InsertPanel({ tool }: Props) {
     >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
-      {tool === 'elementos' && <ShapeOptions />}
+      {tool === 'elementos' && <ShapeOptions engineRef={engineRef} />}
       {tool === 'fotos' && <UploadOptions />}
       {tool === 'fondos' && <BibliotecaPanel folder="Fondos" />}
       {tool === 'marcos' && <BibliotecaPanel folder="Marcos" />}
@@ -878,13 +880,21 @@ function BrandKitOptions() {
   )
 }
 
-function MockupOptions() {
+function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null> }) {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
 
   function addMockup(kind: 'phone' | 'shirt' | 'mug') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
     if (!page) return
+
+    let designPreview = TRANSPARENT_PNG
+    try {
+      designPreview = engineRef.current?.exportDataUrl('png', 0.5) ?? TRANSPARENT_PNG
+      if (designPreview.length > 7_800_000) designPreview = engineRef.current?.exportDataUrl('jpeg', 0.35, 0.78) ?? TRANSPARENT_PNG
+    } catch {
+      designPreview = TRANSPARENT_PNG
+    }
 
     const specs = {
       phone: {
@@ -926,12 +936,19 @@ function MockupOptions() {
     frame.radius = 8
     addNode(frame)
 
-    const slot = createImageNode(page, TRANSPARENT_PNG, 1, 1)
+    const hasDesign = designPreview !== TRANSPARENT_PNG
+    const slot = createImageNode(
+      page,
+      designPreview,
+      hasDesign ? Math.max(1, Math.round(page.width * 0.5)) : 1,
+      hasDesign ? Math.max(1, Math.round(page.height * 0.5)) : 1,
+    )
     slot.x = frame.x
     slot.y = frame.y
     slot.width = frame.width
     slot.height = frame.height
     slot.radius = 8
+    if (hasDesign) slot.crop = coverCropFor(frame.width, frame.height, slot.naturalWidth, slot.naturalHeight)
     addNode(slot)
   }
 
@@ -943,12 +960,12 @@ function MockupOptions() {
         <button type="button" onClick={() => addMockup('shirt')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Remera</button>
         <button type="button" onClick={() => addMockup('mug')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Taza</button>
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Arrastrá una imagen al área clara para colocar tu diseño en el producto.</p>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Tu diseño actual aparece en el producto. También podés arrastrar otra imagen para reemplazarlo.</p>
     </div>
   )
 }
 
-function ShapeOptions() {
+function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null> }) {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
@@ -1320,7 +1337,7 @@ function ShapeOptions() {
       </p>
 
       <BrandKitOptions />
-      <MockupOptions />
+      <MockupOptions engineRef={engineRef} />
 
       <SectionTitle>Buscar en los packs</SectionTitle>
       <input
