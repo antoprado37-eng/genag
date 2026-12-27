@@ -55,4 +55,15 @@ describe('PDF', () => {
       expect(text.startsWith(`${object} 0 obj`, offset)).toBe(true)
     }
   })
+  it('usa tamaño físico A4 a 300 ppp y agrega sangrado fuera del corte', async () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])
+    const blob = buildPdf({
+      jpeg, imageWidth: 2, imageHeight: 2,
+      pageWidth: 2480, pageHeight: 3508, bleedMm: 3,
+    })
+    const text = new TextDecoder('iso-8859-1').decode(await blob.arrayBuffer())
+    expect(text).toContain('/MediaBox [0 0 612.21 858.93]')
+    expect(text).toContain('/TrimBox [8.5 8.5 603.7 850.42]')
+  })
+
 })
