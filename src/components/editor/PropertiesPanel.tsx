@@ -86,7 +86,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
 
   return (
     <div className="space-y-5">
-      <div className="sticky -top-4 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-line bg-surface px-4 py-2">
+      <div className="sticky -top-4 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#15101d] px-4 py-2">
         {PANEL_TABS.filter((tab) => tab.label !== 'Texto' || node.type === 'text').map((tab) => (
           <button
             key={tab.label}
@@ -107,7 +107,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               activeTab === tab.label
                 ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                : 'bg-surface-2 text-violet-900/70 hover:text-violet-950'
+                : 'bg-white/[0.05] text-slate-400 hover:bg-white/[0.09] hover:text-white'
             }`}
           >
             {tab.label}
@@ -148,7 +148,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
       <button
         type="button"
         onClick={deleteSelection}
-        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-sm font-medium text-rose-600 transition hover:bg-rose-100"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 text-sm font-medium text-rose-300 transition hover:border-rose-400/40 hover:bg-rose-500/15"
       >
         <Trash2 size={16} /> Borrar elemento
       </button>
