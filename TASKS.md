@@ -129,7 +129,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [ ] Texto: relleno con imagen/textura.
 - [ ] Dibujo: borrador que borra pedazos de imagen (hoy borra trazos).
 - [ ] Mockups (remeras/tazas/celulares) y kit de marca (logo/colores/letras).
-- [ ] Carpetas de proyectos y favoritos.
+- [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).\n- [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
 - [ ] PDF para imprenta: márgenes, sangrado y medidas en cm/mm.
 - [ ] IA generativa (imágenes/fondos): necesita servicio pago o modelo
       local pesado; no entra en "costo cero" por ahora.
