@@ -94,7 +94,7 @@ export function friendlyPackItemName(item: PackItem): string {
   }
   if (generic || /^\d{1,4}\s+original$/i.test(name)) {
     const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
-    return number ? \`\${theme} · \${kind} \${number.padStart(3, '0')}\` : \`\${theme} · \${kind}\`
+    return theme + ' · ' + kind + (number ? ' ' + number.padStart(3, '0') : '')
   }
   return titleCase(name)
 }
@@ -166,7 +166,7 @@ export function usePackItems(): PackItem[] {
   }
   if (generic || /^\d{1,4}\s+original$/i.test(name)) {
     const kind = item.folder === 'Fondos' ? 'Diseño' : 'Elemento'
-    return number ? `${theme} · ${kind} ${number.padStart(3, '0')}` : `${theme} · ${kind}`
+    return theme + ' · ' + kind + (number ? ' ' + number.padStart(3, '0') : '')
   }
   return titleCase(name)
 }
