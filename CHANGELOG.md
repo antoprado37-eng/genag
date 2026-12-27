@@ -4,6 +4,8 @@
 
 ### Agregado
 
+- Mockups editables: bases vectoriales de celular, remera y taza con un área de imagen reemplazable al arrastrar una foto o diseño exportado.
+
 - Kit de marca local: guardar un logo seleccionado, personalizar una paleta de cinco colores y reutilizar colores y tipografías en los elementos seleccionados.
 
 - Borrador de imágenes: elimina partes de una foto con transparencia, respeta recorte, giro y volteos, permite ajustar el tamaño y conserva el deshacer.
