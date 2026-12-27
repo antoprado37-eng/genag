@@ -7,10 +7,10 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #0b0810;
-  --color-surface: #15101b;
-  --color-surface-2: #211829;
-  --color-line: #38283f;
+  --color-bg: #09070d;
+  --color-surface: #12101a;
+  --color-surface-2: #1b1725;
+  --color-line: #30263b;
   --color-accent: #b45cff;
   --color-accent-2: #ed4bbd;
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -18,41 +18,42 @@
 }
 
 @layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
-  }
-
+  html, body, #root { height: 100%; }
   body {
     @apply bg-bg text-slate-200 font-sans antialiased;
-    background-image:
-      radial-gradient(1100px 560px at 88% -12%, rgba(190, 55, 173, 0.17), transparent 62%),
-      radial-gradient(900px 560px at -12% 105%, rgba(104, 55, 180, 0.16), transparent 62%),
-      linear-gradient(145deg, #0b0810 0%, #100b17 55%, #0b0810 100%);
+    background:
+      radial-gradient(ellipse 70% 55% at 92% -12%, rgba(190, 55, 173, .15), transparent 68%),
+      radial-gradient(ellipse 60% 55% at -15% 100%, rgba(104, 55, 180, .13), transparent 68%),
+      linear-gradient(145deg, #09070d 0%, #100b18 52%, #0b0811 100%);
     background-attachment: fixed;
   }
-
-  ::selection {
-    @apply bg-accent/40 text-white;
-  }
-
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
-  }
+  ::selection { @apply bg-accent/40 text-white; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  button { -webkit-tap-highlight-color: transparent; }
 }
 
 @layer utilities {
-  .scroll-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-line) transparent;
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+  .genag-hero {
+    isolation: isolate;
+    border: 1px solid rgba(218, 166, 255, .2);
+    background:
+      radial-gradient(ellipse at 82% 12%, rgba(237, 75, 189, .18), transparent 38%),
+      radial-gradient(ellipse at 8% 100%, rgba(145, 75, 255, .18), transparent 45%),
+      linear-gradient(115deg, rgba(35, 23, 52, .98), rgba(22, 15, 34, .97) 55%, rgba(43, 17, 48, .92));
+    box-shadow: 0 28px 80px -42px rgba(191, 70, 255, .55), inset 0 1px 0 rgba(255,255,255,.09);
   }
-
-  .genag-hero {\n    isolation: isolate;\n    border: 1px solid rgba(218, 166, 255, .18);\n    background: linear-gradient(115deg, rgba(35, 23, 52, .98) 0%, rgba(26, 16, 39, .96) 48%, rgba(47, 17, 49, .88) 100%);\n    box-shadow: 0 28px 80px -42px rgba(191, 70, 255, .55), inset 0 1px 0 rgba(255,255,255,.08);\n  }\n\n  .genag-card {
-    border: 1px solid rgba(196, 143, 224, 0.12);
-    background: linear-gradient(145deg, rgba(35, 25, 45, 0.96), rgba(20, 15, 27, 0.98));
-    box-shadow:
-      0 18px 40px -18px rgba(0, 0, 0, 0.85),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  .genag-card {
+    border: 1px solid rgba(196, 143, 224, .13);
+    background: linear-gradient(145deg, rgba(31, 24, 41, .97), rgba(17, 14, 24, .99));
+    box-shadow: 0 18px 40px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.055);
+    transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease, background .22s ease;
+  }
+  .genag-card:hover {
+    border-color: rgba(190, 110, 255, .48);
+    box-shadow: 0 22px 48px -24px rgba(126, 54, 180, .42), inset 0 1px 0 rgba(255,255,255,.08);
   }
 }
+
+:root { color-scheme: dark; }
+input, textarea, select { color-scheme: dark; }
