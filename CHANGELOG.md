@@ -324,4 +324,4 @@
 - Los originales se conservan como Blob en IndexedDB; el documento guarda metadatos y portada.
 - Los clips aparecen en la línea de tiempo con controles de recorte, velocidad, inversión, volumen y silencio.
 - La reproducción de clips se integra en la vista previa de escenas.
-- Pendiente: composición de video y audio de clips importados en la exportación final.
+- La exportación final compone los clips y sus pistas de audio junto con las escenas; respeta recorte, velocidad, inversión y controles de volumen/silencio.
