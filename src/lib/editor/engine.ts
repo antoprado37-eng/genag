@@ -37,6 +37,7 @@ import type {
 import type { Command } from './commands'
 import { keyframeAt, motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
 import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
+import { loadVideoAsset } from '../storage/local'
 
 export type Guide = {
   orientation: 'vertical' | 'horizontal'
@@ -832,6 +833,15 @@ export class CanvasEngine {
     // esté redibujando la ventana y saldría entrecortada.
     let stream: MediaStream | undefined
     const chunks: Blob[] = []
+    const clipVideos = new Map<string, Array<{
+      node: ImageNode
+      element: HTMLVideoElement
+      url: string
+      start: number
+      end: number
+      reverse: boolean
+      capture?: MediaStream
+    }>>()
     // `renderCanvas` dibuja el fondo y los elementos sobre cualquier contexto.
     // No está en los tipos públicos de Fabric, por eso el cast.
     const renderer = this.canvas as unknown as {
@@ -846,8 +856,58 @@ export class CanvasEngine {
       const outputContext = output.getContext('2d')
       if (!outputContext) throw new Error('No se pudo preparar el video.')
       renderer.skipControlsDrawing = true
+      // Preparar los clips antes de iniciar MediaRecorder: agregar pistas de
+      // audio después de recorder.start provoca InvalidModificationError.
+      for (const scene of scenes) {
+        const prepared: Array<{
+          node: ImageNode
+          element: HTMLVideoElement
+          url: string
+          start: number
+          end: number
+          reverse: boolean
+          capture?: MediaStream
+        }> = []
+        for (const node of scene.page.nodes) {
+          if (node.type !== 'image' || node.mediaType !== 'video' || !node.videoAssetId) continue
+          const asset = await loadVideoAsset(node.videoAssetId)
+          if (!asset) throw new Error(`No se encontró el clip "${node.id}" en este dispositivo.`)
+          const url = URL.createObjectURL(asset.blob)
+          const element = document.createElement('video')
+          element.preload = 'auto'
+          element.playsInline = true
+          element.muted = node.videoMuted ?? false
+          element.volume = node.videoVolume ?? 1
+          element.src = url
+          await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error('El clip tardó demasiado en cargarse.')), 15000)
+            element.onloadedmetadata = () => { window.clearTimeout(timeout); resolve() }
+            element.onerror = () => { window.clearTimeout(timeout); reject(new Error('No se pudo abrir uno de los clips.')) }
+          })
+          const start = clamp(node.videoTrimStart ?? 0, 0, Math.max(0, asset.duration - 0.05))
+          const end = clamp(node.videoTrimEnd ?? asset.duration, start + 0.05, asset.duration)
+          const reverse = node.videoReverse ?? false
+          element.currentTime = reverse ? Math.max(start, end - 0.05) : start
+          await new Promise<void>((resolve) => {
+            if (element.readyState >= 2) { resolve(); return }
+            const timeout = window.setTimeout(resolve, 5000)
+            element.onseeked = () => { window.clearTimeout(timeout); resolve() }
+          })
+          let capture: MediaStream | undefined
+          if (!element.muted && !reverse && typeof element.captureStream === 'function') {
+            capture = element.captureStream()
+          }
+          prepared.push({ node, element, url, start, end, reverse, capture })
+        }
+        clipVideos.set(scene.page.id, prepared)
+      }
       stream = output.captureStream(fps)
       for (const track of options.audioTracks ?? []) stream.addTrack(track)
+      for (const prepared of clipVideos.values()) {
+        for (const clip of prepared) {
+          for (const track of clip.capture?.getAudioTracks() ?? []) stream.addTrack(track)
+        }
+      }
       const capture = stream.getVideoTracks()[0] as
         | (MediaStreamTrack & { requestFrame?: () => void })
         | undefined
@@ -869,6 +929,16 @@ export class CanvasEngine {
         this.internalRender({ ...doc, pages: [scene.page] }, width, height)
         await this.whenImagesReady()
         this.setMotionTime(0)
+        const sceneClips = clipVideos.get(scene.page.id) ?? []
+        for (const clip of sceneClips) {
+          clip.element.muted = clip.node.videoMuted ?? false
+          clip.element.volume = clip.node.videoVolume ?? 1
+          this.setVideoFrame(clip.node.id, clip.element)
+          if (!clip.reverse) {
+            clip.element.playbackRate = clip.node.videoPlaybackRate ?? 1
+            await clip.element.play().catch(() => {})
+          }
+        }
         const currentFrame = document.createElement('canvas')
         currentFrame.width = width
         currentFrame.height = height
@@ -884,6 +954,13 @@ export class CanvasEngine {
           last = performance.now()
           time = Math.min(scene.duration, (last - sceneStarted) / 1000)
           this.setMotionTime(time)
+          for (const clip of sceneClips) {
+            if (clip.reverse) {
+              const clipTime = Math.max(clip.start, clip.end - time * (clip.node.videoPlaybackRate ?? 1))
+              if (Math.abs(clip.element.currentTime - clipTime) > 0.025) clip.element.currentTime = clipTime
+            }
+            this.setVideoFrame(clip.node.id, clip.element)
+          }
           // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
           // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
           // hace falta que el cuadro ya esté pintado antes de pedir su captura.
@@ -946,6 +1023,10 @@ export class CanvasEngine {
           capture?.requestFrame?.()
           options.onProgress?.((elapsedBefore + time) / totalDuration)
         }
+        for (const clip of sceneClips) {
+          clip.element.pause()
+          this.setVideoFrame(clip.node.id, null)
+        }
         const completedFrame = document.createElement('canvas')
         completedFrame.width = width
         completedFrame.height = height
@@ -959,6 +1040,13 @@ export class CanvasEngine {
       recorder.stop()
       await stopped
     } finally {
+      for (const prepared of clipVideos.values()) {
+        for (const clip of prepared) {
+          clip.element.pause()
+          clip.capture?.getTracks().forEach((track) => track.stop())
+          URL.revokeObjectURL(clip.url)
+        }
+      }
       if (stream) {
         for (const streamTrack of stream.getTracks()) streamTrack.stop()
       }
