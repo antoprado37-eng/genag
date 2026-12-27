@@ -11,6 +11,7 @@ const SNAPSHOT_PREFIX = 'snap:'
 const TEMPLATE_PREFIX = 'plantilla:'
 const FAVORITE_PREFIX = 'favorito:'
 const FOLDER_PREFIX = 'carpeta:'
+const BRAND_KIT_KEY = 'marca:principal'
 const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
@@ -21,6 +22,7 @@ type StoredRecord = {
   asset?: StoredAsset
   favorite?: boolean
   folder?: string
+  brandKit?: BrandKit
 }
 
 export type ProjectSummary = {
@@ -44,6 +46,14 @@ export type StoredAsset = {
   width: number
   height: number
   updatedAt: number
+}
+
+/** Identidad reutilizable de una marca, guardada solo en este dispositivo. */
+export type BrandKit = {
+  name: string
+  colors: string[]
+  fonts: string[]
+  logoAssetId: string | null
 }
 
 const assetKey = (id: string): string => `${ASSET_PREFIX}${id}`
@@ -108,6 +118,32 @@ export async function saveAsset(asset: Omit<StoredAsset, 'updatedAt'>): Promise<
     tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
   })
   db.close()
+}
+
+/** Guarda el kit de marca localmente, sin cuenta ni servicio externo. */
+export async function saveBrandKit(brandKit: BrandKit): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key: BRAND_KIT_KEY, updatedAt: Date.now(), brandKit })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar el kit de marca'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+}
+
+/** Recupera el kit de marca del dispositivo. */
+export async function loadBrandKit(): Promise<BrandKit | null> {
+  const db = await openDb()
+  const record = await new Promise<StoredRecord | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).get(BRAND_KIT_KEY)
+    request.onsuccess = () => resolve(request.result as StoredRecord | undefined)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer el kit de marca'))
+  })
+  db.close()
+  return record?.brandKit ?? null
 }
 
 /** Lista las imágenes guardadas, de la más reciente a la más vieja. */
