@@ -878,6 +878,76 @@ function BrandKitOptions() {
   )
 }
 
+function MockupOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const addNode = useEditorStore((state) => state.addNode)
+
+  function addMockup(kind: 'phone' | 'shirt' | 'mug') {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+
+    const specs = {
+      phone: {
+        width: 600, height: 1000, area: [165, 105, 270, 760] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000" viewBox="0 0 600 1000"><defs><linearGradient id="body" x2="1" y2="1"><stop stop-color="#64748b"/><stop offset=".35" stop-color="#111827"/><stop offset="1" stop-color="#020617"/></linearGradient></defs><rect x="88" y="18" width="424" height="964" rx="76" fill="url(#body)" stroke="#94a3b8" stroke-width="8"/><rect x="112" y="42" width="376" height="916" rx="58" fill="#f8fafc"/><rect x="230" y="50" width="140" height="18" rx="9" fill="#0f172a"/><circle cx="300" cy="932" r="9" fill="#94a3b8"/></svg>',
+      },
+      shirt: {
+        width: 900, height: 800, area: [320, 285, 260, 300] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="800" viewBox="0 0 900 800"><defs><linearGradient id="fabric" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs><path d="M300 92 L420 130 Q450 190 480 130 L600 92 L770 240 L670 390 L590 335 L590 760 L310 760 L310 335 L230 390 L130 240 Z" fill="url(#fabric)" stroke="#64748b" stroke-width="8" stroke-linejoin="round"/><path d="M420 130 Q450 230 480 130" fill="none" stroke="#94a3b8" stroke-width="8"/><path d="M310 335 L310 760 M590 335 L590 760" stroke="#cbd5e1" stroke-width="4" opacity=".8"/></svg>',
+      },
+      mug: {
+        width: 1000, height: 700, area: [330, 245, 340, 270] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700"><defs><linearGradient id="ceramic" x2="1" y2="0"><stop stop-color="#94a3b8"/><stop offset=".18" stop-color="#fff"/><stop offset=".72" stop-color="#e2e8f0"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs><path d="M720 190 C920 150 930 520 720 500" fill="none" stroke="#94a3b8" stroke-width="72"/><path d="M720 190 C880 180 890 470 720 500" fill="none" stroke="#e2e8f0" stroke-width="42"/><rect x="190" y="120" width="560" height="500" rx="54" fill="url(#ceramic)" stroke="#64748b" stroke-width="8"/><ellipse cx="470" cy="125" rx="280" ry="34" fill="#f8fafc" stroke="#64748b" stroke-width="7"/><ellipse cx="470" cy="620" rx="280" ry="24" fill="#64748b" opacity=".28"/></svg>',
+      },
+    }[kind]
+
+    const scale = Math.min((page.width * 0.58) / specs.width, (page.height * 0.72) / specs.height, 1)
+    const width = Math.round(specs.width * scale)
+    const height = Math.round(specs.height * scale)
+    const x = Math.round((page.width - width) / 2)
+    const y = Math.round((page.height - height) / 2)
+    const base = createSvgNode(page, specs.svg, specs.width, specs.height)
+    base.x = x
+    base.y = y
+    base.width = width
+    base.height = height
+    addNode(base)
+
+    const [areaX, areaY, areaW, areaH] = specs.area
+    const frame = createRectNode(page)
+    frame.x = Math.round(x + areaX * scale)
+    frame.y = Math.round(y + areaY * scale)
+    frame.width = Math.round(areaW * scale)
+    frame.height = Math.round(areaH * scale)
+    frame.fill = kind === 'phone' ? '#f8fafc' : '#ffffff'
+    frame.opacity = kind === 'shirt' ? 0.72 : 0.9
+    frame.stroke = '#cbd5e1'
+    frame.strokeWidth = 1
+    frame.radius = 8
+    addNode(frame)
+
+    const slot = createImageNode(page, TRANSPARENT_PNG, 1, 1)
+    slot.x = frame.x
+    slot.y = frame.y
+    slot.width = frame.width
+    slot.height = frame.height
+    slot.radius = 8
+    addNode(slot)
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-surface-2/70 p-3">
+      <SectionTitle>Mockups</SectionTitle>
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" onClick={() => addMockup('phone')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Celular</button>
+        <button type="button" onClick={() => addMockup('shirt')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Remera</button>
+        <button type="button" onClick={() => addMockup('mug')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Taza</button>
+      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Arrastrá una imagen al área clara para colocar tu diseño en el producto.</p>
+    </div>
+  )
+}
+
 function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
@@ -1250,6 +1320,7 @@ function ShapeOptions() {
       </p>
 
       <BrandKitOptions />
+      <MockupOptions />
 
       <SectionTitle>Buscar en los packs</SectionTitle>
       <input
