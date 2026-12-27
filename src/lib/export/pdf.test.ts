@@ -44,8 +44,8 @@ describe('PDF', () => {
     const text = new TextDecoder('iso-8859-1').decode(await blob.arrayBuffer())
 
     expect(text).toContain('/Kids [3 0 R 6 0 R] /Count 2')
-    expect(text).toContain('/MediaBox [0 0 518.4 518.4]')
-    expect(text).toContain('/MediaBox [0 0 518.4 921.6]')
+    expect(text).toContain('/MediaBox [0 0 259.2 259.2]')
+    expect(text).toContain('/MediaBox [0 0 259.2 460.8]')
 
     const xrefAt = text.indexOf('\nxref\n')
     const lines = text.slice(xrefAt + 6).split('\n')
