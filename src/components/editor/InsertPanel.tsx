@@ -41,7 +41,7 @@ import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
-import { deleteAsset, listAssets, listCustomTemplates, saveAsset, saveVideoAsset, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
+import { deleteAsset, listAssets, listCustomTemplates, loadBrandKit, saveAsset, saveBrandKit, saveVideoAsset, type BrandKit, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
@@ -755,6 +755,129 @@ const BIBLIOTECA_ITEMS = Object.entries(GENAG_ASSETS)
   })
   .sort((a, b) => a.name.localeCompare(b.name))
 
+const DEFAULT_BRAND_KIT: BrandKit = {
+  name: 'Mi marca',
+  colors: ['#171321', '#7c3aed', '#d946ef', '#f8fafc', '#f59e0b'],
+  fonts: ['Montserrat', 'Bebas Neue', 'Anton'],
+  logoAssetId: null,
+}
+
+function BrandKitOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const selection = useEditorStore((state) => state.selection)
+  const addNode = useEditorStore((state) => state.addNode)
+  const patchSelection = useEditorStore((state) => state.patchSelection)
+  const [kit, setKit] = useState<BrandKit>(DEFAULT_BRAND_KIT)
+  const [logo, setLogo] = useState<StoredAsset | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        const stored = await loadBrandKit()
+        if (!active || !stored) return
+        setKit(stored)
+        if (stored.logoAssetId) {
+          const assets = await listAssets()
+          if (active) setLogo(assets.find((asset) => asset.id === stored.logoAssetId) ?? null)
+        }
+      } catch {
+        // El kit queda disponible con sus valores iniciales si IndexedDB falla.
+      }
+    })()
+    return () => { active = false }
+  }, [])
+
+  const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+  const selectedImage = page?.nodes.find(
+    (node): node is Extract<SceneNode, { type: 'image' }> =>
+      selection.includes(node.id) && node.type === 'image' && node.mediaType !== 'video',
+  )
+
+  async function saveKit() {
+    try {
+      await saveBrandKit(kit)
+      setSaved(true)
+      window.setTimeout(() => setSaved(false), 1800)
+    } catch {
+      setSaved(false)
+    }
+  }
+
+  async function saveSelectedLogo() {
+    if (!selectedImage) return
+    const asset: Omit<StoredAsset, 'updatedAt'> = {
+      id: createId('a'),
+      name: `${kit.name || 'Mi marca'} · Logo`,
+      src: selectedImage.src,
+      width: selectedImage.naturalWidth,
+      height: selectedImage.naturalHeight,
+    }
+    try {
+      await saveAsset(asset)
+      const stored = { ...asset, updatedAt: Date.now() }
+      setLogo(stored)
+      const next = { ...kit, logoAssetId: asset.id }
+      setKit(next)
+      await saveBrandKit(next)
+    } catch {
+      setLogo(null)
+    }
+  }
+
+  function insertSavedLogo() {
+    if (!logo || !page) return
+    const node = createImageNode(page, logo.src, logo.width, logo.height)
+    const scale = Math.min((page.width * 0.3) / logo.width, (page.height * 0.24) / logo.height, 1)
+    node.width = Math.max(1, Math.round(logo.width * scale))
+    node.height = Math.max(1, Math.round(logo.height * scale))
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-surface-2/70 p-3">
+      <SectionTitle>Kit de marca</SectionTitle>
+      <input
+        value={kit.name}
+        onChange={(event) => setKit({ ...kit, name: event.target.value })}
+        placeholder="Nombre de tu marca"
+        aria-label="Nombre del kit de marca"
+        className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-sm text-slate-100"
+      />
+      <p className="mb-1 text-[11px] text-slate-400">Colores de tu marca</p>
+      <div className="mb-3 space-y-1.5">
+        {kit.colors.map((color, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <input
+              type="color"
+              aria-label={`Color de marca ${index + 1}`}
+              value={color}
+              onChange={(event) => setKit({ ...kit, colors: kit.colors.map((value, i) => i === index ? event.target.value : value) })}
+              className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
+            />
+            <span className="flex-1 text-xs text-slate-300">{color.toUpperCase()}</span>
+            <button type="button" onClick={() => patchSelection({ fill: color })} className="rounded-md border border-line px-2 py-1 text-[11px] text-slate-200 hover:border-accent">Aplicar</button>
+          </div>
+        ))}
+      </div>
+      <p className="mb-1 text-[11px] text-slate-400">Tipografías</p>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {kit.fonts.map((font) => (
+          <button key={font} type="button" onClick={() => patchSelection({ fontFamily: font })} className="rounded-md border border-line px-2 py-1 text-xs text-slate-200 hover:border-accent">{font}</button>
+        ))}
+      </div>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => void saveSelectedLogo()} disabled={!selectedImage} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Guardar logo seleccionado</button>
+        <button type="button" onClick={insertSavedLogo} disabled={!logo} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Insertar logo</button>
+      </div>
+      <button type="button" onClick={() => void saveKit()} className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-110">{saved ? 'Kit guardado' : 'Guardar kit de marca'}</button>
+    </div>
+  )
+}
+
 function ShapeOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
@@ -1125,6 +1248,8 @@ function ShapeOptions() {
             ? 'Dibujá sobre el lienzo. Sale como un elemento que podés mover y recolorear.'
             : 'Dibujá libre sobre el lienzo o borrá trazos con el borrador.'}
       </p>
+
+      <BrandKitOptions />
 
       <SectionTitle>Buscar en los packs</SectionTitle>
       <input
