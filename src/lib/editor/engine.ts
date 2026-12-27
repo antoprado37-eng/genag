@@ -894,8 +894,9 @@ export class CanvasEngine {
             element.onseeked = () => { window.clearTimeout(timeout); resolve() }
           })
           let capture: MediaStream | undefined
-          if (!element.muted && !reverse && typeof element.captureStream === 'function') {
-            capture = element.captureStream()
+          const capturable = element as HTMLVideoElement & { captureStream?: () => MediaStream }
+          if (!element.muted && !reverse && typeof capturable.captureStream === 'function') {
+            capture = capturable.captureStream()
           }
           prepared.push({ node, element, url, start, end, reverse, capture })
         }
