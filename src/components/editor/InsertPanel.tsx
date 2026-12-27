@@ -1456,6 +1456,8 @@ function UploadOptions() {
         videoTrimEnd: metadata.duration,
         videoPlaybackRate: 1,
         videoReverse: false,
+        videoMuted: false,
+        videoVolume: 1,
       })
       useEditorStore.getState().addNode(node)
     } catch (cause) {
