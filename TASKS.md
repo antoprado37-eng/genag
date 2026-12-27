@@ -130,7 +130,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Video: controles de velocidad y reversa para clips importados.
 - [x] Tablas y gráficos editables.
 - [x] Texto: relleno con imagen.
-- [ ] Dibujo: borrador que borra pedazos de imagen (hoy borra trazos).
+- [x] Dibujo: borrador que borra partes de imágenes con transparencia, tamaño ajustable y deshacer.
 - [ ] Mockups (remeras/tazas/celulares) y kit de marca (logo/colores/letras).
 - [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).
 - [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
