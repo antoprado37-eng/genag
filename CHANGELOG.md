@@ -316,3 +316,12 @@
 
 - La interfaz es estática: no hay lienzo editable, ni cuentas, ni guardado.
 - Las herramientas del editor están deshabilitadas a propósito hasta la Etapa 1.
+
+
+## Video: clips importados
+
+- Se pueden importar archivos MP4, WebM y MOV de hasta 150 MB.
+- Los originales se conservan como Blob en IndexedDB; el documento guarda metadatos y portada.
+- Los clips aparecen en la línea de tiempo con controles de recorte, velocidad, inversión, volumen y silencio.
+- La reproducción de clips se integra en la vista previa de escenas.
+- Pendiente: composición de video y audio de clips importados en la exportación final.
