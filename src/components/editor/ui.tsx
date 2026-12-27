@@ -12,14 +12,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex items-center justify-between gap-2">
-      <span className="text-xs text-violet-900/60">{label}</span>
+      <span className="text-xs text-slate-400">{label}</span>
       {children}
     </label>
   )
 }
 
 const inputClass =
-  'w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none'
+  'w-full rounded-lg border border-white/[0.10] bg-[#1b1523] px-2.5 py-2 text-xs text-slate-100 shadow-inner focus:border-accent focus:outline-none'
 
 export function NumberField({
   label,
@@ -76,7 +76,7 @@ export function SliderField({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <span className="text-xs text-violet-900/60">{label}</span>
-        <span className="text-xs text-violet-900">{format ? format(value) : value}</span>
+        <span className="text-xs text-slate-200">{format ? format(value) : value}</span>
       </div>
       <input
         type="range"
@@ -336,7 +336,7 @@ export function ColorField({
           type="color"
           value={toHex6(value)}
           onChange={(event) => onChange(event.target.value)}
-          className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+          className="h-8 w-10 cursor-pointer rounded-md border border-white/[0.10] bg-[#1b1523] p-0.5"
           aria-label={label}
         />
         {canPick && (
