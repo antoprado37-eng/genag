@@ -501,7 +501,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 : 'contents max-md:hidden'
           }
         >
-          <InsertPanel tool={tool} />
+          <InsertPanel tool={tool} engineRef={engineRef} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col max-md:order-1">
           <CanvasStage engineRef={engineRef} mobilePagesOpen={mobilePagesOpen} />
