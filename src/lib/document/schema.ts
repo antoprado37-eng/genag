@@ -41,6 +41,15 @@ export const nodeAnimationSchema = z
   .nullable()
   .optional()
 
+export const nodeKeyframeSchema = z.object({
+  time: z.number().min(0).max(3600),
+  x: z.number(), y: z.number(),
+  width: z.number().positive().max(20_000),
+  height: z.number().positive().max(20_000),
+  rotation: z.number().min(-3600).max(3600),
+  opacity: z.number().min(0).max(1),
+})
+
 const baseShape = {
   id: idSchema,
   x: z.number(),
@@ -63,6 +72,7 @@ const baseShape = {
     .optional(),
   /** Animación opcional. Sin animación o en null, el elemento queda quieto. */
   animation: nodeAnimationSchema,
+  keyframes: z.array(nodeKeyframeSchema).max(100).optional(),
 }
 
 export const textShadowSchema = z.object({
@@ -345,7 +355,8 @@ export type GroupNode = {
   flipX?: boolean
   flipY?: boolean
   blendMode?: string
-  animation?: NodeAnimation | null
+  animation?: NodeAnimation
+  keyframes?: NodeKeyframe[] | null
   type: 'group'
   children: SceneNode[]
 }
@@ -380,6 +391,8 @@ export type GradientFill = z.infer<typeof gradientFillSchema>
 export type NodeKind = SceneNode['type']
 
 /** Campos editables de cualquier nodo. El patch se valida al aplicarlo. */
+export type NodeKeyframe = z.infer<typeof nodeKeyframeSchema>
+
 export type NodePatch = {
   x?: number
   y?: number
@@ -443,7 +456,7 @@ export type NodePatch = {
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'keyframes', 'flipX', 'flipY', 'blendMode',
     'text', 'videoCaption', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'textVertical', 'fillImageSrc', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
