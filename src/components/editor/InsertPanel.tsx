@@ -27,6 +27,7 @@ import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import {
   COLOR_FILTERS,
   colorMatches,
+  friendlyPackItemName,
   matchesTerms,
   searchTerms,
   themeOf,
@@ -468,19 +469,19 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
             <button
               key={item.url}
               type="button"
-              title={item.name}
-              aria-label={`Agregar ${item.name}`}
+              title={friendlyPackItemName(item)}
+              aria-label={`Agregar ${friendlyPackItemName(item)}`}
               onClick={() => void pick(item)}
               className="overflow-hidden rounded-xl border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
             >
               <img
                 src={item.url}
-                alt={item.name}
+                alt={friendlyPackItemName(item)}
                 loading="lazy"
                 className="h-20 w-full rounded-lg object-cover"
               />
               <span className="block truncate pt-1 text-center text-[10px] text-slate-300">
-                {item.name}
+                {friendlyPackItemName(item)}
               </span>
             </button>
             ))}
