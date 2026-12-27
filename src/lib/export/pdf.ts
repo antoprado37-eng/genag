@@ -104,7 +104,7 @@ export function buildPdfPages(pages: PdfPageImage[]): Blob {
     const trimH = Math.max(1, options.pageHeight * (72 / 300))
     const pageW = trimW + bleedPt * 2
     const pageH = trimH + bleedPt * 2
-    const content = `q\n${num(bleedPt)} ${num(bleedPt)} ${num(trimW)} ${num(trimH)} cm\n/Im0 Do\nQ\n`
+    const content = `q\n0 0 ${num(pageW)} ${num(pageH)} cm\n/Im0 Do\nQ\n`
 
     objects.push(
       encoder.encode(
@@ -156,32 +156,53 @@ export function buildPdf(options: PdfPageImage): Blob {
 }
 
 /** Exporta la página que el lienzo está mostrando como imagen para el PDF. */
-function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHeight: number, bleedMm = 0): PdfPageImage {
+async function renderedPageImage(engine: CanvasEngine, pageWidth: number, pageHeight: number, bleedMm = 0): Promise<PdfPageImage> {
   const cap = Math.sqrt(MAX_OUTPUT_PIXELS / (pageWidth * pageHeight))
   const scale = Math.max(0.25, Math.min(2, cap))
 
   const dataUrl = engine.exportDataUrl('jpeg', scale, 0.92)
-  const jpeg = decodeBase64(dataUrl)
+  let jpeg = decodeBase64(dataUrl)
   const dims = jpegDimensions(jpeg) ?? {
     width: Math.round(pageWidth * scale),
     height: Math.round(pageHeight * scale),
   }
+  let imageWidth = dims.width
+  let imageHeight = dims.height
 
-  return {
-    jpeg,
-    imageWidth: dims.width,
-    imageHeight: dims.height,
-    pageWidth,
-    pageHeight,
-    bleedMm,
+  // Extiende los píxeles de los bordes hacia el área de sangrado para que
+  // fondos y fotos lleguen hasta el corte, en vez de dejar un marco blanco.
+  const bleedPx = Math.round(Math.max(0, Math.min(10, bleedMm)) * (300 / 25.4) * scale)
+  if (bleedPx > 0) {
+    const image = new Image()
+    image.src = dataUrl
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = dims.width + bleedPx * 2
+    canvas.height = dims.height + bleedPx * 2
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No se pudo preparar el sangrado del PDF.')
+    context.drawImage(image, bleedPx, bleedPx)
+    context.drawImage(image, 0, 0, dims.width, 1, bleedPx, 0, dims.width, bleedPx)
+    context.drawImage(image, 0, dims.height - 1, dims.width, 1, bleedPx, bleedPx + dims.height, dims.width, bleedPx)
+    context.drawImage(image, 0, 0, 1, dims.height, 0, bleedPx, bleedPx, dims.height)
+    context.drawImage(image, dims.width - 1, 0, 1, dims.height, bleedPx + dims.width, bleedPx, bleedPx, dims.height)
+    context.drawImage(image, 0, 0, 1, 1, 0, 0, bleedPx, bleedPx)
+    context.drawImage(image, dims.width - 1, 0, 1, 1, bleedPx + dims.width, 0, bleedPx, bleedPx)
+    context.drawImage(image, 0, dims.height - 1, 1, 1, 0, bleedPx + dims.height, bleedPx, bleedPx)
+    context.drawImage(image, dims.width - 1, dims.height - 1, 1, 1, bleedPx + dims.width, bleedPx + dims.height, bleedPx, bleedPx)
+    jpeg = decodeBase64(canvas.toDataURL('image/jpeg', 0.92))
+    imageWidth = canvas.width
+    imageHeight = canvas.height
   }
+
+  return { jpeg, imageWidth, imageHeight, pageWidth, pageHeight, bleedMm }
 }
 
 /** Exporta el diseño actual como PDF de una página, listo para imprimir. */
 export function downloadPdf(engine: CanvasEngine, fileName: string, bleedMm = 0): void {
   const page = engine.pageSize
   if (!page.width || !page.height) throw new Error('No hay página para exportar el PDF.')
-  const pdf = buildPdf(renderedPageImage(engine, page.width, page.height, bleedMm))
+  const pdf = buildPdf(await renderedPageImage(engine, page.width, page.height, bleedMm))
   downloadBlob(pdf, `${safeFileName(fileName)}.pdf`)
 }
 
@@ -209,7 +230,7 @@ export async function downloadPdfPages(
       engine.render(viewDoc, display.width, display.height)
       await engine.waitForImages()
       engine.render(viewDoc, display.width, display.height)
-      images.push(renderedPageImage(engine, page.width, page.height, bleedMm))
+      images.push(await renderedPageImage(engine, page.width, page.height, bleedMm))
     }
   } finally {
     const active = doc.pages[activePageIndex] ?? doc.pages[0]
