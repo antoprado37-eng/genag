@@ -5,6 +5,7 @@ import type { Page, SceneNode } from '../../lib/document/schema'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { isLoopPreset, motionEndTime } from '../../lib/editor/motion'
 import { useEditorStore } from '../../lib/editor/store'
+import { loadVideoAsset } from '../../lib/storage/local'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
@@ -67,13 +68,60 @@ export default function VideoTimeline({ engineRef }: Props) {
         if (stopRef.current) break
         const scenePage = doc.pages[i]!
         setActivePage(i)
-        const duration = sceneDuration(scenePage)
+        const sceneClips = scenePage.nodes.filter((node) => node.type === 'image' && node.mediaType === 'video')
+        const clipDuration = sceneClips.reduce((max, node) => node.type === 'image' ? Math.max(max, ((node.videoTrimEnd ?? node.videoDuration ?? 0) - (node.videoTrimStart ?? 0)) / (node.videoPlaybackRate ?? 1)) : max, 0)
+        const duration = Math.max(sceneDuration(scenePage), clipDuration)
+        const clipCleanups: Array<() => void> = []
+        await Promise.all(sceneClips.map(async (node) => {
+          if (node.type !== 'image' || !node.videoAssetId) return
+          const asset = await loadVideoAsset(node.videoAssetId).catch(() => null)
+          if (!asset) return
+          const url = URL.createObjectURL(asset.blob)
+          const video = document.createElement('video')
+          video.preload = 'auto'
+          video.muted = true
+          video.playsInline = true
+          video.src = url
+          await new Promise<void>((resolve) => {
+            video.onloadedmetadata = () => resolve()
+            video.onerror = () => resolve()
+          })
+          if (!video.videoWidth) { URL.revokeObjectURL(url); return }
+          const start = node.videoTrimStart ?? 0
+          const end = node.videoTrimEnd ?? asset.duration
+          video.currentTime = Math.min(start, Math.max(0, asset.duration - 0.05))
+          await new Promise<void>((resolve) => {
+            if (video.readyState >= 2) resolve()
+            else { video.onseeked = () => resolve(); window.setTimeout(resolve, 1500) }
+          })
+          video.playbackRate = node.videoPlaybackRate ?? 1
+          const engine = engineRef.current
+          engine?.setVideoFrame(node.id, video)
+          await video.play().catch(() => {})
+          let frame = 0
+          const tick = () => {
+            if (video.currentTime >= end || video.ended) {
+              video.pause()
+              return
+            }
+            engine?.setVideoFrame(node.id, video)
+            frame = requestAnimationFrame(tick)
+          }
+          frame = requestAnimationFrame(tick)
+          clipCleanups.push(() => {
+            cancelAnimationFrame(frame)
+            video.pause()
+            engine?.setVideoFrame(node.id, null)
+            URL.revokeObjectURL(url)
+          })
+        }))
         const stop = engineRef.current?.playMotion(duration)
         const started = performance.now()
         while (performance.now() - started < duration * 1000 && !stopRef.current) {
           await sleep(120)
         }
         stop?.()
+        clipCleanups.forEach((cleanup) => cleanup())
       }
     } finally {
       audio?.pause()
