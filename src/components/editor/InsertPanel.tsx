@@ -41,7 +41,7 @@ import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
-import { deleteAsset, listAssets, listCustomTemplates, saveAsset, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
+import { deleteAsset, listAssets, listCustomTemplates, saveAsset, saveVideoAsset, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
@@ -1344,6 +1344,7 @@ function UploadOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const inputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [library, setLibrary] = useState<StoredAsset[]>([])
@@ -1400,6 +1401,69 @@ function UploadOptions() {
       }
     } else {
       addNode(createImageNode(page, image.src, image.width, image.height))
+    }
+  }
+
+  async function handleVideoFile(file: File | undefined) {
+    if (!file) return
+    const page = useEditorStore.getState().doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    if (!file.type.startsWith('video/')) {
+      setError('Elegí un archivo de video válido.')
+      return
+    }
+    if (file.size > 150 * 1024 * 1024) {
+      setError('El video supera el límite de 150 MB.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const url = URL.createObjectURL(file)
+    try {
+      const metadata = await new Promise<{ width: number; height: number; duration: number; poster: string }>((resolve, reject) => {
+        const video = document.createElement('video')
+        video.preload = 'metadata'
+        video.muted = true
+        video.playsInline = true
+        video.onloadedmetadata = () => {
+          if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 3600) {
+            reject(new Error('El video debe durar menos de 60 minutos.'))
+            return
+          }
+          video.currentTime = Math.min(0.1, video.duration / 10)
+        }
+        video.onseeked = () => {
+          const canvas = document.createElement('canvas')
+          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight))
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+          const context = canvas.getContext('2d')
+          if (!context) { reject(new Error('No se pudo crear la vista previa.')); return }
+          context.drawImage(video, 0, 0, canvas.width, canvas.height)
+          resolve({ width: video.videoWidth, height: video.videoHeight, duration: video.duration, poster: canvas.toDataURL('image/jpeg', 0.82) })
+        }
+        video.onerror = () => reject(new Error('No se pudo leer el video. Probá con MP4 o WebM.'))
+        video.src = url
+      })
+      const id = createId('vid')
+      await saveVideoAsset({ id, name: file.name, blob: file, mimeType: file.type, duration: metadata.duration, width: metadata.width, height: metadata.height })
+      const node = createImageNode(page, metadata.poster, metadata.width, metadata.height)
+      Object.assign(node, {
+        mediaType: 'video' as const,
+        videoAssetId: id,
+        videoDuration: metadata.duration,
+        videoTrimStart: 0,
+        videoTrimEnd: metadata.duration,
+        videoPlaybackRate: 1,
+        videoReverse: false,
+      })
+      useEditorStore.getState().addNode(node)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo importar el video.')
+    } finally {
+      URL.revokeObjectURL(url)
+      setBusy(false)
+      if (videoInputRef.current) videoInputRef.current.value = ''
     }
   }
 
@@ -1577,6 +1641,13 @@ function UploadOptions() {
         <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
         <span className="text-[10px] text-[#9b8ab0]">JPG, PNG, WebP o SVG · hasta 20 MB</span>
       </button>
+      <div className="mt-2">
+        <button type="button" disabled={busy} onClick={() => videoInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-3 text-xs font-medium text-slate-100 transition hover:bg-accent/20 disabled:opacity-50">
+          <span>＋</span> {busy ? 'Procesando…' : 'Importar clip de video'}
+        </button>
+        <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" aria-label="Elegir video" className="sr-only" onChange={(event) => void handleVideoFile(event.target.files?.[0])} />
+        <p className="mt-1 text-[10px] text-[#7d6b91]">MP4, WebM o MOV · hasta 150 MB. El original queda guardado en este dispositivo.</p>
+      </div>
       <input
         ref={inputRef}
         type="file"
