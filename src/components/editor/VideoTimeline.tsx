@@ -348,6 +348,18 @@ export default function VideoTimeline({ engineRef }: Props) {
                       run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoTrimEnd: value } })
                     }} className="w-16 rounded border border-line bg-surface px-1.5 py-1 text-violet-900" />
                   </label>
+                  <label className="flex items-center gap-1">Velocidad
+                    <select aria-label="Velocidad del clip" value={node.videoPlaybackRate ?? 1} onChange={(event) => run({ type: 'updateNode', pageId: page!.id, nodeId: node.id, patch: { videoPlaybackRate: Number(event.target.value) } })} className="rounded border border-line bg-surface px-1.5 py-1 text-violet-900">
+                      <option value="0.5">0,5×</option>
+                      <option value="0.75">0,75×</option>
+                      <option value="1">1×</option>
+                      <option value="1.25">1,25×</option>
+                      <option value="1.5">1,5×</option>
+                      <option value="2">2×</option>
+                      <option value="3">3×</option>
+                      <option value="4">4×</option>
+                    </select>
+                  </label>
                   <span className="ml-auto">{Math.max(0, end - start).toFixed(1)} s seleccionados</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-line">
