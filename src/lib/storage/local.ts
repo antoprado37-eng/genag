@@ -10,6 +10,7 @@ const ASSET_PREFIX = 'activo:'
 const SNAPSHOT_PREFIX = 'snap:'
 const TEMPLATE_PREFIX = 'plantilla:'
 const FAVORITE_PREFIX = 'favorito:'
+const FOLDER_PREFIX = 'carpeta:'
 const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
@@ -19,6 +20,7 @@ type StoredRecord = {
   template?: CustomTemplate
   asset?: StoredAsset
   favorite?: boolean
+  folder?: string
 }
 
 export type ProjectSummary = {
@@ -29,6 +31,7 @@ export type ProjectSummary = {
   updatedAt: number
   preview: Preview
   favorite: boolean
+  folder: string | null
 }
 
 const projectKey = (id: string): string => `${PROJECT_PREFIX}${id}`
@@ -172,6 +175,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   db.close()
 
   const favorites = new Set(records.filter((record) => record.key.startsWith(FAVORITE_PREFIX) && record.favorite).map((record) => record.key.slice(FAVORITE_PREFIX.length)))
+  const folders = new Map(records.filter((record) => record.key.startsWith(FOLDER_PREFIX) && record.folder).map((record) => [record.key.slice(FOLDER_PREFIX.length), record.folder!]))
   const byId = new Map<string, ProjectSummary>()
   let current: ProjectSummary | null = null
 
@@ -186,6 +190,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
       updatedAt: record.updatedAt,
       preview: previewOf(doc),
       favorite: favorites.has(doc.id),
+      folder: folders.get(doc.id) ?? null,
     }
     if (record.key === CURRENT_KEY) {
       current = summary
@@ -215,6 +220,23 @@ export async function toggleProjectFavorite(id: string, favorite: boolean): Prom
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('No se pudo actualizar el favorito'))
     tx.onabort = () => reject(tx.error ?? new Error('Actualización cancelada'))
+  })
+  db.close()
+}
+
+/** Asigna un proyecto a una carpeta local o lo deja sin carpeta. */
+export async function setProjectFolder(id: string, folder: string | null): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    const key = FOLDER_PREFIX + id
+    const name = folder?.trim().slice(0, 40)
+    if (name) store.put({ key, updatedAt: Date.now(), folder: name })
+    else store.delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo mover el proyecto'))
+    tx.onabort = () => reject(tx.error ?? new Error('Movimiento cancelado'))
   })
   db.close()
 }
