@@ -318,7 +318,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           <button
             type="button"
             onClick={() => moveSelection('front')}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
           >
             <ArrowUpToLine size={15} /> Al frente
           </button>
@@ -338,8 +338,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               }
               className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
                 selectedNode.fontWeight === 700
-                  ? 'bg-accent/20 text-violet-950'
-                  : 'text-violet-900 hover:bg-surface-2'
+                  ? 'bg-accent/20 text-white'
+                  : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
               }`}
             >
               <Bold size={15} /> Negrita
