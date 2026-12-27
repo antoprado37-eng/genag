@@ -132,7 +132,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Texto: relleno con imagen.
 - [x] Dibujo: borrador que borra partes de imágenes con transparencia, tamaño ajustable y deshacer.
 - [x] Kit de marca: guardar logo, paleta de colores y tipografías localmente y reutilizarlos en diseños.
-- [ ] Mockups (remeras/tazas/celulares).
+- [x] Mockups editables de celular, remera y taza con área para reemplazar por una imagen.
 - [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).
 - [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
 - [x] PDF para imprenta: medidas físicas y sangrado configurable.
