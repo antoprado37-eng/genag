@@ -20,3 +20,33 @@ describe('refinamiento de máscara', () => {
     expect(values).toEqual([...values].sort((a, b) => a - b))
   })
 })
+
+
+describe('relleno de huecos de la máscara', () => {
+  it('conserva transparente el exterior conectado al borde', async () => {
+    const { fillInteriorHoles } = await import('./removeBg')
+    const alpha = new Uint8ClampedArray(25).fill(255)
+    alpha[0] = 0
+    alpha[1] = 0
+    alpha[5] = 0
+    fillInteriorHoles(alpha, 5, 5)
+    expect(alpha[0]).toBe(0)
+    expect(alpha[1]).toBe(0)
+    expect(alpha[5]).toBe(0)
+  })
+
+  it('rellena huecos interiores sin tocar el exterior', async () => {
+    const { fillInteriorHoles } = await import('./removeBg')
+    const alpha = new Uint8ClampedArray(25).fill(255)
+    alpha[12] = 0
+    alpha[0] = 0
+    fillInteriorHoles(alpha, 5, 5)
+    expect(alpha[12]).toBe(255)
+    expect(alpha[0]).toBe(0)
+  })
+
+  it('rechaza dimensiones que no corresponden a la máscara', async () => {
+    const { fillInteriorHoles } = await import('./removeBg')
+    expect(() => fillInteriorHoles(new Uint8ClampedArray(4), 3, 3)).toThrow('Dimensiones inválidas')
+  })
+})
