@@ -922,8 +922,6 @@ function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null
     base.y = y
     base.width = width
     base.height = height
-    addNode(base)
-
     const [areaX, areaY, areaW, areaH] = specs.area
     const frame = createRectNode(page)
     frame.x = Math.round(x + areaX * scale)
@@ -935,8 +933,6 @@ function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null
     frame.stroke = '#cbd5e1'
     frame.strokeWidth = 1
     frame.radius = 8
-    addNode(frame)
-
     const hasDesign = designPreview !== TRANSPARENT_PNG
     const slot = createImageNode(
       page,
@@ -950,7 +946,7 @@ function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null
     slot.height = frame.height
     slot.radius = 8
     if (hasDesign) slot.crop = coverCropFor(frame.width, frame.height, slot.naturalWidth, slot.naturalHeight)
-    addNode(slot)
+    useEditorStore.getState().addNodes([base, frame, slot])
   }
 
   return (
