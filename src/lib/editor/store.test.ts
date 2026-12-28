@@ -209,6 +209,20 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 
+  it('no modifica elementos bloqueados desde el panel ni desde tareas asíncronas', () => {
+    const doc = makeDoc()
+    doc.pages[0]!.nodes[1]!.locked = true
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['a', 'b'])
+
+    useEditorStore.getState().patchSelection({ opacity: 0.25 })
+    useEditorStore.getState().patchNodeById('page-atomic', 'b', { opacity: 0.1 })
+
+    const nodes = useEditorStore.getState().doc.pages[0]!.nodes
+    expect(nodes.find((node) => node.id === 'a')!.opacity).toBe(0.25)
+    expect(nodes.find((node) => node.id === 'b')!.opacity).toBe(1)
+  })
+
   it('no elimina, duplica ni corta elementos bloqueados', () => {
     const doc = makeDoc()
     doc.pages[0]!.nodes[1]!.locked = true
