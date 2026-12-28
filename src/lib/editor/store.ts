@@ -33,6 +33,7 @@ type EditorState = {
   deleteSelection: () => void
   duplicateSelection: () => void
   copySelection: () => void
+  cutSelection: () => void
   pasteClipboard: () => void
   selectAll: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
@@ -264,6 +265,25 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       .filter((node) => selection.includes(node.id))
       .map((node) => structuredClone(node))
     pasteCount = 0
+  },
+
+  cutSelection: () => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0) return
+    const selected = page.nodes.filter((node) => selection.includes(node.id))
+    if (selected.length === 0) return
+    clipboard = selected.map((node) => structuredClone(node))
+    pasteCount = 0
+    get().run({
+      type: 'batch',
+      commands: selected.map((node) => ({
+        type: 'removeNode' as const,
+        pageId: page.id,
+        nodeId: node.id,
+      })),
+    })
+    set({ selection: [] })
   },
 
   pasteClipboard: () => {
