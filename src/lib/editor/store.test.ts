@@ -182,3 +182,41 @@ describe('actualizaciones asíncronas por nodo', () => {
     expect(useEditorStore.getState().doc.pages[0]!.nodes[0]!.x).toBe(0)
   })
 })
+
+
+describe('acciones múltiples con historial atómico', () => {
+  const makeDoc = (): DesignDocument => ({
+    version: 1,
+    id: 'doc-atomic',
+    name: 'Prueba',
+    pages: [{
+      id: 'page-atomic',
+      width: 500,
+      height: 500,
+      background: '#ffffff',
+      nodes: [rect('a', 10, 10, 40, 40), rect('b', 100, 10, 40, 40)],
+    }],
+  })
+
+  it('elimina varios elementos con una sola acción de deshacer', () => {
+    useEditorStore.getState().init(makeDoc())
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().deleteSelection()
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(0)
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+
+  it('duplica varios elementos con una sola acción de deshacer', () => {
+    useEditorStore.getState().init(makeDoc())
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().duplicateSelection()
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(4)
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+})
