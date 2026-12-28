@@ -4,6 +4,9 @@
 
 ### Agregado
 
+- Mockups: celular, remera y taza ahora se insertan como un conjunto; un solo Ctrl+Z elimina el mockup completo.
+- Historial del editor: cortar, pegar, duplicar, agrupar, desagrupar, mover capas y desplazar selecciones múltiples se deshacen como una sola operación.
+
 - Quitar fondo: refinamiento de máscara con transiciones suaves y sin erosión general del contorno para conservar mejor detalles finos y bordes semitransparentes.
 
 - Mockups editables: celular, remera y taza; al insertarlos colocan automáticamente una captura del diseño actual y permiten reemplazarla arrastrando otra imagen.
