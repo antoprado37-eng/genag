@@ -77,6 +77,7 @@ const round2 = (value: number): number => Math.round(value * 100) / 100
 
 /** Reescala un nodo al cambiar el tamaño de la página. */
 function scaleNode(node: SceneNode, sx: number, sy: number): SceneNode {
+  if (node.locked) return node
   const fontScale = Math.sqrt(sx * sy)
   const scaled = {
     ...node,
