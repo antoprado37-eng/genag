@@ -14,13 +14,7 @@ type Props = {
   mobilePagesOpen?: boolean
 }
 
-type PinchStart = {
-  zoom: number
-  x: number
-  y: number
-  distance: number
-  center: { x: number; y: number }
-}
+import { calculatePinchView, type PinchStart } from '../../lib/editor/pinch'
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
@@ -306,17 +300,10 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
         (first.clientX + second.clientX) / 2,
         (first.clientY + second.clientY) / 2,
       )
-      const nextZoom = clamp(start.zoom * (distance / start.distance), MIN_ZOOM, MAX_ZOOM)
-
-      // Mantiene bajo los dedos el mismo punto del documento mientras se
-      // agranda, y acompaña el desplazamiento del centro del pellizco.
-      const sceneX = (start.center.x - start.x) / start.zoom
-      const sceneY = (start.center.y - start.y) / start.zoom
-      engine.applyView(
-        nextZoom,
-        center.x - sceneX * nextZoom,
-        center.y - sceneY * nextZoom,
-      )
+      // Mantiene bajo los dedos el mismo punto del documento al acercar,
+      // alejar o desplazar el centro del pellizco.
+      const view = calculatePinchView(start, distance, center)
+      engine.applyView(view.zoom, view.x, view.y)
     }
 
     function onTouchEnd(event: TouchEvent) {
