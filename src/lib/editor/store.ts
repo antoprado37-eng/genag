@@ -343,42 +343,43 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
-    // Los elementos bloqueados nunca participan en cambios de orden.
-    const movableIds = new Set(
-      page.nodes.filter((node) => selection.includes(node.id) && !node.locked).map((node) => node.id),
+    // Simula el reordenamiento antes de emitir comandos; las capas bloqueadas
+    // permanecen exactamente en su posición.
+    const nodes = [...page.nodes]
+    const selected = new Set(
+      nodes.filter((node) => selection.includes(node.id) && !node.locked).map((node) => node.id),
     )
-    const ordered = page.nodes.map((node) => node.id)
-    const next = ordered.filter((id) => movableIds.has(id))
-    const rest = ordered.filter((id) => !movableIds.has(id))
-    if (next.length === 0 || next.length === ordered.length) return
+    if (selected.size === 0) return
 
-    let target: string[]
-    if (direction === 'front') {
-      target = [...rest, ...next]
-    } else if (direction === 'back') {
-      target = [...next, ...rest]
-    } else {
-      target = [...ordered]
-      if (direction === 'forward') {
-        for (let i = target.length - 2; i >= 0; i -= 1) {
-          if (movableIds.has(target[i]!) && !movableIds.has(target[i + 1]!)) {
-            ;[target[i], target[i + 1]] = [target[i + 1]!, target[i]!]
-          }
-        }
-      } else {
-        for (let i = 1; i < target.length; i += 1) {
-          if (movableIds.has(target[i]!) && !movableIds.has(target[i - 1]!)) {
-            ;[target[i], target[i - 1]] = [target[i - 1]!, target[i]!]
-          }
-        }
-      }
+    const commands: Command[] = []
+    const move = (nodeId: string, toIndex: number) => {
+      const fromIndex = nodes.findIndex((node) => node.id === nodeId)
+      if (fromIndex < 0 || fromIndex === toIndex) return
+      const node = nodes[fromIndex]!
+      if (node.locked) return
+      nodes.splice(fromIndex, 1)
+      nodes.splice(toIndex, 0, node)
+      commands.push({ type: 'moveNode', pageId: page.id, nodeId, toIndex })
     }
 
-    const commands = target.flatMap((nodeId, index) => {
-      if (!movableIds.has(nodeId)) return []
-      const currentIndex = page.nodes.findIndex((node) => node.id === nodeId)
-      return currentIndex === index ? [] : [{ type: 'moveNode' as const, pageId: page.id, nodeId, toIndex: index }]
-    })
+    const orderedSelected = nodes.filter((node) => selected.has(node.id)).map((node) => node.id)
+    if (direction === 'front') {
+      for (const id of [...orderedSelected].reverse()) move(id, nodes.length - 1)
+    } else if (direction === 'back') {
+      for (const id of orderedSelected) move(id, 0)
+    } else if (direction === 'forward') {
+      for (const id of [...orderedSelected].reverse()) {
+        const index = nodes.findIndex((node) => node.id === id)
+        const next = nodes[index + 1]
+        if (next && !next.locked && !selected.has(next.id)) move(id, index + 1)
+      }
+    } else {
+      for (const id of orderedSelected) {
+        const index = nodes.findIndex((node) => node.id === id)
+        const previous = nodes[index - 1]
+        if (previous && !previous.locked && !selected.has(previous.id)) move(id, index - 1)
+      }
+    }
     if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
