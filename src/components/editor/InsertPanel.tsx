@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -27,6 +27,7 @@ import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import {
   COLOR_FILTERS,
   colorMatches,
+  friendlyPackItemName,
   matchesTerms,
   searchTerms,
   themeOf,
@@ -41,12 +42,14 @@ import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
 import { useEditorStore } from '../../lib/editor/store'
-import { deleteAsset, listAssets, listCustomTemplates, saveAsset, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
+import type { CanvasEngine } from '../../lib/editor/engine'
+import { deleteAsset, listAssets, listCustomTemplates, loadBrandKit, saveAsset, saveBrandKit, saveVideoAsset, type BrandKit, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
 import type { Tool } from './ToolRail'
 
 type Props = {
   tool: Tool
+  engineRef: RefObject<CanvasEngine | null>
 }
 
 const TEXT_KINDS = [
@@ -55,7 +58,7 @@ const TEXT_KINDS = [
   { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
 ]
 
-export default function InsertPanel({ tool }: Props) {
+export default function InsertPanel({ tool, engineRef }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
 
   // Al cambiar de categoría, el panel vuelve arriba: los primeros
@@ -73,7 +76,7 @@ export default function InsertPanel({ tool }: Props) {
     >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
-      {tool === 'elementos' && <ShapeOptions />}
+      {tool === 'elementos' && <ShapeOptions engineRef={engineRef} />}
       {tool === 'fotos' && <UploadOptions />}
       {tool === 'fondos' && <BibliotecaPanel folder="Fondos" />}
       {tool === 'marcos' && <BibliotecaPanel folder="Marcos" />}
@@ -414,7 +417,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         onChange={(event) => setQuery(event.target.value)}
         placeholder={`Buscar ${folder.toLowerCase()}…`}
         aria-label={`Buscar ${folder.toLowerCase()}`}
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
       />
       <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {themeOptions.map((theme) => (
@@ -466,19 +469,19 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
             <button
               key={item.url}
               type="button"
-              title={item.name}
-              aria-label={`Agregar ${item.name}`}
+              title={friendlyPackItemName(item)}
+              aria-label={`Agregar ${friendlyPackItemName(item)}`}
               onClick={() => void pick(item)}
               className="overflow-hidden rounded-xl border border-line bg-surface-2/60 p-1 transition hover:border-accent/60"
             >
               <img
                 src={item.url}
-                alt={item.name}
+                alt={friendlyPackItemName(item)}
                 loading="lazy"
                 className="h-20 w-full rounded-lg object-cover"
               />
-              <span className="block truncate pt-1 text-center text-[10px] text-violet-900">
-                {item.name}
+              <span className="block truncate pt-1 text-center text-[10px] text-slate-300">
+                {friendlyPackItemName(item)}
               </span>
             </button>
             ))}
@@ -611,7 +614,7 @@ function TemplatesPanel() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar plantillas…"
         aria-label="Buscar plantillas"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
       />
       <div className="mb-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
@@ -644,7 +647,7 @@ function TemplatesPanel() {
               maxWidth={110}
               maxHeight={110}
             />
-            <span className="w-full truncate text-center text-[11px] text-violet-900">
+            <span className="w-full truncate text-center text-[11px] text-slate-300">
               {template.name}
             </span>
           </button>
@@ -664,7 +667,7 @@ function TemplatesPanel() {
                 className="genag-card flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border border-line bg-surface-2/60 p-2 transition hover:border-accent/60"
               >
                 <PreviewThumb preview={previewOf(custom.doc)} maxWidth={110} maxHeight={110} />
-                <span className="w-full truncate text-center text-[11px] text-violet-900">
+                <span className="w-full truncate text-center text-[11px] text-slate-300">
                   {custom.name}
                 </span>
               </button>
@@ -755,7 +758,210 @@ const BIBLIOTECA_ITEMS = Object.entries(GENAG_ASSETS)
   })
   .sort((a, b) => a.name.localeCompare(b.name))
 
-function ShapeOptions() {
+const DEFAULT_BRAND_KIT: BrandKit = {
+  name: 'Mi marca',
+  colors: ['#171321', '#7c3aed', '#d946ef', '#f8fafc', '#f59e0b'],
+  fonts: ['Montserrat', 'Bebas Neue', 'Anton'],
+  logoAssetId: null,
+}
+
+function BrandKitOptions() {
+  const doc = useEditorStore((state) => state.doc)
+  const selection = useEditorStore((state) => state.selection)
+  const addNode = useEditorStore((state) => state.addNode)
+  const patchSelection = useEditorStore((state) => state.patchSelection)
+  const [kit, setKit] = useState<BrandKit>(DEFAULT_BRAND_KIT)
+  const [logo, setLogo] = useState<StoredAsset | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        const stored = await loadBrandKit()
+        if (!active || !stored) return
+        setKit(stored)
+        if (stored.logoAssetId) {
+          const assets = await listAssets()
+          if (active) setLogo(assets.find((asset) => asset.id === stored.logoAssetId) ?? null)
+        }
+      } catch {
+        // El kit queda disponible con sus valores iniciales si IndexedDB falla.
+      }
+    })()
+    return () => { active = false }
+  }, [])
+
+  const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+  const selectedImage = page?.nodes.find(
+    (node): node is Extract<SceneNode, { type: 'image' }> =>
+      selection.includes(node.id) && node.type === 'image' && node.mediaType !== 'video',
+  )
+
+  async function saveKit() {
+    try {
+      await saveBrandKit(kit)
+      setSaved(true)
+      window.setTimeout(() => setSaved(false), 1800)
+    } catch {
+      setSaved(false)
+    }
+  }
+
+  async function saveSelectedLogo() {
+    if (!selectedImage) return
+    const asset: Omit<StoredAsset, 'updatedAt'> = {
+      id: createId('a'),
+      name: `${kit.name || 'Mi marca'} · Logo`,
+      src: selectedImage.src,
+      width: selectedImage.naturalWidth,
+      height: selectedImage.naturalHeight,
+    }
+    try {
+      await saveAsset(asset)
+      const stored = { ...asset, updatedAt: Date.now() }
+      setLogo(stored)
+      const next = { ...kit, logoAssetId: asset.id }
+      setKit(next)
+      await saveBrandKit(next)
+    } catch {
+      setLogo(null)
+    }
+  }
+
+  function insertSavedLogo() {
+    if (!logo || !page) return
+    const node = createImageNode(page, logo.src, logo.width, logo.height)
+    const scale = Math.min((page.width * 0.3) / logo.width, (page.height * 0.24) / logo.height, 1)
+    node.width = Math.max(1, Math.round(logo.width * scale))
+    node.height = Math.max(1, Math.round(logo.height * scale))
+    node.x = Math.round((page.width - node.width) / 2)
+    node.y = Math.round((page.height - node.height) / 2)
+    addNode(node)
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-surface-2/70 p-3">
+      <SectionTitle>Kit de marca</SectionTitle>
+      <input
+        value={kit.name}
+        onChange={(event) => setKit({ ...kit, name: event.target.value })}
+        placeholder="Nombre de tu marca"
+        aria-label="Nombre del kit de marca"
+        className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-sm text-slate-100"
+      />
+      <p className="mb-1 text-[11px] text-slate-400">Colores de tu marca</p>
+      <div className="mb-3 space-y-1.5">
+        {kit.colors.map((color, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <input
+              type="color"
+              aria-label={`Color de marca ${index + 1}`}
+              value={color}
+              onChange={(event) => setKit({ ...kit, colors: kit.colors.map((value, i) => i === index ? event.target.value : value) })}
+              className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
+            />
+            <span className="flex-1 text-xs text-slate-300">{color.toUpperCase()}</span>
+            <button type="button" onClick={() => patchSelection({ fill: color })} className="rounded-md border border-line px-2 py-1 text-[11px] text-slate-200 hover:border-accent">Aplicar</button>
+          </div>
+        ))}
+      </div>
+      <p className="mb-1 text-[11px] text-slate-400">Tipografías</p>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {kit.fonts.map((font) => (
+          <button key={font} type="button" onClick={() => patchSelection({ fontFamily: font })} className="rounded-md border border-line px-2 py-1 text-xs text-slate-200 hover:border-accent">{font}</button>
+        ))}
+      </div>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => void saveSelectedLogo()} disabled={!selectedImage} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Guardar logo seleccionado</button>
+        <button type="button" onClick={insertSavedLogo} disabled={!logo} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Insertar logo</button>
+      </div>
+      <button type="button" onClick={() => void saveKit()} className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-110">{saved ? 'Kit guardado' : 'Guardar kit de marca'}</button>
+    </div>
+  )
+}
+
+function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null> }) {
+  const doc = useEditorStore((state) => state.doc)
+
+  function addMockup(kind: 'phone' | 'shirt' | 'mug') {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+
+    let designPreview = TRANSPARENT_PNG
+    try {
+      designPreview = engineRef.current?.exportDataUrl('png', 0.5) ?? TRANSPARENT_PNG
+      if (designPreview.length > 7_800_000) designPreview = engineRef.current?.exportDataUrl('jpeg', 0.35, 0.78) ?? TRANSPARENT_PNG
+    } catch {
+      designPreview = TRANSPARENT_PNG
+    }
+
+    const specs = {
+      phone: {
+        width: 600, height: 1000, area: [165, 105, 270, 760] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000" viewBox="0 0 600 1000"><defs><linearGradient id="body" x2="1" y2="1"><stop stop-color="#64748b"/><stop offset=".35" stop-color="#111827"/><stop offset="1" stop-color="#020617"/></linearGradient></defs><rect x="88" y="18" width="424" height="964" rx="76" fill="url(#body)" stroke="#94a3b8" stroke-width="8"/><rect x="112" y="42" width="376" height="916" rx="58" fill="#f8fafc"/><rect x="230" y="50" width="140" height="18" rx="9" fill="#0f172a"/><circle cx="300" cy="932" r="9" fill="#94a3b8"/></svg>',
+      },
+      shirt: {
+        width: 900, height: 800, area: [320, 285, 260, 300] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="800" viewBox="0 0 900 800"><defs><linearGradient id="fabric" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs><path d="M300 92 L420 130 Q450 190 480 130 L600 92 L770 240 L670 390 L590 335 L590 760 L310 760 L310 335 L230 390 L130 240 Z" fill="url(#fabric)" stroke="#64748b" stroke-width="8" stroke-linejoin="round"/><path d="M420 130 Q450 230 480 130" fill="none" stroke="#94a3b8" stroke-width="8"/><path d="M310 335 L310 760 M590 335 L590 760" stroke="#cbd5e1" stroke-width="4" opacity=".8"/></svg>',
+      },
+      mug: {
+        width: 1000, height: 700, area: [330, 245, 340, 270] as const,
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700"><defs><linearGradient id="ceramic" x2="1" y2="0"><stop stop-color="#94a3b8"/><stop offset=".18" stop-color="#fff"/><stop offset=".72" stop-color="#e2e8f0"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs><path d="M720 190 C920 150 930 520 720 500" fill="none" stroke="#94a3b8" stroke-width="72"/><path d="M720 190 C880 180 890 470 720 500" fill="none" stroke="#e2e8f0" stroke-width="42"/><rect x="190" y="120" width="560" height="500" rx="54" fill="url(#ceramic)" stroke="#64748b" stroke-width="8"/><ellipse cx="470" cy="125" rx="280" ry="34" fill="#f8fafc" stroke="#64748b" stroke-width="7"/><ellipse cx="470" cy="620" rx="280" ry="24" fill="#64748b" opacity=".28"/></svg>',
+      },
+    }[kind]
+
+    const scale = Math.min((page.width * 0.58) / specs.width, (page.height * 0.72) / specs.height, 1)
+    const width = Math.round(specs.width * scale)
+    const height = Math.round(specs.height * scale)
+    const x = Math.round((page.width - width) / 2)
+    const y = Math.round((page.height - height) / 2)
+    const base = createSvgNode(page, specs.svg, specs.width, specs.height)
+    base.x = x
+    base.y = y
+    base.width = width
+    base.height = height
+    const [areaX, areaY, areaW, areaH] = specs.area
+    const frame = createRectNode(page)
+    frame.x = Math.round(x + areaX * scale)
+    frame.y = Math.round(y + areaY * scale)
+    frame.width = Math.round(areaW * scale)
+    frame.height = Math.round(areaH * scale)
+    frame.fill = kind === 'phone' ? '#f8fafc' : '#ffffff'
+    frame.opacity = kind === 'shirt' ? 0.72 : 0.9
+    frame.stroke = '#cbd5e1'
+    frame.strokeWidth = 1
+    frame.radius = 8
+    const hasDesign = designPreview !== TRANSPARENT_PNG
+    const slot = createImageNode(
+      page,
+      designPreview,
+      hasDesign ? Math.max(1, Math.round(page.width * 0.5)) : 1,
+      hasDesign ? Math.max(1, Math.round(page.height * 0.5)) : 1,
+    )
+    slot.x = frame.x
+    slot.y = frame.y
+    slot.width = frame.width
+    slot.height = frame.height
+    slot.radius = 8
+    if (hasDesign) slot.crop = coverCropFor(frame.width, frame.height, slot.naturalWidth, slot.naturalHeight)
+    useEditorStore.getState().addNodes([base, frame, slot])
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-surface-2/70 p-3">
+      <SectionTitle>Mockups</SectionTitle>
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" onClick={() => addMockup('phone')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Celular</button>
+        <button type="button" onClick={() => addMockup('shirt')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Remera</button>
+        <button type="button" onClick={() => addMockup('mug')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Taza</button>
+      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Tu diseño actual aparece en el producto. También podés arrastrar otra imagen para reemplazarlo.</p>
+    </div>
+  )
+}
+
+function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null> }) {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const [assetQuery, setAssetQuery] = useState('')
@@ -1085,20 +1291,22 @@ function ShapeOptions() {
           </span>
         </ChipButton>
       </div>
-      {drawMode && !drawMode.eraser && (
+      {drawMode && (
         <div className="mb-2 space-y-2">
           <div className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Color del pincel"
-              value={drawColor}
-              onChange={(event) => {
-                setDrawColor(event.target.value)
-                setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
-              }}
-              className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
-            />
-            <span className="text-xs text-violet-900/60">Grosor {drawWidth} px</span>
+            {!drawMode.eraser && (
+              <input
+                type="color"
+                aria-label="Color del pincel"
+                value={drawColor}
+                onChange={(event) => {
+                  setDrawColor(event.target.value)
+                  setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
+                }}
+                className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+              />
+            )}
+            <span className="text-xs text-slate-400">{drawMode.eraser ? "Tamaño del borrador" : "Grosor"} {drawWidth} px</span>
           </div>
           <input
             type="range"
@@ -1110,7 +1318,7 @@ function ShapeOptions() {
             onChange={(event) => {
               const width = Number(event.target.value)
               setDrawWidth(width)
-              setDrawMode({ color: drawColor, width, eraser: false })
+              setDrawMode({ color: drawColor, width, eraser: drawMode.eraser })
             }}
             className="w-full accent-[#a855f7]"
           />
@@ -1118,11 +1326,14 @@ function ShapeOptions() {
       )}
       <p className="mb-1 text-[11px] leading-relaxed text-[#7d6b91]">
         {drawMode?.eraser
-          ? 'Tocá un trazo para borrarlo.'
+          ? 'Seleccioná una imagen y pasá el borrador para quitar partes. Sin imagen seleccionada, borra trazos.'
           : drawMode
             ? 'Dibujá sobre el lienzo. Sale como un elemento que podés mover y recolorear.'
             : 'Dibujá libre sobre el lienzo o borrá trazos con el borrador.'}
       </p>
+
+      <BrandKitOptions />
+      <MockupOptions engineRef={engineRef} />
 
       <SectionTitle>Buscar en los packs</SectionTitle>
       <input
@@ -1130,7 +1341,7 @@ function ShapeOptions() {
         onChange={(event) => setAssetQuery(event.target.value)}
         placeholder="Buscar corazón, flores, gamer…"
         aria-label="Buscar elementos en los packs"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
       />
       <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {[
@@ -1251,7 +1462,7 @@ function ShapeOptions() {
             key={layout}
             type="button"
             onClick={() => addCollage(layout)}
-            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
+            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
           >
             {label}
           </button>
@@ -1282,7 +1493,7 @@ function ShapeOptions() {
       <button
         type="button"
         onClick={addQr}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
       >
         <QrCode size={20} />
         <span className="text-[11px] leading-tight">
@@ -1330,7 +1541,7 @@ function ShapeButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-violet-900 transition hover:border-accent/60 hover:text-violet-950"
+      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
     >
       <Icon size={22} />
       <span className="text-[11px]">{label}</span>
@@ -1344,6 +1555,7 @@ function UploadOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const inputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [library, setLibrary] = useState<StoredAsset[]>([])
@@ -1400,6 +1612,71 @@ function UploadOptions() {
       }
     } else {
       addNode(createImageNode(page, image.src, image.width, image.height))
+    }
+  }
+
+  async function handleVideoFile(file: File | undefined) {
+    if (!file) return
+    const page = useEditorStore.getState().doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    if (!file.type.startsWith('video/')) {
+      setError('Elegí un archivo de video válido.')
+      return
+    }
+    if (file.size > 150 * 1024 * 1024) {
+      setError('El video supera el límite de 150 MB.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const url = URL.createObjectURL(file)
+    try {
+      const metadata = await new Promise<{ width: number; height: number; duration: number; poster: string }>((resolve, reject) => {
+        const video = document.createElement('video')
+        video.preload = 'metadata'
+        video.muted = true
+        video.playsInline = true
+        video.onloadedmetadata = () => {
+          if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 3600) {
+            reject(new Error('El video debe durar menos de 60 minutos.'))
+            return
+          }
+          video.currentTime = Math.min(0.1, video.duration / 10)
+        }
+        video.onseeked = () => {
+          const canvas = document.createElement('canvas')
+          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight))
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+          const context = canvas.getContext('2d')
+          if (!context) { reject(new Error('No se pudo crear la vista previa.')); return }
+          context.drawImage(video, 0, 0, canvas.width, canvas.height)
+          resolve({ width: video.videoWidth, height: video.videoHeight, duration: video.duration, poster: canvas.toDataURL('image/jpeg', 0.82) })
+        }
+        video.onerror = () => reject(new Error('No se pudo leer el video. Probá con MP4 o WebM.'))
+        video.src = url
+      })
+      const id = createId('vid')
+      await saveVideoAsset({ id, name: file.name, blob: file, mimeType: file.type, duration: metadata.duration, width: metadata.width, height: metadata.height })
+      const node = createImageNode(page, metadata.poster, metadata.width, metadata.height)
+      Object.assign(node, {
+        mediaType: 'video' as const,
+        videoAssetId: id,
+        videoDuration: metadata.duration,
+        videoTrimStart: 0,
+        videoTrimEnd: metadata.duration,
+        videoPlaybackRate: 1,
+        videoReverse: false,
+        videoMuted: false,
+        videoVolume: 1,
+      })
+      useEditorStore.getState().addNode(node)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo importar el video.')
+    } finally {
+      URL.revokeObjectURL(url)
+      setBusy(false)
+      if (videoInputRef.current) videoInputRef.current.value = ''
     }
   }
 
@@ -1571,12 +1848,19 @@ function UploadOptions() {
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-violet-900/60 transition hover:border-accent/60 hover:text-violet-950 disabled:opacity-50"
+        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-slate-400 transition hover:border-accent/60 hover:text-slate-100 disabled:opacity-50"
       >
         <ImagePlus size={26} />
         <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
         <span className="text-[10px] text-[#9b8ab0]">JPG, PNG, WebP o SVG · hasta 20 MB</span>
       </button>
+      <div className="mt-2">
+        <button type="button" disabled={busy} onClick={() => videoInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-3 text-xs font-medium text-slate-100 transition hover:bg-accent/20 disabled:opacity-50">
+          <span>＋</span> {busy ? 'Procesando…' : 'Importar clip de video'}
+        </button>
+        <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" aria-label="Elegir video" className="sr-only" onChange={(event) => void handleVideoFile(event.target.files?.[0])} />
+        <p className="mt-1 text-[10px] text-[#7d6b91]">MP4, WebM o MOV · hasta 150 MB. El original queda guardado en este dispositivo.</p>
+      </div>
       <input
         ref={inputRef}
         type="file"
@@ -1602,7 +1886,7 @@ function UploadOptions() {
             }}
             placeholder="Ej.: atardecer, gato, fútbol…"
             aria-label="Buscar imágenes en internet"
-            className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
           />
           <button
             type="button"
@@ -1634,7 +1918,7 @@ function UploadOptions() {
                 className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 text-left transition hover:border-accent/60 disabled:opacity-50"
               >
                 <img src={result.thumb} alt={result.title} loading="lazy" className="h-16 w-full rounded object-cover" />
-                <span className="mt-1 block truncate text-[9px] text-violet-900">{result.title}</span>
+                <span className="mt-1 block truncate text-[9px] text-slate-300">{result.title}</span>
                 {result.license && (
                   <span className="block text-[8px] uppercase text-[#9b8ab0]">{result.license}</span>
                 )}
@@ -1675,7 +1959,7 @@ function UploadOptions() {
                     title="Borrar de la librería"
                     aria-label={`Borrar ${asset.name} de la librería`}
                     onClick={() => removeFromLibrary(asset)}
-                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -1759,7 +2043,7 @@ function LayersOptions() {
                 <button
                   type="button"
                   onClick={() => select([node.id])}
-                  className="min-w-0 flex-1 truncate text-left text-xs text-violet-900"
+                  className="min-w-0 flex-1 truncate text-left text-xs text-slate-300"
                 >
                   {nodeLabel(node)}
                 </button>
@@ -1767,7 +2051,7 @@ function LayersOptions() {
                   type="button"
                   title={node.visible ? 'Ocultar' : 'Mostrar'}
                   onClick={() => toggleVisible(node)}
-                  className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
+                  className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-slate-100"
                 >
                   {node.visible ? <Eye size={16} /> : <EyeOff size={16} />}
                 </button>
@@ -1785,28 +2069,28 @@ function LayersOptions() {
                   <button
                     type="button"
                     onClick={() => moveTo(node.id, 'front')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
                   >
                     <ArrowUpToLine size={13} /> Al frente
                   </button>
                   <button
                     type="button"
                     onClick={() => move(node.id, 'forward')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
                   >
                     <ChevronUp size={13} /> Subir
                   </button>
                   <button
                     type="button"
                     onClick={() => move(node.id, 'backward')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
                   >
                     <ChevronDown size={13} /> Bajar
                   </button>
                   <button
                     type="button"
                     onClick={() => moveTo(node.id, 'back')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
                   >
                     <ArrowDownToLine size={13} /> Al fondo
                   </button>
