@@ -4,6 +4,23 @@
 
 ### Agregado
 
+- Zoom móvil: el cálculo del pellizco se separó del lienzo y ahora tiene pruebas para anclaje bajo los dedos, desplazamiento, límites y distancias inválidas.
+
+- Mockups: celular, remera y taza ahora se insertan como un conjunto; un solo Ctrl+Z elimina el mockup completo.
+- Historial del editor: cortar, pegar, duplicar, agrupar, desagrupar, mover capas y desplazar selecciones múltiples se deshacen como una sola operación.
+
+- Quitar fondo: refinamiento de máscara con transiciones suaves y sin erosión general del contorno para conservar mejor detalles finos y bordes semitransparentes.
+
+- Mockups editables: celular, remera y taza; al insertarlos colocan automáticamente una captura del diseño actual y permiten reemplazarla arrastrando otra imagen.
+
+- Kit de marca local: guardar un logo seleccionado, personalizar una paleta de cinco colores y reutilizar colores y tipografías en los elementos seleccionados.
+
+- Borrador de imágenes: elimina partes de una foto con transparencia, respeta recorte, giro y volteos, permite ajustar el tamaño y conserva el deshacer.
+
+- Video avanzado: transiciones de fundido entre escenas, subtítulos con intervalos de aparición y fotogramas clave para interpolar posición, tamaño, giro y opacidad durante la reproducción y exportación.
+
+- Identidad visual GENAG renovada: base negro carbón, superficies ciruela, acentos violeta y magenta, y fondos con iluminación sutil.
+
 - Zoom y paneo del lienzo: pellizco con dos dedos en el celular, Ctrl + rueda en la
   computadora y controles de acercar/alejar/ajustar. El zoom no afecta la exportación.
 - Exportar PNG con fondo transparente desde el menú de descarga (para logos y stickers).
@@ -312,3 +329,12 @@
 
 - La interfaz es estática: no hay lienzo editable, ni cuentas, ni guardado.
 - Las herramientas del editor están deshabilitadas a propósito hasta la Etapa 1.
+
+
+## Video: clips importados
+
+- Se pueden importar archivos MP4, WebM y MOV de hasta 150 MB.
+- Los originales se conservan como Blob en IndexedDB; el documento guarda metadatos y portada.
+- Los clips aparecen en la línea de tiempo con controles de recorte, velocidad, inversión, volumen y silencio.
+- La reproducción de clips se integra en la vista previa de escenas.
+- La exportación final compone los clips y sus pistas de audio junto con las escenas; respeta recorte, velocidad, inversión y controles de volumen/silencio.

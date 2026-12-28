@@ -60,6 +60,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+function isUnlockOnly(patch: NodePatch): boolean {
+  const keys = Object.keys(withoutUndefined(patch))
+  return keys.length === 1 && patch.locked === false
+}
+
 function withoutUndefined(patch: NodePatch): NodePatch {
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(patch)) {
@@ -72,6 +77,7 @@ const round2 = (value: number): number => Math.round(value * 100) / 100
 
 /** Reescala un nodo al cambiar el tamaño de la página. */
 function scaleNode(node: SceneNode, sx: number, sy: number): SceneNode {
+  if (node.locked) return node
   const fontScale = Math.sqrt(sx * sy)
   const scaled = {
     ...node,
@@ -138,6 +144,7 @@ function transformGroupChildren(group: GroupNode, patch: NodePatch): SceneNode[]
   }
 
   const mapNode = (node: SceneNode): SceneNode => {
+    if (node.locked) return node
     const point = mapPoint(node.x, node.y)
     const moved = {
       x: round2(point.x),
@@ -181,15 +188,18 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
       })
 
     case 'removeNode':
-      return mapPage(doc, command.pageId, (page) => ({
-        ...page,
-        nodes: page.nodes.filter((node) => node.id !== command.nodeId),
-      }))
+      return mapPage(doc, command.pageId, (page) => {
+        const target = findNode(page, command.nodeId)
+        if (!target || target.locked) return page
+        return { ...page, nodes: page.nodes.filter((node) => node.id !== command.nodeId) }
+      })
 
     case 'updateNode':
       return mapPage(doc, command.pageId, (page) => {
         const patch = withoutUndefined(command.patch)
         if (Object.keys(patch).length === 0) return page
+        const target = findNode(page, command.nodeId)
+        if (!target || (target.locked && !isUnlockOnly(patch))) return page
         return {
           ...page,
           nodes: page.nodes.map((node) =>
@@ -198,7 +208,9 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
                 ? {
                     ...node,
                     ...sanitizePatch(node, patch),
-                    children: transformGroupChildren(node, patch),
+                    children: Object.keys(patch).every((key) => key === 'locked')
+                      ? node.children
+                      : transformGroupChildren(node, patch),
                   }
                 : ({ ...node, ...sanitizePatch(node, patch) } as SceneNode)
               : node,
@@ -209,7 +221,7 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
     case 'moveNode':
       return mapPage(doc, command.pageId, (page) => {
         const from = page.nodes.findIndex((node) => node.id === command.nodeId)
-        if (from < 0) return page
+        if (from < 0 || page.nodes[from]!.locked) return page
         const nodes = page.nodes.slice()
         const [node] = nodes.splice(from, 1)
         if (!node) return page
@@ -302,13 +314,13 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
     case 'removeNode': {
       const index = page.nodes.findIndex((node) => node.id === command.nodeId)
       const node = index >= 0 ? page.nodes[index] : undefined
-      if (!node) return null
+      if (!node || node.locked) return null
       return { type: 'addNode', pageId: command.pageId, node, index }
     }
 
     case 'updateNode': {
       const node = findNode(page, command.nodeId)
-      if (!node) return null
+      if (!node || (node.locked && !isUnlockOnly(command.patch))) return null
       const patch: Record<string, unknown> = {}
       for (const key of Object.keys(command.patch)) {
         patch[key] = (node as unknown as Record<string, unknown>)[key]
@@ -324,7 +336,7 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
 
     case 'moveNode': {
       const from = page.nodes.findIndex((node) => node.id === command.nodeId)
-      if (from < 0) return null
+      if (from < 0 || page.nodes[from]!.locked) return null
       if (from === command.toIndex) return null
       return { type: 'moveNode', pageId: command.pageId, nodeId: command.nodeId, toIndex: from }
     }

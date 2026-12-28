@@ -310,7 +310,7 @@ function collageTemplate(entry: CollageEntry): Template {
   return {
     id: `col-${entry.slug}`,
     name: `Collage • ${entry.name}`,
-    description: 'Huecos listos para tus fotos: soltalas o cambialas una por una.',
+    description: 'Fotos y marco decorativo seleccionables para mover y ajustar en el editor.',
     category: entry.height > entry.width ? 'Historias' : 'Eventos',
     presetId: 'ig-post',
     swatches: ['#241d2e'],
@@ -354,7 +354,8 @@ function collageTemplate(entry: CollageEntry): Template {
       artwork.y = 0
       artwork.width = entry.width
       artwork.height = entry.height
-      artwork.locked = true
+      // El marco se mantiene como una capa independiente y ahora puede transformarse.
+      artwork.locked = false
       return parseDocument({
         id: createId('d'),
         name: `Collage ${entry.name}`,

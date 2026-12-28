@@ -405,7 +405,7 @@ export function nodeLabel(node: SceneNode): string {
     case 'svg':
       return 'SVG'
     case 'image':
-      return 'Imagen'
+      return node.mediaType === 'video' ? 'Clip de video' : 'Imagen'
     case 'path':
       return 'Trazo'
     case 'table':
