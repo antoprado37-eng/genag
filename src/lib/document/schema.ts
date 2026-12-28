@@ -41,6 +41,15 @@ export const nodeAnimationSchema = z
   .nullable()
   .optional()
 
+export const nodeKeyframeSchema = z.object({
+  time: z.number().min(0).max(3600),
+  x: z.number(), y: z.number(),
+  width: z.number().positive().max(20_000),
+  height: z.number().positive().max(20_000),
+  rotation: z.number().min(-3600).max(3600),
+  opacity: z.number().min(0).max(1),
+})
+
 const baseShape = {
   id: idSchema,
   x: z.number(),
@@ -63,6 +72,7 @@ const baseShape = {
     .optional(),
   /** Animación opcional. Sin animación o en null, el elemento queda quieto. */
   animation: nodeAnimationSchema,
+  keyframes: z.array(nodeKeyframeSchema).max(100).optional(),
 }
 
 export const textShadowSchema = z.object({
@@ -166,6 +176,8 @@ export const textNodeSchema = z.object({
   ...baseShape,
   type: z.literal('text'),
   ...textStyle,
+  /** Intervalo opcional de aparición como subtítulo durante la exportación de video. */
+  videoCaption: z.object({ start: z.number().min(0).max(3600), end: z.number().min(0).max(3600) }).refine((value) => value.end > value.start).optional(),
 })
 
 export const rectNodeSchema = z.object({
@@ -265,6 +277,16 @@ export const imageNodeSchema = z.object({
   type: z.literal('image'),
   /** URL remota o data URL. En la Etapa 2 pasa a ser una referencia a R2. */
   src: z.string().min(1).max(8_000_000),
+  /** Si es video, src contiene su fotograma de portada y el archivo vive en IndexedDB. */
+  mediaType: z.enum(['image', 'video']).optional(),
+  videoAssetId: idSchema.optional(),
+  videoDuration: z.number().positive().max(3600).optional(),
+  videoTrimStart: z.number().min(0).max(3600).optional(),
+  videoTrimEnd: z.number().min(0).max(3600).optional(),
+  videoPlaybackRate: z.number().min(0.25).max(4).optional(),
+  videoReverse: z.boolean().optional(),
+  videoMuted: z.boolean().optional(),
+  videoVolume: z.number().min(0).max(1).optional(),
   /** Relación de aspecto original, para no deformar al restaurar. */
   naturalWidth: z.number().positive().max(20_000),
   naturalHeight: z.number().positive().max(20_000),
@@ -343,7 +365,8 @@ export type GroupNode = {
   flipX?: boolean
   flipY?: boolean
   blendMode?: string
-  animation?: NodeAnimation | null
+  animation?: NodeAnimation
+  keyframes?: NodeKeyframe[] | null
   type: 'group'
   children: SceneNode[]
 }
@@ -378,6 +401,8 @@ export type GradientFill = z.infer<typeof gradientFillSchema>
 export type NodeKind = SceneNode['type']
 
 /** Campos editables de cualquier nodo. El patch se valida al aplicarlo. */
+export type NodeKeyframe = z.infer<typeof nodeKeyframeSchema>
+
 export type NodePatch = {
   x?: number
   y?: number
@@ -388,6 +413,8 @@ export type NodePatch = {
   locked?: boolean
   visible?: boolean
   text?: string
+  videoCaption?: { start: number; end: number } | null
+  keyframes?: NodeKeyframe[]
   fontSize?: number
   fontFamily?: string
   fontStyle?: 'normal' | 'italic'
@@ -425,6 +452,15 @@ export type NodePatch = {
   barColor?: string
   color?: string
   src?: string
+  mediaType?: 'image' | 'video'
+  videoAssetId?: string
+  videoDuration?: number
+  videoTrimStart?: number
+  videoTrimEnd?: number
+  videoPlaybackRate?: number
+  videoReverse?: boolean
+  videoMuted?: boolean
+  videoVolume?: number
   naturalWidth?: number
   naturalHeight?: number
   shadow?: z.infer<typeof textShadowSchema> | null
@@ -440,8 +476,8 @@ export type NodePatch = {
 /** Solo estos campos existen por tipo de nodo. Evita escribir estilos ajenos. */
 const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   text: [
-    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
-    'text', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
+    'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'keyframes', 'flipX', 'flipY', 'blendMode',
+    'text', 'videoCaption', 'fontSize', 'fontFamily', 'fontStyle', 'fontWeight', 'textAlign',
     'lineHeight', 'letterSpacing', 'underline', 'linethrough', 'overline', 'textDecorationColor', 'textBackground', 'textCurve', 'textVertical', 'fillImageSrc', 'fillGradient', 'fill', 'stroke', 'strokeWidth', 'strokes', 'shadow', 'shadows', 'shadows',
   ],
   rect: [
@@ -489,7 +525,7 @@ const PATCH_KEYS: Record<NodeKind, ReadonlyArray<keyof NodePatch>> = {
   ],
   image: [
     'x', 'y', 'width', 'height', 'rotation', 'opacity', 'locked', 'visible', 'animation', 'flipX', 'flipY', 'blendMode',
-    'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'clipPathData', 'shadow', 'src', 'naturalWidth', 'naturalHeight',
+    'filters', 'crop', 'flipX', 'flipY', 'radius', 'frameShape', 'clipPathData', 'shadow', 'src', 'mediaType', 'videoAssetId', 'videoDuration', 'videoTrimStart', 'videoTrimEnd', 'videoPlaybackRate', 'videoReverse', 'videoMuted', 'videoVolume', 'naturalWidth', 'naturalHeight',
   ],
 }
 
