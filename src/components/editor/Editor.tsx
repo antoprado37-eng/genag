@@ -216,6 +216,11 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         store.moveSelection(event.shiftKey ? 'back' : 'backward')
         return
       }
+      if (mod && key === 'x') {
+        event.preventDefault()
+        store.cutSelection()
+        return
+      }
       if (mod && key === 'c') {
         // No pisamos el copiado de texto cuando hay algo seleccionado en un input.
         store.copySelection()
