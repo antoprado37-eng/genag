@@ -36,6 +36,7 @@ type EditorState = {
   pasteClipboard: () => void
   selectAll: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
+  nudgeSelection: (dx: number, dy: number, step: number) => void
   alignSelection: (edge: AlignEdge) => void
   distributeSelection: (axis: DistributeAxis) => void
   replaceText: (from: string, to: string) => void
@@ -347,6 +348,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const currentIndex = page.nodes.findIndex((node) => node.id === nodeId)
       return currentIndex === index ? [] : [{ type: 'moveNode' as const, pageId: page.id, nodeId, toIndex: index }]
     })
+    if (commands.length > 0) get().run({ type: 'batch', commands })
+  },
+
+  nudgeSelection: (dx, dy, step) => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0 || !Number.isFinite(dx + dy + step) || step <= 0) return
+    const commands = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => ({
+        type: 'updateNode' as const,
+        pageId: page.id,
+        nodeId: node.id,
+        patch: { x: node.x + dx * step, y: node.y + dy * step },
+      }))
     if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
