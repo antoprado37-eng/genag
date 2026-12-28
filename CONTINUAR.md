@@ -43,7 +43,8 @@ PC de referencia del dueño: i3 M380, 5.8 GB RAM. Nada pesado ni monorepo.
 - No copiar marca/interfaz/plantillas de Canva/CapCut. UI en español rioplatense simple.
 - El documento manda: toda mutación por el bus de comandos; Fabric solo dibuja.
 - Desktop no se toca al hacer cambios móviles (usar variantes `max-md:`).
-- Commits chicos, en nuestro historial están todos pusheados a `main`.
+- Los cambios de esta etapa están en la rama `design/identidad-oscura-elegante` y en el PR #1; no afirmar que ya están en `main` hasta que el PR se integre.
+- Commits chicos, en la rama de trabajo y el PR abierto; `main` todavía no contiene estos cambios.
 
 ## Estado (Etapas 1 a 7 completas)
 
@@ -60,7 +61,8 @@ PC de referencia del dueño: i3 M380, 5.8 GB RAM. Nada pesado ni monorepo.
 - GIF/WebP animados se mueven en el lienzo y en el video.
 - Interfaz móvil específica: lienzo grande, barra inferior de categorías,
   catálogos temporales que se cierran al elegir, páginas compactas, zoom
-  por pellizco y por botones, áreas seguras. Verificado en 360/390/430 px.
+  por pellizco y por botones, áreas seguras. Layout revisado en 360/390/430 px;
+  falta validar gestos y rendimiento en un celular físico.
 
 ## Pendiente (en orden)
 
