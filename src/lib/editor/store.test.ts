@@ -139,6 +139,29 @@ describe('actualizaciones asíncronas por nodo', () => {
     expect(nodes.find((node) => node.id === 'otra-foto')?.x).toBe(120)
   })
 
+  it('deshace todos los cambios de una selección múltiple en un solo paso', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc',
+      name: 'Prueba',
+      pages: [{
+        id: 'page-a',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('a', 0, 0, 100, 100), rect('b', 120, 0, 100, 100)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().patchSelection({ opacity: 0.4 })
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.opacity)).toEqual([0.4, 0.4])
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.opacity)).toEqual([1, 1])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+
   it('ignora un nodo que ya no existe', () => {
     const doc: DesignDocument = {
       version: 1,
