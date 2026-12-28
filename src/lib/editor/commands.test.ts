@@ -460,6 +460,24 @@ describe('batch', () => {
 
 
 describe('protección de nodos bloqueados en el bus de comandos', () => {
+  it('permite desbloquear un nodo sin permitir modificarlo en la misma acción', () => {
+    const { doc, pageId } = setup()
+    const locked = { ...createRectNode(doc.pages[0]!), id: 'locked', locked: true }
+    const state = applyCommand(doc, { type: 'addNode', pageId, node: locked })
+
+    const unlock = { type: 'updateNode', pageId, nodeId: locked.id, patch: { locked: false } } as const
+    const inverse = invertCommand(state, unlock)
+    expect(inverse).not.toBeNull()
+    const unlocked = applyCommand(state, unlock)
+    expect(unlocked.pages[0]!.nodes[0]!.locked).toBe(false)
+    expect(applyCommand(unlocked, inverse!).pages[0]!.nodes[0]!.locked).toBe(true)
+
+    const forbidden = applyCommand(state, {
+      type: 'updateNode', pageId, nodeId: locked.id, patch: { locked: false, x: 999 },
+    })
+    expect(forbidden.pages[0]!.nodes[0]!).toMatchObject({ locked: true, x: locked.x })
+  })
+
   it('rechaza actualizar, eliminar o reordenar un nodo bloqueado', () => {
     const { doc, pageId } = setup()
     const page = doc.pages[0]!
