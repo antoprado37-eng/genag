@@ -484,3 +484,27 @@ describe('protección de nodos bloqueados en el bus de comandos', () => {
     expect(afterMove.pages[0]!.nodes.map((node) => node.id)).toEqual(['locked', 'other'])
   })
 })
+
+
+describe('bloqueo dentro de grupos', () => {
+  it('mantiene quietos los hijos bloqueados al transformar el grupo', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const fixed = { ...createRectNode(page), id: 'fixed-child', x: 100, y: 100, locked: true }
+    const movable = { ...createRectNode(page), id: 'movable-child', x: 300, y: 100 }
+    const group = {
+      id: 'group-with-lock',
+      type: 'group' as const,
+      x: 100, y: 100, width: 300, height: 100, rotation: 0, opacity: 1,
+      locked: false, visible: true, children: [fixed, movable],
+    }
+    const withGroup = applyCommand(doc, { type: 'addNode', pageId, node: group })
+    const moved = applyCommand(withGroup, {
+      type: 'updateNode', pageId, nodeId: group.id, patch: { x: 200 },
+    })
+    const result = moved.pages[0]!.nodes[0]!
+    if (result.type !== 'group') throw new Error('Se esperaba un grupo')
+    expect(result.children.find((node) => node.id === fixed.id)).toMatchObject({ x: 100, y: 100, locked: true })
+    expect(result.children.find((node) => node.id === movable.id)!.x).toBe(400)
+  })
+})
