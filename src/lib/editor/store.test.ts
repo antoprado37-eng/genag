@@ -219,4 +219,23 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
+
+  it('agrupa y desagrupa con una sola acción de deshacer cada vez', () => {
+    useEditorStore.getState().init(makeDoc())
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().groupSelection()
+
+    const grouped = useEditorStore.getState().doc.pages[0]!.nodes
+    expect(grouped).toHaveLength(1)
+    expect(grouped[0]!.type).toBe('group')
+
+    useEditorStore.getState().ungroupSelection()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(1)
+    expect(useEditorStore.getState().doc.pages[0]!.nodes[0]!.type).toBe('group')
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
 })
