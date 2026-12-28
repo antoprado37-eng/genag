@@ -194,12 +194,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   patchSelection: (patch) => {
-    const { doc, selection } = get()
-    const page = currentPage(doc, get().activePageIndex)
-    if (!page) return
-    for (const nodeId of selection) {
-      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
-    }
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0) return
+    const commands = selection
+      .filter((nodeId) => page.nodes.some((node) => node.id === nodeId))
+      .map((nodeId) => ({ type: 'updateNode' as const, pageId: page.id, nodeId, patch }))
+    if (commands.length === 0) return
+    // Un cambio sobre varios elementos se deshace como una sola acción.
+    get().run({ type: 'batch', commands })
   },
 
   // Las tareas asíncronas deben actualizar el nodo original, no la selección actual.
