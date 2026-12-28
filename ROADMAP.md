@@ -31,7 +31,7 @@ En este orden, porque cada paso usa el anterior:
 2. Bus de comandos con deshacer y rehacer. ✅
 3. Adaptador de dibujo con Fabric.js. ✅
 4. Interfaz táctil: barra inferior, paneles deslizables, gestos de zoom. 🟡
-   (paneles adaptados a celular; falta zoom con pellizco y prueba en aparato real)
+   (barra, paneles y zoom con pellizco/botones implementados; falta prueba en un celular real)
 5. Guardado local en IndexedDB (autoguardado). ✅
 6. Exportación a PNG, JPG y WebP. ✅
 
@@ -39,7 +39,7 @@ En este orden, porque cada paso usa el anterior:
 imagen, recargar la página sin perder nada y descargar un PNG desde el celular.
 
 **Estado:** cumplido en navegador de escritorio (probado con texto, formas, imagen,
-recarga y descarga PNG). Falta la prueba en celular real y el zoom táctil antes de cerrar.
+recarga y descarga PNG). Falta la prueba en celular real antes de cerrar.
 
 ## Etapa 2 — Cuentas y nube (3 a 4 semanas)
 
