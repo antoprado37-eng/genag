@@ -69,3 +69,46 @@ export async function eraseImageStroke(
   if (result.length > 7_800_000) throw new Error('La imagen editada supera el límite de tamaño.')
   return result
 }
+
+
+/** Comprueba si el recorrido del borrador toca un trazo del lienzo. */
+export function pathIntersectsEraseStroke(
+  node: Pick<import('../document/schema').PathNode, 'x' | 'y' | 'points' | 'strokeWidth'>,
+  stroke: PagePoint[],
+  brushWidth: number,
+): boolean {
+  if (stroke.length === 0 || node.points.length < 2) return false
+  const radius = Math.max(1, brushWidth) / 2 + node.strokeWidth / 2
+  const path = node.points.map((point) => ({ x: node.x + point.x, y: node.y + point.y }))
+  const distanceToSegment = (p: PagePoint, a: PagePoint, b: PagePoint): number => {
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const length = dx * dx + dy * dy
+    const t = length > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0
+    return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t))
+  }
+  const segmentsCross = (a: PagePoint, b: PagePoint, c: PagePoint, d: PagePoint): boolean => {
+    const cross = (p: PagePoint, q: PagePoint, r: PagePoint) =>
+      (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    const abC = cross(a, b, c)
+    const abD = cross(a, b, d)
+    const cdA = cross(c, d, a)
+    const cdB = cross(c, d, b)
+    return abC * abD <= 0 && cdA * cdB <= 0
+  }
+  const strokeSegments = stroke.length === 1
+    ? [[stroke[0]!, stroke[0]!] as const]
+    : stroke.slice(1).map((point, index) => [stroke[index]!, point] as const)
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!
+    const b = path[i]!
+    for (const [c, d] of strokeSegments) {
+      if (segmentsCross(a, b, c, d) ||
+        distanceToSegment(a, c, d) <= radius ||
+        distanceToSegment(b, c, d) <= radius ||
+        distanceToSegment(c, a, b) <= radius ||
+        distanceToSegment(d, a, b) <= radius) return true
+    }
+  }
+  return false
+}
