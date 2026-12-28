@@ -220,6 +220,18 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 
+  it('pega varios elementos con una sola acción de deshacer', () => {
+    useEditorStore.getState().init(makeDoc())
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().copySelection()
+    useEditorStore.getState().pasteClipboard()
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(4)
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+
   it('agrupa y desagrupa con una sola acción de deshacer cada vez', () => {
     useEditorStore.getState().init(makeDoc())
     useEditorStore.getState().select(['a', 'b'])
