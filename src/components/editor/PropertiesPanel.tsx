@@ -1301,6 +1301,7 @@ function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }>
 
 function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }> }) {
   const patch = useEditorStore((state) => state.patchSelection)
+  const patchNodeById = useEditorStore((state) => state.patchNodeById)
   const fileRef = useRef<HTMLInputElement | null>(null)
   const [savedToLibrary, setSavedToLibrary] = useState(false)
   const [bgBusy, setBgBusy] = useState(false)
@@ -1330,6 +1331,11 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
   }
 
   async function replaceImage(file: File) {
+    const state = useEditorStore.getState()
+    const pageId = state.doc.pages[state.activePageIndex]?.id
+    const nodeId = node.id
+    if (!pageId) return
+    const patchOriginal = (value: NodePatch) => patchNodeById(pageId, nodeId, value)
     try {
       const prepared = await prepareImage(file)
       const base = {
@@ -1341,7 +1347,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       // sobrante se recorta, como un fondo de marco. En fotos sueltas entra
       // entera, sin deformarse y con el mismo centro.
       if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0 || node.clipPathData) {
-        patch({
+        patchOriginal({
           ...base,
           crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),
         })
@@ -1350,7 +1356,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       const scale = Math.min(node.width / prepared.width, node.height / prepared.height)
       const width = Math.max(1, Math.round(prepared.width * scale))
       const height = Math.max(1, Math.round(prepared.height * scale))
-      patch({
+      patchOriginal({
         ...base,
         width,
         height,
@@ -1364,6 +1370,11 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
   }
 
   async function removeBackground(sinColor = false) {
+    const state = useEditorStore.getState()
+    const pageId = state.doc.pages[state.activePageIndex]?.id
+    const nodeId = node.id
+    if (!pageId) return
+    const patchOriginal = (value: NodePatch) => patchNodeById(pageId, nodeId, value)
     setBgBusy(true)
     setBgError(null)
     setBgStatus('Leyendo la foto…')
@@ -1386,7 +1397,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         naturalHeight: prepared.height,
       }
       if ((node.frameShape && node.frameShape !== 'rect') || (node.radius ?? 0) > 0 || node.clipPathData) {
-        patch({
+        patchOriginal({
           ...base,
           crop: coverCropFor(node.width, node.height, prepared.width, prepared.height),
         })
@@ -1394,7 +1405,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         const scale = Math.min(node.width / prepared.width, node.height / prepared.height)
         const width = Math.max(1, Math.round(prepared.width * scale))
         const height = Math.max(1, Math.round(prepared.height * scale))
-        patch({
+        patchOriginal({
           ...base,
           width,
           height,
