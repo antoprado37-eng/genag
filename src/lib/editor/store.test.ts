@@ -429,3 +429,53 @@ describe('inserción de varios nodos', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 })
+
+
+describe('protección de capas bloqueadas en orden y reemplazo', () => {
+  it('no cambia el orden de una capa bloqueada al mover la selección', () => {
+    const locked = rect('b', 30, 0, 20, 20, true)
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc-locked-order',
+      name: 'Capas bloqueadas',
+      pages: [{
+        id: 'page-locked-order',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('a', 0, 0, 20, 20), locked, rect('c', 60, 0, 20, 20), rect('d', 90, 0, 20, 20)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['b', 'c'])
+    useEditorStore.getState().moveSelection('front')
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b', 'd', 'c'])
+    expect(useEditorStore.getState().doc.pages[0]!.nodes[1]!.locked).toBe(true)
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('no reemplaza texto dentro de elementos bloqueados', () => {
+    const lockedText = { ...textNode('locked-text', 'Genag protegido'), locked: true }
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc-locked-text',
+      name: 'Texto bloqueado',
+      pages: [{
+        id: 'page-locked-text',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [lockedText, textNode('editable-text', 'Genag editable')],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().replaceText('Genag', 'GENAG')
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => (node.type === 'text' ? node.text : ''))).toEqual([
+      'Genag protegido',
+      'GENAG editable',
+    ])
+  })
+})
