@@ -60,6 +60,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+function isUnlockOnly(patch: NodePatch): boolean {
+  const keys = Object.keys(withoutUndefined(patch))
+  return keys.length === 1 && patch.locked === false
+}
+
 function withoutUndefined(patch: NodePatch): NodePatch {
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(patch)) {
@@ -193,7 +198,7 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
         const patch = withoutUndefined(command.patch)
         if (Object.keys(patch).length === 0) return page
         const target = findNode(page, command.nodeId)
-        if (!target || target.locked) return page
+        if (!target || (target.locked && !isUnlockOnly(patch))) return page
         return {
           ...page,
           nodes: page.nodes.map((node) =>
@@ -202,7 +207,9 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
                 ? {
                     ...node,
                     ...sanitizePatch(node, patch),
-                    children: transformGroupChildren(node, patch),
+                    children: Object.keys(patch).every((key) => key === 'locked')
+                      ? node.children
+                      : transformGroupChildren(node, patch),
                   }
                 : ({ ...node, ...sanitizePatch(node, patch) } as SceneNode)
               : node,
@@ -312,7 +319,7 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
 
     case 'updateNode': {
       const node = findNode(page, command.nodeId)
-      if (!node || node.locked) return null
+      if (!node || (node.locked && !isUnlockOnly(command.patch))) return null
       const patch: Record<string, unknown> = {}
       for (const key of Object.keys(command.patch)) {
         patch[key] = (node as unknown as Record<string, unknown>)[key]
