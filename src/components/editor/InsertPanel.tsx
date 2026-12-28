@@ -883,7 +883,6 @@ function BrandKitOptions() {
 
 function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null> }) {
   const doc = useEditorStore((state) => state.doc)
-  const addNode = useEditorStore((state) => state.addNode)
 
   function addMockup(kind: 'phone' | 'shirt' | 'mug') {
     const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
