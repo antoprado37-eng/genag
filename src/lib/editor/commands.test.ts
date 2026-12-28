@@ -457,3 +457,30 @@ describe('batch', () => {
     expect(applyCommand(doc, { type: 'batch', commands: [] })).toEqual(doc)
   })
 })
+
+
+describe('protección de nodos bloqueados en el bus de comandos', () => {
+  it('rechaza actualizar, eliminar o reordenar un nodo bloqueado', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const locked = { ...createRectNode(page), id: 'locked', locked: true }
+    const other = { ...createRectNode(page), id: 'other' }
+    let state = applyCommand(doc, { type: 'addNode', pageId, node: locked })
+    state = applyCommand(state, { type: 'addNode', pageId, node: other })
+
+    const update = { type: 'updateNode', pageId, nodeId: locked.id, patch: { x: 123 } } as const
+    const remove = { type: 'removeNode', pageId, nodeId: locked.id } as const
+    const move = { type: 'moveNode', pageId, nodeId: locked.id, toIndex: 1 } as const
+
+    expect(invertCommand(state, update)).toBeNull()
+    expect(invertCommand(state, remove)).toBeNull()
+    expect(invertCommand(state, move)).toBeNull()
+
+    const afterUpdate = applyCommand(state, update)
+    expect(afterUpdate.pages[0]!.nodes[0]!.x).toBe(locked.x)
+    const afterRemove = applyCommand(state, remove)
+    expect(afterRemove.pages[0]!.nodes.map((node) => node.id)).toEqual(['locked', 'other'])
+    const afterMove = applyCommand(state, move)
+    expect(afterMove.pages[0]!.nodes.map((node) => node.id)).toEqual(['locked', 'other'])
+  })
+})
