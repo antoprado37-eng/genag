@@ -2,6 +2,10 @@
 
 Estados: `pendiente` · `en curso` · `hecho`.
 
+## Hecho — Identidad visual
+
+- [x] Aplicar tema oscuro elegante: negro carbón, ciruela, violeta y magenta con iluminación sutil.
+
 ## Hecho — Etapa 0
 
 - [x] Instalar Git en la PC de desarrollo.
@@ -118,15 +122,21 @@ Estados: `pendiente` · `en curso` · `hecho`.
 
 ## Pendiente — lista grande (pedida 2026-12-14)
 
-- [ ] Video avanzado: transiciones entre escenas, keyframes (posición/
-      tamaño/rotación/opacidad en el tiempo), subtítulos, grabación de
-      pantalla/cámara, velocidad y reversa de clips importados.
-- [ ] Tablas y gráficos editables.
-- [ ] Texto: relleno con imagen/textura.
-- [ ] Dibujo: borrador que borra pedazos de imagen (hoy borra trazos).
-- [ ] Mockups (remeras/tazas/celulares) y kit de marca (logo/colores/letras).
-- [ ] Carpetas de proyectos y favoritos.
-- [ ] PDF para imprenta: márgenes, sangrado y medidas en cm/mm.
+- [x] Video: importar clips MP4/WebM/MOV al lienzo y guardar originales en IndexedDB.
+- [x] Video: recortar inicio/fin, ajustar velocidad (0,5×–4×), invertir reproducción y controlar volumen/silencio.
+- [x] Video: integrar clips y su audio en la exportación final del proyecto.
+- [x] Video: transiciones entre escenas, keyframes (posición/tamaño/rotación/
+      opacidad), subtítulos y grabación de pantalla/cámara.
+- [x] Video: controles de velocidad y reversa para clips importados.
+- [x] Tablas y gráficos editables.
+- [x] Texto: relleno con imagen.
+- [x] Dibujo: borrador que borra partes de imágenes con transparencia, tamaño ajustable y deshacer.
+- [x] Kit de marca: guardar logo, paleta de colores y tipografías localmente y reutilizarlos en diseños.
+- [x] Mockups editables de celular, remera y taza con área para reemplazar por una imagen.
+- [x] Mockups: insertar producto, marco y diseño como un conjunto con un solo Ctrl+Z.
+- [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).
+- [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
+- [x] PDF para imprenta: medidas físicas y sangrado configurable.
 - [ ] IA generativa (imágenes/fondos): necesita servicio pago o modelo
       local pesado; no entra en "costo cero" por ahora.
 - [ ] Música de biblioteca con licencia: solo importar la propia por ahora.
@@ -141,7 +151,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Collages: máscaras de slot como recorte real (contorno trazado).
 - [ ] Collages: decoraciones editables (hoy van horneadas en el arte).
 - [x] Varios contornos (más de un borde) en texto y formas.
-- [ ] SVG: recolorear por parte/capa (hoy el color es global).
+- [x] SVG: recolorear por parte/capa.
 - [x] Barra contextual rica sobre el lienzo según lo seleccionado
       (texto: fuente/tamaño/B-I-U; foto: cambiar/recortar/marco;
       forma: color/borde). Hoy la franja es básica.
@@ -150,9 +160,11 @@ Estados: `pendiente` · `en curso` · `hecho`.
       antes que las plantillas.
 - [ ] Quitar fondo: seguir mejorando en fotos oscuras/realistas (hoy
       fp16 en el navegador; la primera vez descarga ~85 MB).
-- [ ] Packs: nombres lindos por ítem en los packs genéricos de 100
-      (sus catálogos solo traen números) y, si se quiere, los PNG duplicados
-      de los packs SVG.
+- [x] Quitar fondo: reducir el consumo de memoria del relleno de huecos con una cola tipada
+      y pruebas de exterior/huecos/dimensiones inválidas (CI verde).
+- [x] Packs: nombres descriptivos para ítems de packs genéricos de 100;
+      se conserva categoría y numeración útil para distinguir variantes.
+- [ ] Packs: revisar y, si corresponde, retirar PNG duplicados de los packs SVG.
 - [ ] Optimizar peso del repo (packs ~340 MB en `public/`): comprimir o
       bajar resolución donde se pueda sin perder calidad visible.
 
