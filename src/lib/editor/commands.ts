@@ -138,6 +138,7 @@ function transformGroupChildren(group: GroupNode, patch: NodePatch): SceneNode[]
   }
 
   const mapNode = (node: SceneNode): SceneNode => {
+    if (node.locked) return node
     const point = mapPoint(node.x, node.y)
     const moved = {
       x: round2(point.x),
