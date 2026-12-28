@@ -7,6 +7,7 @@ import { createId, createImageNode } from '../../lib/document/factory'
 import { saveAsset } from '../../lib/storage/local'
 import { previewOfPage } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
+import { calculatePinchView, type PinchStart } from '../../lib/editor/pinch'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
@@ -14,7 +15,6 @@ type Props = {
   mobilePagesOpen?: boolean
 }
 
-import { calculatePinchView, type PinchStart } from '../../lib/editor/pinch'
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
