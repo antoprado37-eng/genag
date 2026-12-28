@@ -29,6 +29,7 @@ type EditorState = {
   patchSelection: (patch: NodePatch) => void
   patchNodeById: (pageId: string, nodeId: string, patch: NodePatch) => void
   addNode: (node: SceneNode) => void
+  addNodes: (nodes: SceneNode[]) => void
   setName: (name: string) => void
   deleteSelection: () => void
   duplicateSelection: () => void
@@ -215,10 +216,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   addNode: (node) => {
+    get().addNodes([node])
+  },
+
+  addNodes: (nodes) => {
     const page = currentPage(get().doc, get().activePageIndex)
-    if (!page) return
-    get().run({ type: 'addNode', pageId: page.id, node })
-    set({ selection: [node.id], lastAddedNodeId: node.id })
+    if (!page || nodes.length === 0) return
+    const commands = nodes.map((node) => ({ type: 'addNode' as const, pageId: page.id, node }))
+    get().run({ type: 'batch', commands })
+    const last = nodes[nodes.length - 1]!
+    set({ selection: [last.id], lastAddedNodeId: last.id })
   },
 
   setName: (name) => {
