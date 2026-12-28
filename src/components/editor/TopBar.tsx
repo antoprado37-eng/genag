@@ -1,9 +1,12 @@
 ﻿import type { RefObject } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
   Clapperboard,
+  Camera,
+  Monitor,
+  Square,
   Download,
   Film,
   Loader2,
@@ -88,12 +91,17 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   const setName = useEditorStore((state) => state.setName)
   const [transparent, setTransparent] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [pdfBleedMm, setPdfBleedMm] = useState(0)
   const [pagesBusy, setPagesBusy] = useState(false)
   const [zipBusy, setZipBusy] = useState(false)
   const [copiedImage, setCopiedImage] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [videoSeconds, setVideoSeconds] = useState(5)
+  const [captureMode, setCaptureMode] = useState<'pantalla' | 'camara' | null>(null)
+  const captureRecorder = useRef<MediaRecorder | null>(null)
+  const captureStream = useRef<MediaStream | null>(null)
+  const captureChunks = useRef<Blob[]>([])
   const [videoAllPages, setVideoAllPages] = useState(false)
   const sceneDurations = useEditorStore((state) => state.sceneDurations)
   const videoAudioSrc = useEditorStore((state) => state.videoAudioSrc)
@@ -117,6 +125,61 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     setRenaming(false)
   }
 
+  async function startCapture(mode: 'pantalla' | 'camara') {
+    if (captureRecorder.current || typeof MediaRecorder === 'undefined') return
+    try {
+      const stream = mode === 'pantalla'
+        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+        : await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      const mimeType = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+      ].find((type) => MediaRecorder.isTypeSupported(type))
+      if (!mimeType) {
+        stream.getTracks().forEach((track) => track.stop())
+        window.alert('Este navegador no permite grabar en un formato compatible.')
+        return
+      }
+      const recorder = new MediaRecorder(stream, { mimeType })
+      captureStream.current = stream
+      captureChunks.current = []
+      captureRecorder.current = recorder
+      setCaptureMode(mode)
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) captureChunks.current.push(event.data)
+      }
+      recorder.onstop = () => {
+        const blob = new Blob(captureChunks.current, { type: mimeType })
+        if (blob.size > 0) {
+          downloadBlob(blob, `genag-${mode}-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`)
+        }
+        stream.getTracks().forEach((track) => track.stop())
+        captureStream.current = null
+        captureRecorder.current = null
+        captureChunks.current = []
+        setCaptureMode(null)
+      }
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (recorder.state !== 'inactive') recorder.stop()
+      }, { once: true })
+      recorder.start(1000)
+    } catch {
+      captureStream.current?.getTracks().forEach((track) => track.stop())
+      captureStream.current = null
+      captureRecorder.current = null
+      setCaptureMode(null)
+      window.alert(mode === 'pantalla'
+        ? 'No se pudo iniciar la grabación de pantalla. Revisá el permiso del navegador.'
+        : 'No se pudo iniciar la cámara. Revisá el permiso del navegador.')
+    }
+  }
+
+  function stopCapture() {
+    const recorder = captureRecorder.current
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
+  }
+
   async function handleVideo() {
     const engine = engineRef.current
     if (!engine || videoJob !== null) return
@@ -125,6 +188,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       videoAllPages && doc.pages.length > 1
         ? doc.pages.map((scenePage) => ({
             page: scenePage,
+            transition: 'fade' as const,
             duration: Math.min(
               15,
               Math.max(
@@ -170,11 +234,11 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     }
   }
 
-  function handlePdf() {
+  async function handlePdf() {
     const engine = engineRef.current
     if (!engine) return
     try {
-      downloadPdf(engine, doc.name)
+      await downloadPdf(engine, doc.name, pdfBleedMm)
     } catch {
       window.alert('No se pudo crear el PDF. Probá exportar una imagen en su lugar.')
     }
@@ -185,7 +249,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
     if (!engine || pdfBusy) return
     setPdfBusy(true)
     try {
-      await downloadPdfPages(engine, doc, doc.name, activePageIndex)
+      await downloadPdfPages(engine, doc, doc.name, activePageIndex, pdfBleedMm)
     } catch {
       window.alert('No se pudo crear el PDF de todas las páginas.')
     } finally {
@@ -240,7 +304,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   return (
     <header
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
-      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-line bg-[#1d1129] px-2 py-1 shadow-lg shadow-black/20 md:gap-2 md:px-3"
+      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-white/[0.07] bg-[#100c17]/95 px-2 py-1 shadow-[0_10px_35px_-24px_rgba(0,0,0,.95)] backdrop-blur-xl md:gap-2 md:px-3"
     >
       <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover max-md:h-7 max-md:w-7 max-[399px]:hidden" />
       <div className="hidden shrink-0 leading-none sm:block">
@@ -254,7 +318,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       <button
         type="button"
         onClick={onExit}
-        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-surface-2 hover:text-slate-200"
+        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-white/[0.07] hover:text-white"
       >
         <ArrowLeft size={16} /> <span className="hidden sm:inline">Inicio</span>
       </button>
@@ -274,7 +338,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             }}
             maxLength={120}
             aria-label="Nombre del diseño"
-            className="w-full max-w-[11rem] rounded border border-accent/60 bg-surface-2 px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
+            className="w-full max-w-[11rem] rounded border border-accent/60 bg-[#21182b] px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
           />
         ) : (
           <button
@@ -431,10 +495,24 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 Respaldo completo para importar en otro dispositivo
               </span>
             </button>
+            <label className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-300">
+              Sangrado de imprenta
+              <select
+                value={pdfBleedMm}
+                onChange={(event) => setPdfBleedMm(Number(event.target.value))}
+                aria-label="Sangrado de imprenta"
+                className="rounded border border-line bg-surface px-2 py-1 text-xs text-slate-200"
+              >
+                <option value={0}>Sin sangrado</option>
+                <option value={2}>2 mm</option>
+                <option value={3}>3 mm</option>
+                <option value={5}>5 mm</option>
+              </select>
+            </label>
             <button
               type="button"
               onClick={(event) => {
-                handlePdf()
+                void handlePdf()
                 const details = event.currentTarget.closest('details')
                 if (details instanceof HTMLDetailsElement) details.open = false
               }}
@@ -527,6 +605,34 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 Pegala en WhatsApp, Canva o donde quieras
               </span>
             </button>
+            <div className="my-1 h-px bg-line" />
+            <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400">Grabación de pantalla y cámara</div>
+            {captureMode ? (
+              <button
+                type="button"
+                onClick={stopCapture}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-300 hover:bg-rose-500/10"
+              >
+                <Square size={14} /> Detener grabación y guardar
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void startCapture('pantalla')}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                >
+                  <Monitor size={14} /> Grabar pantalla
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void startCapture('camara')}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                >
+                  <Camera size={14} /> Grabar cámara
+                </button>
+              </>
+            )}
             {video && (
               <>
                 <div className="my-1 h-px bg-line" />
