@@ -160,6 +160,8 @@ Estados: `pendiente` · `en curso` · `hecho`.
       antes que las plantillas.
 - [ ] Quitar fondo: seguir mejorando en fotos oscuras/realistas (hoy
       fp16 en el navegador; la primera vez descarga ~85 MB).
+- [x] Quitar fondo: reducir el consumo de memoria del relleno de huecos con una cola tipada
+      y pruebas de exterior/huecos/dimensiones inválidas (CI verde).
 - [x] Packs: nombres descriptivos para ítems de packs genéricos de 100;
       se conserva categoría y numeración útil para distinguir variantes.
 - [ ] Packs: revisar y, si corresponde, retirar PNG duplicados de los packs SVG.
