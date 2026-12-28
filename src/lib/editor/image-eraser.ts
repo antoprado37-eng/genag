@@ -25,6 +25,52 @@ export function imagePointFromPage(node: ImageNode, point: PagePoint): PagePoint
   return { x: x * node.naturalWidth, y: y * node.naturalHeight }
 }
 
+/** Recorta cada segmento del borrador contra el rectángulo visible de la foto.
+ * Así también funciona cuando el dedo empieza o termina fuera de la imagen. */
+export function imageStrokeSegments(node: ImageNode, points: PagePoint[]): PagePoint[][] {
+  if (points.length === 0) return []
+  const toLocal = (point: PagePoint): PagePoint => {
+    const angle = (-node.rotation * Math.PI) / 180
+    const dx = point.x - (node.x + node.width / 2)
+    const dy = point.y - (node.y + node.height / 2)
+    return {
+      x: dx * Math.cos(angle) - dy * Math.sin(angle) + node.width / 2,
+      y: dx * Math.sin(angle) + dy * Math.cos(angle) + node.height / 2,
+    }
+  }
+  const toImage = (point: PagePoint): PagePoint => {
+    let x = (node.crop?.left ?? 0) + (point.x / node.width) * (1 - (node.crop?.left ?? 0) - (node.crop?.right ?? 0))
+    let y = (node.crop?.top ?? 0) + (point.y / node.height) * (1 - (node.crop?.top ?? 0) - (node.crop?.bottom ?? 0))
+    if (node.flipX) x = 1 - x
+    if (node.flipY) y = 1 - y
+    return { x: x * node.naturalWidth, y: y * node.naturalHeight }
+  }
+  const clip = (a: PagePoint, b: PagePoint): PagePoint[] | null => {
+    const dx = b.x - a.x, dy = b.y - a.y
+    let t0 = 0, t1 = 1
+    const tests: Array<[number, number]> = [[-dx, a.x], [dx, node.width - a.x], [-dy, a.y], [dy, node.height - a.y]]
+    for (const [p, q] of tests) {
+      if (Math.abs(p) < 1e-12) { if (q < 0) return null; continue }
+      const t = q / p
+      if (p < 0) t0 = Math.max(t0, t)
+      else t1 = Math.min(t1, t)
+      if (t0 > t1) return null
+    }
+    return [{ x: a.x + t0 * dx, y: a.y + t0 * dy }, { x: a.x + t1 * dx, y: a.y + t1 * dy }]
+  }
+  const local = points.map(toLocal)
+  if (local.length === 1) {
+    const p = local[0]!
+    return p.x >= 0 && p.y >= 0 && p.x <= node.width && p.y <= node.height ? [[toImage(p)]] : []
+  }
+  const result: PagePoint[][] = []
+  for (let i = 1; i < local.length; i++) {
+    const clipped = clip(local[i - 1]!, local[i]!)
+    if (clipped) result.push(clipped.map(toImage))
+  }
+  return result
+}
+
 /** Aplica un trazo transparente sobre la foto original y devuelve un PNG. */
 export async function eraseImageStroke(
   node: ImageNode,
@@ -49,8 +95,8 @@ export async function eraseImageStroke(
   if (!context) throw new Error('No se pudo preparar el borrador.')
   context.drawImage(image, 0, 0, width, height)
 
-  const mapped = points.map((point) => imagePointFromPage(node, point)).filter((point): point is PagePoint => point !== null)
-  if (!mapped.length) return node.src
+  const segments = imageStrokeSegments(node, points)
+  if (!segments.length) return node.src
   const cropWidth = width * (1 - (node.crop?.left ?? 0) - (node.crop?.right ?? 0))
   const lineWidth = Math.max(1, (brushWidth / Math.max(1, node.width)) * cropWidth)
   context.save()
@@ -58,11 +104,14 @@ export async function eraseImageStroke(
   context.lineCap = 'round'
   context.lineJoin = 'round'
   context.lineWidth = lineWidth
-  context.beginPath()
-  context.moveTo(mapped[0]!.x, mapped[0]!.y)
-  for (const point of mapped.slice(1)) context.lineTo(point.x, point.y)
-  if (mapped.length === 1) context.lineTo(mapped[0]!.x + 0.1, mapped[0]!.y + 0.1)
-  context.stroke()
+  for (const segment of segments) {
+    if (!segment.length) continue
+    context.beginPath()
+    context.moveTo(segment[0]!.x, segment[0]!.y)
+    for (const point of segment.slice(1)) context.lineTo(point.x, point.y)
+    if (segment.length === 1) context.lineTo(segment[0]!.x + 0.1, segment[0]!.y + 0.1)
+    context.stroke()
+  }
   context.restore()
 
   const result = canvas.toDataURL('image/png')
