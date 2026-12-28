@@ -364,9 +364,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     const orderedSelected = nodes.filter((node) => selected.has(node.id)).map((node) => node.id)
     if (direction === 'front') {
-      for (const id of [...orderedSelected].reverse()) move(id, nodes.length - 1)
+      for (const id of orderedSelected) move(id, nodes.length - 1)
     } else if (direction === 'back') {
-      for (const id of orderedSelected) move(id, 0)
+      for (const id of [...orderedSelected].reverse()) move(id, 0)
     } else if (direction === 'forward') {
       for (const id of [...orderedSelected].reverse()) {
         const index = nodes.findIndex((node) => node.id === id)
