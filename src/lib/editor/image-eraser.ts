@@ -94,7 +94,15 @@ export function pathIntersectsEraseStroke(
     const abD = cross(a, b, d)
     const cdA = cross(c, d, a)
     const cdB = cross(c, d, b)
-    return abC * abD <= 0 && cdA * cdB <= 0
+    const within = (value: number, aValue: number, bValue: number) =>
+      value >= Math.min(aValue, bValue) - 1e-9 && value <= Math.max(aValue, bValue) + 1e-9
+    return abC * abD <= 0 && cdA * cdB <= 0 &&
+      within(c.x, a.x, b.x) && within(c.y, a.y, b.y) &&
+      within(d.x, a.x, b.x) && within(d.y, a.y, b.y) ||
+      (Math.abs(abC) < 1e-9 && within(c.x, a.x, b.x) && within(c.y, a.y, b.y)) ||
+      (Math.abs(abD) < 1e-9 && within(d.x, a.x, b.x) && within(d.y, a.y, b.y)) ||
+      (Math.abs(cdA) < 1e-9 && within(a.x, c.x, d.x) && within(a.y, c.y, d.y)) ||
+      (Math.abs(cdB) < 1e-9 && within(b.x, c.x, d.x) && within(b.y, c.y, d.y))
   }
   const strokeSegments = stroke.length === 1
     ? [[stroke[0]!, stroke[0]!] as const]
