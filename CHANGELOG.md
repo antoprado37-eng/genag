@@ -4,6 +4,8 @@
 
 ### Agregado
 
+- Zoom móvil: el cálculo del pellizco se separó del lienzo y ahora tiene pruebas para anclaje bajo los dedos, desplazamiento, límites y distancias inválidas.
+
 - Mockups: celular, remera y taza ahora se insertan como un conjunto; un solo Ctrl+Z elimina el mockup completo.
 - Historial del editor: cortar, pegar, duplicar, agrupar, desagrupar, mover capas y desplazar selecciones múltiples se deshacen como una sola operación.
 
