@@ -299,3 +299,33 @@ describe('orden de capas en selección múltiple', () => {
     expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['b', 'c', 'a', 'd'])
   })
 })
+
+
+describe('mover selección con teclado', () => {
+  it('mueve varios elementos juntos y los restaura con un solo deshacer', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc-nudge',
+      name: 'Teclado',
+      pages: [{
+        id: 'page-nudge',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('a', 10, 20, 30, 30), rect('b', 60, 70, 30, 30), rect('c', 100, 100, 30, 30, true)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['a', 'b', 'c'])
+    useEditorStore.getState().nudgeSelection(1, -1, 5)
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => [node.x, node.y])).toEqual([
+      [15, 15], [65, 65], [100, 100],
+    ])
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => [node.x, node.y])).toEqual([
+      [10, 20], [60, 70], [100, 100],
+    ])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+})
