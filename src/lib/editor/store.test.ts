@@ -209,6 +209,25 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 
+  it('no elimina, duplica ni corta elementos bloqueados', () => {
+    const doc = makeDoc()
+    doc.pages[0]!.nodes[1]!.locked = true
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['a', 'b'])
+
+    useEditorStore.getState().deleteSelection()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['b'])
+    expect(useEditorStore.getState().doc.pages[0]!.nodes[0]!.locked).toBe(true)
+
+    useEditorStore.getState().select(['b'])
+    useEditorStore.getState().duplicateSelection()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(1)
+
+    useEditorStore.getState().cutSelection()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(1)
+    expect(useEditorStore.getState().doc.pages[0]!.nodes[0]!.id).toBe('b')
+  })
+
   it('duplica varios elementos con una sola acción de deshacer', () => {
     useEditorStore.getState().init(makeDoc())
     useEditorStore.getState().select(['a', 'b'])
