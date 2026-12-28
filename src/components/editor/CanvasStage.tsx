@@ -302,7 +302,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
       )
       // Mantiene bajo los dedos el mismo punto del documento al acercar,
       // alejar o desplazar el centro del pellizco.
-      const view = calculatePinchView(start, distance, center)
+      const view = calculatePinchView(start, distance, center, MIN_ZOOM, MAX_ZOOM)
       engine.applyView(view.zoom, view.x, view.y)
     }
 
