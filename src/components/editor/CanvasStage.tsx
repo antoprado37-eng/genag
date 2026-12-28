@@ -7,6 +7,7 @@ import { createId, createImageNode } from '../../lib/document/factory'
 import { saveAsset } from '../../lib/storage/local'
 import { previewOfPage } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
+import { calculatePinchView, type PinchStart } from '../../lib/editor/pinch'
 
 type Props = {
   engineRef: RefObject<CanvasEngine | null>
@@ -14,13 +15,6 @@ type Props = {
   mobilePagesOpen?: boolean
 }
 
-type PinchStart = {
-  zoom: number
-  x: number
-  y: number
-  distance: number
-  center: { x: number; y: number }
-}
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
@@ -306,17 +300,10 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
         (first.clientX + second.clientX) / 2,
         (first.clientY + second.clientY) / 2,
       )
-      const nextZoom = clamp(start.zoom * (distance / start.distance), MIN_ZOOM, MAX_ZOOM)
-
-      // Mantiene bajo los dedos el mismo punto del documento mientras se
-      // agranda, y acompaña el desplazamiento del centro del pellizco.
-      const sceneX = (start.center.x - start.x) / start.zoom
-      const sceneY = (start.center.y - start.y) / start.zoom
-      engine.applyView(
-        nextZoom,
-        center.x - sceneX * nextZoom,
-        center.y - sceneY * nextZoom,
-      )
+      // Mantiene bajo los dedos el mismo punto del documento al acercar,
+      // alejar o desplazar el centro del pellizco.
+      const view = calculatePinchView(start, distance, center, MIN_ZOOM, MAX_ZOOM)
+      engine.applyView(view.zoom, view.x, view.y)
     }
 
     function onTouchEnd(event: TouchEvent) {
@@ -470,7 +457,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Alejar"
           disabled={!canZoomOut}
           onClick={() => engineRef.current?.zoomBy(1 / 1.5)}
-          className="rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Minus size={15} />
         </button>
@@ -479,7 +466,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           title="Ajustar a la pantalla"
           aria-label="Ajustar a la pantalla"
           onClick={() => engineRef.current?.resetView()}
-          className="min-w-[3.25rem] rounded-full px-1 py-1 text-xs font-medium tabular-nums text-violet-900 hover:bg-surface-2 hover:text-violet-950"
+          className="min-w-[3.25rem] rounded-full px-1 py-1 text-xs font-medium tabular-nums text-slate-300 hover:bg-surface-2 hover:text-slate-100"
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -507,7 +494,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Acercar"
           disabled={!canZoomIn}
           onClick={() => engineRef.current?.zoomBy(1.5)}
-          className="rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Plus size={15} />
         </button>
@@ -522,8 +509,8 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
               onClick={() => setSafeZones((value) => !value)}
               className={`rounded-full p-1.5 transition ${
                 safeZones
-                  ? 'bg-accent/20 text-violet-950'
-                  : 'text-violet-900 hover:bg-surface-2 hover:text-violet-950'
+                  ? 'bg-accent/20 text-slate-100'
+                  : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
               }`}
             >
               <Smartphone size={15} />
@@ -539,8 +526,8 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           onClick={() => setShowGrid((value) => !value)}
           className={`rounded-full p-1.5 transition ${
             showGrid
-              ? 'bg-accent/20 text-violet-950'
-              : 'text-violet-900 hover:bg-surface-2 hover:text-violet-950'
+              ? 'bg-accent/20 text-slate-100'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
           }`}
         >
           <LayoutGrid size={15} />
@@ -553,8 +540,8 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           onClick={toggleFullscreen}
           className={`rounded-full p-1.5 transition ${
             isFullscreen
-              ? 'bg-accent/20 text-violet-950'
-              : 'text-violet-900 hover:bg-surface-2 hover:text-violet-950'
+              ? 'bg-accent/20 text-slate-100'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
           }`}
         >
           {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -579,7 +566,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
             <PreviewThumb preview={previewOfPage(pageItem)} maxWidth={34} maxHeight={44} />
             <span
               className={`text-[10px] leading-none tabular-nums ${
-                index === activeIndex ? 'text-white' : 'text-violet-900/60'
+                index === activeIndex ? 'text-white' : 'text-slate-400'
               }`}
             >
               {index + 1}
@@ -593,7 +580,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Mover página a la izquierda"
           disabled={activeIndex === 0}
           onClick={() => moveActivePage(-1)}
-          className="shrink-0 rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <ArrowLeft size={15} />
         </button>
@@ -603,7 +590,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Mover página a la derecha"
           disabled={activeIndex >= doc.pages.length - 1}
           onClick={() => moveActivePage(1)}
-          className="shrink-0 rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <ArrowRight size={15} />
         </button>
@@ -613,7 +600,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Nueva página en blanco"
           disabled={doc.pages.length >= 20}
           onClick={addPage}
-          className="shrink-0 rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Plus size={15} />
         </button>
@@ -623,7 +610,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Duplicar esta página"
           disabled={doc.pages.length >= 20}
           onClick={duplicatePage}
-          className="shrink-0 rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Copy size={15} />
         </button>
@@ -633,7 +620,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Borrar esta página"
           disabled={doc.pages.length <= 1}
           onClick={deletePage}
-          className="shrink-0 rounded-full p-1.5 text-violet-900 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Trash2 size={15} />
         </button>
