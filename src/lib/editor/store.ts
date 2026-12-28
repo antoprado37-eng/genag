@@ -502,10 +502,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       children: selected.map((node) => structuredClone(node)),
     }
 
-    for (const node of selected) {
-      get().run({ type: 'removeNode', pageId: page.id, nodeId: node.id })
-    }
-    get().run({ type: 'addNode', pageId: page.id, node: group, index: firstIndex })
+    const commands: Command[] = [
+      ...selected.map((node) => ({ type: 'removeNode' as const, pageId: page.id, nodeId: node.id })),
+      { type: 'addNode', pageId: page.id, node: group, index: firstIndex },
+    ]
+    get().run({ type: 'batch', commands })
     set({ selection: [group.id] })
   },
 
@@ -517,15 +518,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!group || group.type !== 'group') return
     const index = page.nodes.indexOf(group)
 
-    group.children.forEach((child, childIndex) => {
-      get().run({
-        type: 'addNode',
+    const commands: Command[] = [
+      ...group.children.map((child, childIndex) => ({
+        type: 'addNode' as const,
         pageId: page.id,
         node: structuredClone(child),
         index: index + childIndex,
-      })
-    })
-    get().run({ type: 'removeNode', pageId: page.id, nodeId: group.id })
+      })),
+      { type: 'removeNode', pageId: page.id, nodeId: group.id },
+    ]
+    get().run({ type: 'batch', commands })
     set({ selection: group.children.map((child) => child.id) })
   },
 }))
