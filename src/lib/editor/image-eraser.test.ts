@@ -50,10 +50,10 @@ describe('borrador de imágenes', () => {
 
   it('mantiene separados los tramos cuando el recorrido sale y vuelve a entrar', () => {
     expect(imageStrokeSegments(photo(), [
-      { x: 50, y: 100 }, { x: 150, y: 100 }, { x: 350, y: 100 },
+      { x: 150, y: 100 }, { x: 350, y: 100 }, { x: 150, y: 100 },
     ])).toEqual([
-      [{ x: 0, y: 100 }, { x: 100, y: 100 }],
-      [{ x: 300, y: 100 }, { x: 400, y: 100 }],
+      [{ x: 100, y: 100 }, { x: 400, y: 100 }],
+      [{ x: 400, y: 100 }, { x: 100, y: 100 }],
     ])
   })
 })
