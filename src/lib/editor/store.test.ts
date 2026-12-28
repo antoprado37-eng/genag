@@ -251,3 +251,51 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 })
+
+
+describe('orden de capas en selección múltiple', () => {
+  const makeLayerDoc = (): DesignDocument => ({
+    version: 1,
+    id: 'doc-layers',
+    name: 'Capas',
+    pages: [{
+      id: 'page-layers',
+      width: 500,
+      height: 500,
+      background: '#ffffff',
+      nodes: [
+        rect('a', 0, 0, 20, 20),
+        rect('b', 30, 0, 20, 20),
+        rect('c', 60, 0, 20, 20),
+        rect('d', 90, 0, 20, 20),
+      ],
+    }],
+  })
+
+  it('lleva todos los seleccionados al frente y lo deshace en un paso', () => {
+    useEditorStore.getState().init(makeLayerDoc())
+    useEditorStore.getState().select(['b', 'c'])
+    useEditorStore.getState().moveSelection('front')
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'd', 'b', 'c'])
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+
+  it('avanza la selección un nivel sin cambiar su orden interno', () => {
+    useEditorStore.getState().init(makeLayerDoc())
+    useEditorStore.getState().select(['b', 'c'])
+    useEditorStore.getState().moveSelection('forward')
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'd', 'b', 'c'])
+  })
+
+  it('retrocede la selección un nivel sin cambiar su orden interno', () => {
+    useEditorStore.getState().init(makeLayerDoc())
+    useEditorStore.getState().select(['b', 'c'])
+    useEditorStore.getState().moveSelection('backward')
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['b', 'c', 'a', 'd'])
+  })
+})
