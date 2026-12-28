@@ -239,9 +239,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const { doc, selection } = get()
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
-    const commands = selection
-      .filter((nodeId) => page.nodes.some((node) => node.id === nodeId))
-      .map((nodeId) => ({ type: 'removeNode' as const, pageId: page.id, nodeId }))
+    const commands = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => ({ type: 'removeNode' as const, pageId: page.id, nodeId: node.id }))
     if (commands.length === 0) return
     get().run({ type: 'batch', commands })
     set({ selection: [] })
@@ -253,7 +253,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!page || selection.length === 0) return
 
     const copies = page.nodes
-      .filter((node) => selection.includes(node.id))
+      .filter((node) => selection.includes(node.id) && !node.locked)
       .map((node) => cloneNode(node))
     if (copies.length === 0) return
     get().run({
@@ -278,7 +278,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const { doc, selection, activePageIndex } = get()
     const page = currentPage(doc, activePageIndex)
     if (!page || selection.length === 0) return
-    const selected = page.nodes.filter((node) => selection.includes(node.id))
+    const selected = page.nodes.filter((node) => selection.includes(node.id) && !node.locked)
     if (selected.length === 0) return
     clipboard = selected.map((node) => structuredClone(node))
     pasteCount = 0
