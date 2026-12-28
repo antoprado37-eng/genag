@@ -133,6 +133,7 @@ Estados: `pendiente` · `en curso` · `hecho`.
 - [x] Dibujo: borrador que borra partes de imágenes con transparencia, tamaño ajustable y deshacer.
 - [x] Kit de marca: guardar logo, paleta de colores y tipografías localmente y reutilizarlos en diseños.
 - [x] Mockups editables de celular, remera y taza con área para reemplazar por una imagen.
+- [x] Mockups: insertar producto, marco y diseño como un conjunto con un solo Ctrl+Z.
 - [x] Favoritos de proyectos (marcar, filtrar y guardar localmente).
 - [x] Carpetas de proyectos (asignar, cambiar, quitar y filtrar localmente).
 - [x] PDF para imprenta: medidas físicas y sangrado configurable.
@@ -159,9 +160,9 @@ Estados: `pendiente` · `en curso` · `hecho`.
       antes que las plantillas.
 - [ ] Quitar fondo: seguir mejorando en fotos oscuras/realistas (hoy
       fp16 en el navegador; la primera vez descarga ~85 MB).
-- [ ] Packs: nombres lindos por ítem en los packs genéricos de 100
-      (sus catálogos solo traen números) y, si se quiere, los PNG duplicados
-      de los packs SVG.
+- [x] Packs: nombres descriptivos para ítems de packs genéricos de 100;
+      se conserva categoría y numeración útil para distinguir variantes.
+- [ ] Packs: revisar y, si corresponde, retirar PNG duplicados de los packs SVG.
 - [ ] Optimizar peso del repo (packs ~340 MB en `public/`): comprimir o
       bajar resolución donde se pueda sin perder calidad visible.
 
