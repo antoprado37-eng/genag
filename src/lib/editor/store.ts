@@ -273,15 +273,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     pasteCount += 1
     const offset = 24 * pasteCount
-    const created: string[] = []
-    for (const source of clipboard) {
+    const copies = clipboard.map((source) => {
       const copy = cloneNode(source, offset)
       copy.x = Math.min(page.width - copy.width, Math.max(0, copy.x))
       copy.y = Math.min(page.height - copy.height, Math.max(0, copy.y))
-      get().run({ type: 'addNode', pageId: page.id, node: copy })
-      created.push(copy.id)
-    }
-    if (created.length > 0) set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
+      return copy
+    })
+    if (copies.length === 0) return
+    get().run({
+      type: 'batch',
+      commands: copies.map((node) => ({ type: 'addNode' as const, pageId: page.id, node })),
+    })
+    const created = copies.map((node) => node.id)
+    set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
   },
 
   copyStyle: () => {
