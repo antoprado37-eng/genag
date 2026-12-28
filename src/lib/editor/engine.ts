@@ -688,16 +688,13 @@ export class CanvasEngine {
       return
     }
 
-    // Sin una foto seleccionada, borra el trazo que cruce cualquier parte
-    // del recorrido del borrador (no solo el punto inicial).
-    for (let i = this.page.nodes.length - 1; i >= 0; i--) {
-      const node = this.page.nodes[i]!
-      if (node.type !== 'path') continue
-      if (pathIntersectsEraseStroke(node, points, Math.max(6, this.drawWidth))) {
-        this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
-        return
-      }
-    }
+    // Sin una foto seleccionada, borra todos los trazos que cruce el
+    // recorrido completo. Un único lote permite recuperarlos con un Ctrl+Z.
+    const erased = this.page.nodes
+      .filter((node) => node.type === 'path' &&
+        pathIntersectsEraseStroke(node, points, Math.max(6, this.drawWidth)))
+      .map((node) => ({ type: 'removeNode' as const, pageId: this.page!.id, nodeId: node.id }))
+    if (erased.length) this.handlers.onChange({ type: 'batch', commands: erased })
   }
 
   private handlePathCreated(path: Path): void {
