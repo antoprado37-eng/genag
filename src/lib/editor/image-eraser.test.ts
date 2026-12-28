@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ImageNode } from '../document/schema'
-import { imagePointFromPage } from './image-eraser'
+import { imagePointFromPage, pathIntersectsEraseStroke } from './image-eraser'
 
 const photo = (patch: Partial<ImageNode> = {}): ImageNode => ({
   id: 'photo',
@@ -40,5 +40,25 @@ describe('borrador de imágenes', () => {
 
   it('no devuelve puntos fuera de la foto', () => {
     expect(imagePointFromPage(photo(), { x: 50, y: 100 })).toBeNull()
+  })
+})
+
+
+describe('borrador de trazos', () => {
+  const line = {
+    x: 10, y: 20, strokeWidth: 2,
+    points: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
+  }
+
+  it('borra cuando el recorrido cruza el trazo aunque empiece lejos', () => {
+    expect(pathIntersectsEraseStroke(line, [{ x: 50, y: 40 }, { x: 50, y: 18 }], 6)).toBe(true)
+  })
+
+  it('no borra trazos fuera del recorrido', () => {
+    expect(pathIntersectsEraseStroke(line, [{ x: 0, y: 80 }, { x: 100, y: 80 }], 6)).toBe(false)
+  })
+
+  it('detecta un toque con un solo punto', () => {
+    expect(pathIntersectsEraseStroke(line, [{ x: 60, y: 20 }], 6)).toBe(true)
   })
 })
