@@ -258,16 +258,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         const page = store.doc.pages[store.activePageIndex] ?? store.doc.pages[0]
         if (!page) return
         const [dx, dy] = delta
-        for (const nodeId of store.selection) {
-          const node = page.nodes.find((candidate) => candidate.id === nodeId)
-          if (!node || node.locked) continue
-          store.run({
-            type: 'updateNode',
-            pageId: page.id,
-            nodeId,
-            patch: { x: node.x + dx * step, y: node.y + dy * step },
-          })
-        }
+        store.nudgeSelection(dx, dy, step)
       }
     }
 
