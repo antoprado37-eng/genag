@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ImageNode } from '../document/schema'
-import { imagePointFromPage, pathIntersectsEraseStroke } from './image-eraser'
+import { imagePointFromPage, imageStrokeSegments, pathIntersectsEraseStroke } from './image-eraser'
 
 const photo = (patch: Partial<ImageNode> = {}): ImageNode => ({
   id: 'photo',
@@ -40,6 +40,21 @@ describe('borrador de imágenes', () => {
 
   it('no devuelve puntos fuera de la foto', () => {
     expect(imagePointFromPage(photo(), { x: 50, y: 100 })).toBeNull()
+  })
+
+  it('borra un recorrido que entra desde fuera de los bordes', () => {
+    expect(imageStrokeSegments(photo(), [{ x: 50, y: 100 }, { x: 350, y: 100 }])).toEqual([
+      [{ x: 0, y: 100 }, { x: 400, y: 100 }],
+    ])
+  })
+
+  it('mantiene separados los tramos cuando el recorrido sale y vuelve a entrar', () => {
+    expect(imageStrokeSegments(photo(), [
+      { x: 50, y: 100 }, { x: 150, y: 100 }, { x: 350, y: 100 },
+    ])).toEqual([
+      [{ x: 0, y: 100 }, { x: 100, y: 100 }],
+      [{ x: 300, y: 100 }, { x: 400, y: 100 }],
+    ])
   })
 })
 
