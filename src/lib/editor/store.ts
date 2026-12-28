@@ -343,10 +343,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
-    const selected = new Set(selection)
+    // Los elementos bloqueados nunca participan en cambios de orden.
+    const movableIds = new Set(
+      page.nodes.filter((node) => selection.includes(node.id) && !node.locked).map((node) => node.id),
+    )
     const ordered = page.nodes.map((node) => node.id)
-    const next = ordered.filter((id) => selected.has(id))
-    const rest = ordered.filter((id) => !selected.has(id))
+    const next = ordered.filter((id) => movableIds.has(id))
+    const rest = ordered.filter((id) => !movableIds.has(id))
     if (next.length === 0 || next.length === ordered.length) return
 
     let target: string[]
@@ -358,13 +361,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       target = [...ordered]
       if (direction === 'forward') {
         for (let i = target.length - 2; i >= 0; i -= 1) {
-          if (selected.has(target[i]!) && !selected.has(target[i + 1]!)) {
+          if (movableIds.has(target[i]!) && !movableIds.has(target[i + 1]!)) {
             ;[target[i], target[i + 1]] = [target[i + 1]!, target[i]!]
           }
         }
       } else {
         for (let i = 1; i < target.length; i += 1) {
-          if (selected.has(target[i]!) && !selected.has(target[i - 1]!)) {
+          if (movableIds.has(target[i]!) && !movableIds.has(target[i - 1]!)) {
             ;[target[i], target[i - 1]] = [target[i - 1]!, target[i]!]
           }
         }
@@ -372,6 +375,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
 
     const commands = target.flatMap((nodeId, index) => {
+      if (!movableIds.has(nodeId)) return []
       const currentIndex = page.nodes.findIndex((node) => node.id === nodeId)
       return currentIndex === index ? [] : [{ type: 'moveNode' as const, pageId: page.id, nodeId, toIndex: index }]
     })
@@ -449,7 +453,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   replaceText: (from, to) => {
     const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
-    const commands = textReplacementPatches(page.nodes, from, to).map(({ nodeId, patch }) => ({
+    const editableNodes = page.nodes.filter((node) => !node.locked)
+    const commands = textReplacementPatches(editableNodes, from, to).map(({ nodeId, patch }) => ({
       type: 'updateNode' as const,
       pageId: page.id,
       nodeId,
