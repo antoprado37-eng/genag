@@ -93,14 +93,22 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** Pone en 255 el alfa transparente que no se conecta con el borde. */
-function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: number) {
+export function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: number) {
   const total = width * height
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || total > alpha.length) {
+    throw new Error('Dimensiones inválidas para la máscara')
+  }
+
+  // Una cola tipada evita el enorme overhead de un Array<number> en fotos grandes.
+  // Cada píxel entra como máximo una vez, así que total posiciones alcanzan.
   const seen = new Uint8Array(total)
-  const stack: number[] = []
+  const queue = new Uint32Array(total)
+  let head = 0
+  let tail = 0
   const seed = (index: number) => {
     if (!seen[index] && (alpha[index] ?? 255) < 80) {
       seen[index] = 1
-      stack.push(index)
+      queue[tail++] = index
     }
   }
   for (let x = 0; x < width; x++) {
@@ -111,8 +119,8 @@ function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: numb
     seed(y * width)
     seed(y * width + width - 1)
   }
-  while (stack.length > 0) {
-    const index = stack.pop()!
+  while (head < tail) {
+    const index = queue[head++]!
     const x = index % width
     if (x > 0) seed(index - 1)
     if (x < width - 1) seed(index + 1)
