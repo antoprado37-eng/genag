@@ -315,22 +315,39 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
-    const nodeId = selection[0]
-    if (!nodeId) return
-    const index = page.nodes.findIndex((node) => node.id === nodeId)
-    if (index < 0) return
+    const selected = new Set(selection)
+    const ordered = page.nodes.map((node) => node.id)
+    const next = ordered.filter((id) => selected.has(id))
+    const rest = ordered.filter((id) => !selected.has(id))
+    if (next.length === 0 || next.length === ordered.length) return
 
-    const last = page.nodes.length - 1
-    const target =
-      direction === 'front'
-        ? last
-        : direction === 'back'
-          ? 0
-          : direction === 'forward'
-            ? Math.min(index + 1, last)
-            : Math.max(index - 1, 0)
+    let target: string[]
+    if (direction === 'front') {
+      target = [...rest, ...next]
+    } else if (direction === 'back') {
+      target = [...next, ...rest]
+    } else {
+      target = [...ordered]
+      if (direction === 'forward') {
+        for (let i = target.length - 2; i >= 0; i -= 1) {
+          if (selected.has(target[i]!) && !selected.has(target[i + 1]!)) {
+            ;[target[i], target[i + 1]] = [target[i + 1]!, target[i]!]
+          }
+        }
+      } else {
+        for (let i = 1; i < target.length; i += 1) {
+          if (selected.has(target[i]!) && !selected.has(target[i - 1]!)) {
+            ;[target[i], target[i - 1]] = [target[i - 1]!, target[i]!]
+          }
+        }
+      }
+    }
 
-    get().run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
+    const commands = target.flatMap((nodeId, index) => {
+      const currentIndex = page.nodes.findIndex((node) => node.id === nodeId)
+      return currentIndex === index ? [] : [{ type: 'moveNode' as const, pageId: page.id, nodeId, toIndex: index }]
+    })
+    if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
   alignSelection: (edge) => {
