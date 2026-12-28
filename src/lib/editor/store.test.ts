@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { SceneNode } from '../document/schema'
-import { distributePatches, textReplacementPatches } from './store'
+import type { DesignDocument, SceneNode } from '../document/schema'
+import { distributePatches, textReplacementPatches, useEditorStore } from './store'
 
 function rect(
   id: string,
@@ -111,5 +111,51 @@ describe('distribuir selección', () => {
     ])
     expect(textReplacementPatches([textNode('a', 'Hola')], '', 'X')).toEqual([])
     expect(textReplacementPatches([textNode('a', 'Hola')], 'Hola', 'Hola')).toEqual([])
+  })
+})
+
+
+describe('actualizaciones asíncronas por nodo', () => {
+  it('actualiza el nodo original aunque haya cambiado la selección', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc',
+      name: 'Prueba',
+      pages: [{
+        id: 'page-a',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('foto-original', 0, 0, 100, 100), rect('otra-foto', 120, 0, 100, 100)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['otra-foto'])
+
+    useEditorStore.getState().patchNodeById('page-a', 'foto-original', { x: 42 })
+
+    const nodes = useEditorStore.getState().doc.pages[0]!.nodes
+    expect(nodes.find((node) => node.id === 'foto-original')?.x).toBe(42)
+    expect(nodes.find((node) => node.id === 'otra-foto')?.x).toBe(120)
+  })
+
+  it('ignora un nodo que ya no existe', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc',
+      name: 'Prueba',
+      pages: [{
+        id: 'page-a',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('foto', 0, 0, 100, 100)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+
+    useEditorStore.getState().patchNodeById('page-a', 'eliminado', { x: 42 })
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes[0]!.x).toBe(0)
   })
 })
