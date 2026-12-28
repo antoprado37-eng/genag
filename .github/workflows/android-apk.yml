@@ -2,6 +2,9 @@ name: Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - design/identidad-oscura-elegante
 
 jobs:
   build-apk:
