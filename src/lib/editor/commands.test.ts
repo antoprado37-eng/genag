@@ -246,6 +246,17 @@ describe('invertCommand', () => {
     ).toBeNull()
   })
 
+  it('mantiene intactos los nodos bloqueados al cambiar el tamaño de página', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const locked = { ...createRectNode(page), id: 'locked-scale', locked: true, x: 123, y: 234, width: 321, height: 123 }
+    const editable = { ...createRectNode(page), id: 'editable-scale', x: 100, y: 50, width: 200, height: 80 }
+    const withNodes = applyCommand(applyCommand(doc, { type: 'addNode', pageId, node: locked }), { type: 'addNode', pageId, node: editable })
+    const resized = applyCommand(withNodes, { type: 'setPageSize', pageId, width: 2160, height: 1080 })
+    expect(resized.pages[0]!.nodes.find((node) => node.id === locked.id)).toEqual(locked)
+    expect(resized.pages[0]!.nodes.find((node) => node.id === editable.id)).toMatchObject({ x: 200, y: 50, width: 400, height: 80 })
+  })
+
   it('agrega y quita páginas, y deshace ambas operaciones', () => {
     const { doc, pageId } = setup()
     const newPage = { id: 'p2', width: 500, height: 700, background: '#ffffff', nodes: [] }
