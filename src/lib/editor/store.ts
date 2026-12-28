@@ -585,7 +585,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, activePageIndex)
     if (!page || selection.length !== 1) return
     const group = page.nodes.find((node) => node.id === selection[0])
-    if (!group || group.type !== 'group') return
+    if (!group || group.type !== 'group' || group.locked) return
     const index = page.nodes.indexOf(group)
 
     const commands: Command[] = [
