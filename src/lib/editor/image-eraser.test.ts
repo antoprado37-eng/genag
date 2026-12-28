@@ -62,3 +62,8 @@ describe('borrador de trazos', () => {
     expect(pathIntersectsEraseStroke(line, [{ x: 60, y: 20 }], 6)).toBe(true)
   })
 })
+
+
+  it('no confunde segmentos paralelos y separados', () => {
+    expect(pathIntersectsEraseStroke(line, [{ x: 0, y: 80 }, { x: 100, y: 80 }], 2)).toBe(false)
+  })
