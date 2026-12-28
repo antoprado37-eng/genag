@@ -43,10 +43,11 @@ describe('borrador de imágenes', () => {
   })
 })
 
-
 describe('borrador de trazos', () => {
   const line = {
-    x: 10, y: 20, strokeWidth: 2,
+    x: 10,
+    y: 20,
+    strokeWidth: 2,
     points: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
   }
 
@@ -61,7 +62,6 @@ describe('borrador de trazos', () => {
   it('detecta un toque con un solo punto', () => {
     expect(pathIntersectsEraseStroke(line, [{ x: 60, y: 20 }], 6)).toBe(true)
   })
-})
 
   it('no confunde segmentos paralelos y separados', () => {
     expect(pathIntersectsEraseStroke(line, [{ x: 0, y: 80 }, { x: 100, y: 80 }], 2)).toBe(false)
