@@ -181,15 +181,18 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
       })
 
     case 'removeNode':
-      return mapPage(doc, command.pageId, (page) => ({
-        ...page,
-        nodes: page.nodes.filter((node) => node.id !== command.nodeId),
-      }))
+      return mapPage(doc, command.pageId, (page) => {
+        const target = findNode(page, command.nodeId)
+        if (!target || target.locked) return page
+        return { ...page, nodes: page.nodes.filter((node) => node.id !== command.nodeId) }
+      })
 
     case 'updateNode':
       return mapPage(doc, command.pageId, (page) => {
         const patch = withoutUndefined(command.patch)
         if (Object.keys(patch).length === 0) return page
+        const target = findNode(page, command.nodeId)
+        if (!target || target.locked) return page
         return {
           ...page,
           nodes: page.nodes.map((node) =>
@@ -209,7 +212,7 @@ export function applyCommand(doc: DesignDocument, command: Command): DesignDocum
     case 'moveNode':
       return mapPage(doc, command.pageId, (page) => {
         const from = page.nodes.findIndex((node) => node.id === command.nodeId)
-        if (from < 0) return page
+        if (from < 0 || page.nodes[from]!.locked) return page
         const nodes = page.nodes.slice()
         const [node] = nodes.splice(from, 1)
         if (!node) return page
@@ -302,13 +305,13 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
     case 'removeNode': {
       const index = page.nodes.findIndex((node) => node.id === command.nodeId)
       const node = index >= 0 ? page.nodes[index] : undefined
-      if (!node) return null
+      if (!node || node.locked) return null
       return { type: 'addNode', pageId: command.pageId, node, index }
     }
 
     case 'updateNode': {
       const node = findNode(page, command.nodeId)
-      if (!node) return null
+      if (!node || node.locked) return null
       const patch: Record<string, unknown> = {}
       for (const key of Object.keys(command.patch)) {
         patch[key] = (node as unknown as Record<string, unknown>)[key]
@@ -324,7 +327,7 @@ export function invertCommand(doc: DesignDocument, command: Command): Command | 
 
     case 'moveNode': {
       const from = page.nodes.findIndex((node) => node.id === command.nodeId)
-      if (from < 0) return null
+      if (from < 0 || page.nodes[from]!.locked) return null
       if (from === command.toIndex) return null
       return { type: 'moveNode', pageId: command.pageId, nodeId: command.nodeId, toIndex: from }
     }
