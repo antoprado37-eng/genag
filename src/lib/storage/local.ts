@@ -9,6 +9,9 @@ const PROJECT_PREFIX = 'proyecto:'
 const ASSET_PREFIX = 'activo:'
 const SNAPSHOT_PREFIX = 'snap:'
 const TEMPLATE_PREFIX = 'plantilla:'
+const FAVORITE_PREFIX = 'favorito:'
+const FOLDER_PREFIX = 'carpeta:'
+const BRAND_KIT_KEY = 'marca:principal'
 const MAX_SNAPSHOTS_PER_DESIGN = 8
 
 type StoredRecord = {
@@ -17,6 +20,9 @@ type StoredRecord = {
   doc?: DesignDocument
   template?: CustomTemplate
   asset?: StoredAsset
+  favorite?: boolean
+  folder?: string
+  brandKit?: BrandKit
 }
 
 export type ProjectSummary = {
@@ -26,6 +32,8 @@ export type ProjectSummary = {
   height: number
   updatedAt: number
   preview: Preview
+  favorite: boolean
+  folder: string | null
 }
 
 const projectKey = (id: string): string => `${PROJECT_PREFIX}${id}`
@@ -38,6 +46,14 @@ export type StoredAsset = {
   width: number
   height: number
   updatedAt: number
+}
+
+/** Identidad reutilizable de una marca, guardada solo en este dispositivo. */
+export type BrandKit = {
+  name: string
+  colors: string[]
+  fonts: string[]
+  logoAssetId: string | null
 }
 
 const assetKey = (id: string): string => `${ASSET_PREFIX}${id}`
@@ -104,6 +120,32 @@ export async function saveAsset(asset: Omit<StoredAsset, 'updatedAt'>): Promise<
   db.close()
 }
 
+/** Guarda el kit de marca localmente, sin cuenta ni servicio externo. */
+export async function saveBrandKit(brandKit: BrandKit): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({ key: BRAND_KIT_KEY, updatedAt: Date.now(), brandKit })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar el kit de marca'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado cancelado'))
+  })
+  db.close()
+}
+
+/** Recupera el kit de marca del dispositivo. */
+export async function loadBrandKit(): Promise<BrandKit | null> {
+  const db = await openDb()
+  const record = await new Promise<StoredRecord | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).get(BRAND_KIT_KEY)
+    request.onsuccess = () => resolve(request.result as StoredRecord | undefined)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer el kit de marca'))
+  })
+  db.close()
+  return record?.brandKit ?? null
+}
+
 /** Lista las imágenes guardadas, de la más reciente a la más vieja. */
 export async function listAssets(): Promise<StoredAsset[]> {
   const db = await openDb()
@@ -168,6 +210,8 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   })
   db.close()
 
+  const favorites = new Set(records.filter((record) => record.key.startsWith(FAVORITE_PREFIX) && record.favorite).map((record) => record.key.slice(FAVORITE_PREFIX.length)))
+  const folders = new Map(records.filter((record) => record.key.startsWith(FOLDER_PREFIX) && record.folder).map((record) => [record.key.slice(FOLDER_PREFIX.length), record.folder!]))
   const byId = new Map<string, ProjectSummary>()
   let current: ProjectSummary | null = null
 
@@ -181,6 +225,8 @@ export async function listProjects(): Promise<ProjectSummary[]> {
       height: doc.pages[0].height,
       updatedAt: record.updatedAt,
       preview: previewOf(doc),
+      favorite: favorites.has(doc.id),
+      folder: folders.get(doc.id) ?? null,
     }
     if (record.key === CURRENT_KEY) {
       current = summary
@@ -196,6 +242,39 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   if (current && !byId.has(current.id)) byId.set(current.id, current)
 
   return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/** Marca o desmarca un proyecto como favorito, sin modificar el diseño. */
+export async function toggleProjectFavorite(id: string, favorite: boolean): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    const key = FAVORITE_PREFIX + id
+    if (favorite) store.put({ key, updatedAt: Date.now(), favorite: true })
+    else store.delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo actualizar el favorito'))
+    tx.onabort = () => reject(tx.error ?? new Error('Actualización cancelada'))
+  })
+  db.close()
+}
+
+/** Asigna un proyecto a una carpeta local o lo deja sin carpeta. */
+export async function setProjectFolder(id: string, folder: string | null): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    const key = FOLDER_PREFIX + id
+    const name = folder?.trim().slice(0, 40)
+    if (name) store.put({ key, updatedAt: Date.now(), folder: name })
+    else store.delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo mover el proyecto'))
+    tx.onabort = () => reject(tx.error ?? new Error('Movimiento cancelado'))
+  })
+  db.close()
 }
 
 /** Devuelve el documento completo de un proyecto guardado. */
@@ -371,6 +450,82 @@ export async function deleteCustomTemplate(id: string): Promise<void> {
     tx.objectStore(STORE).delete(`${TEMPLATE_PREFIX}${id}`)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar la plantilla'))
+  })
+  db.close()
+}
+
+
+/** Clip de video guardado como Blob en IndexedDB; el documento solo conserva su ID. */
+export type StoredVideoAsset = {
+  id: string
+  name: string
+  blob: Blob
+  mimeType: string
+  duration: number
+  width: number
+  height: number
+  updatedAt: number
+}
+
+const videoAssetKey = (id: string): string => `video:${id}`
+
+/** Guarda el archivo original sin convertirlo a base64 ni inflar el documento. */
+export async function saveVideoAsset(
+  asset: Omit<StoredVideoAsset, 'updatedAt'>,
+): Promise<void> {
+  const db = await openDb()
+  const updatedAt = Date.now()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put({
+      key: videoAssetKey(asset.id),
+      updatedAt,
+      video: { ...asset, updatedAt },
+    })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar el video'))
+    tx.onabort = () => reject(tx.error ?? new Error('Guardado del video cancelado'))
+  })
+  db.close()
+}
+
+/** Recupera el archivo original para reproducirlo o exportarlo. */
+export async function loadVideoAsset(id: string): Promise<StoredVideoAsset | null> {
+  const db = await openDb()
+  const record = await new Promise<{ video?: StoredVideoAsset } | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).get(videoAssetKey(id))
+    request.onsuccess = () => resolve(request.result as { video?: StoredVideoAsset } | undefined)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer el video'))
+  })
+  db.close()
+  return record?.video ?? null
+}
+
+/** Lista los clips importados en este dispositivo. */
+export async function listVideoAssets(): Promise<StoredVideoAsset[]> {
+  const db = await openDb()
+  const records = await new Promise<Array<{ key: string; video?: StoredVideoAsset }>>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const request = tx.objectStore(STORE).getAll()
+    request.onsuccess = () => resolve(request.result as typeof records)
+    request.onerror = () => reject(request.error ?? new Error('No se pudo leer la biblioteca de videos'))
+  })
+  db.close()
+  return records
+    .filter((record) => record.key.startsWith('video:') && record.video)
+    .map((record) => record.video!)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/** Elimina el archivo de la biblioteca; no modifica proyectos ya guardados. */
+export async function deleteVideoAsset(id: string): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(videoAssetKey(id))
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('No se pudo borrar el video'))
   })
   db.close()
 }
