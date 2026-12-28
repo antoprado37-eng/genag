@@ -38,7 +38,7 @@ import type { Command } from './commands'
 import { keyframeAt, motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
 import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
 import { loadVideoAsset } from '../storage/local'
-import { eraseImageStroke } from './image-eraser'
+import { eraseImageStroke, pathIntersectsEraseStroke } from './image-eraser'
 
 export type Guide = {
   orientation: 'vertical' | 'horizontal'
@@ -688,27 +688,12 @@ export class CanvasEngine {
       return
     }
 
-    // Sin una foto seleccionada, conserva el borrador clásico de trazos.
-    const point = points[0]!
+    // Sin una foto seleccionada, borra el trazo que cruce cualquier parte
+    // del recorrido del borrador (no solo el punto inicial).
     for (let i = this.page.nodes.length - 1; i >= 0; i--) {
       const node = this.page.nodes[i]!
       if (node.type !== 'path') continue
-      const tolerance = node.strokeWidth / 2 + 8
-      let hit = false
-      for (let j = 1; j < node.points.length && !hit; j++) {
-        const a = node.points[j - 1]!
-        const b = node.points[j]!
-        const ax = node.x + a.x
-        const ay = node.y + a.y
-        const bx = node.x + b.x
-        const by = node.y + b.y
-        const dx = bx - ax
-        const dy = by - ay
-        const lenSq = dx * dx + dy * dy
-        const t = lenSq > 0 ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / lenSq)) : 0
-        if (Math.hypot(point.x - (ax + dx * t), point.y - (ay + dy * t)) <= tolerance) hit = true
-      }
-      if (hit) {
+      if (pathIntersectsEraseStroke(node, points, Math.max(6, this.drawWidth))) {
         this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
         return
       }
