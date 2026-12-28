@@ -289,7 +289,7 @@ describe('acciones múltiples con historial atómico', () => {
     useEditorStore.getState().select(['a', 'b'])
     useEditorStore.getState().groupSelection()
     const group = useEditorStore.getState().doc.pages[0]!.nodes[0]!
-    useEditorStore.getState().run({ type: 'updateNode', pageId: 'page-1', nodeId: group.id, patch: { locked: true } })
+    useEditorStore.getState().run({ type: 'updateNode', pageId: 'page-atomic', nodeId: group.id, patch: { locked: true } })
     useEditorStore.getState().select([group.id])
     useEditorStore.getState().ungroupSelection()
     const nodes = useEditorStore.getState().doc.pages[0]!.nodes
