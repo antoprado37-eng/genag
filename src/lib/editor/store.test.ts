@@ -363,3 +363,36 @@ describe('cortar selección', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 })
+
+
+describe('inserción de varios nodos', () => {
+  it('agrega un mockup completo con una sola acción de deshacer', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc-mockup',
+      name: 'Mockup',
+      pages: [{
+        id: 'page-mockup',
+        width: 900,
+        height: 900,
+        background: '#ffffff',
+        nodes: [],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().addNodes([
+      rect('producto', 0, 0, 300, 500),
+      rect('marco', 20, 20, 260, 420),
+      rect('diseño', 30, 30, 240, 400),
+    ])
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual([
+      'producto', 'marco', 'diseño',
+    ])
+    expect(useEditorStore.getState().selection).toEqual(['diseño'])
+
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(0)
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+})
