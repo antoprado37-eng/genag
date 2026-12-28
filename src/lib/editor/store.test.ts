@@ -283,6 +283,19 @@ describe('acciones múltiples con historial atómico', () => {
     expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b'])
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
+
+  it('no desagrupa un grupo bloqueado ni duplica sus hijos', () => {
+    useEditorStore.getState().init(makeDoc())
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().groupSelection()
+    const group = useEditorStore.getState().doc.pages[0]!.nodes[0]!
+    useEditorStore.getState().run({ type: 'updateNode', pageId: 'page-1', nodeId: group.id, patch: { locked: true } })
+    useEditorStore.getState().select([group.id])
+    useEditorStore.getState().ungroupSelection()
+    const nodes = useEditorStore.getState().doc.pages[0]!.nodes
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]).toMatchObject({ id: group.id, type: 'group', locked: true })
+  })
 })
 
 
