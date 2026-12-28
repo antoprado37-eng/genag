@@ -329,3 +329,37 @@ describe('mover selección con teclado', () => {
     expect(useEditorStore.getState().canUndo).toBe(false)
   })
 })
+
+
+describe('cortar selección', () => {
+  it('corta varios elementos, permite pegarlos y restaura todo con un solo deshacer', () => {
+    const doc: DesignDocument = {
+      version: 1,
+      id: 'doc-cut',
+      name: 'Cortar',
+      pages: [{
+        id: 'page-cut',
+        width: 500,
+        height: 500,
+        background: '#ffffff',
+        nodes: [rect('a', 10, 20, 30, 30), rect('b', 60, 70, 30, 30), rect('c', 100, 100, 30, 30)],
+      }],
+    }
+    useEditorStore.getState().init(doc)
+    useEditorStore.getState().select(['a', 'b'])
+    useEditorStore.getState().cutSelection()
+
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['c'])
+    expect(useEditorStore.getState().selection).toEqual([])
+    expect(useEditorStore.getState().canUndo).toBe(true)
+
+    useEditorStore.getState().pasteClipboard()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(3)
+
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes).toHaveLength(1)
+    useEditorStore.getState().undo()
+    expect(useEditorStore.getState().doc.pages[0]!.nodes.map((node) => node.id)).toEqual(['a', 'b', 'c'])
+    expect(useEditorStore.getState().canUndo).toBe(false)
+  })
+})
