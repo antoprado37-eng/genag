@@ -27,6 +27,7 @@ type EditorState = {
   redo: () => void
   select: (ids: string[]) => void
   patchSelection: (patch: NodePatch) => void
+  patchNodeById: (pageId: string, nodeId: string, patch: NodePatch) => void
   addNode: (node: SceneNode) => void
   setName: (name: string) => void
   deleteSelection: () => void
@@ -199,6 +200,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     for (const nodeId of selection) {
       get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
     }
+  },
+
+  // Las tareas asíncronas deben actualizar el nodo original, no la selección actual.
+  patchNodeById: (pageId, nodeId, patch) => {
+    const page = get().doc.pages.find((item) => item.id === pageId)
+    if (!page || !page.nodes.some((node) => node.id === nodeId)) return
+    get().run({ type: 'updateNode', pageId, nodeId, patch })
   },
 
   addNode: (node) => {
