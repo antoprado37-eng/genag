@@ -35,8 +35,10 @@ import type {
   TextShadow,
 } from '../document/schema'
 import type { Command } from './commands'
-import { motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
+import { keyframeAt, motionAt, motionEndTime, REST_MOTION, type MotionState } from './motion'
 import { defaultVideoQuality, pickVideoMimeType, VIDEO_MAX_SIDE, type VideoQuality } from '../export/video'
+import { loadVideoAsset } from '../storage/local'
+import { eraseImageStroke, pathIntersectsEraseStroke } from './image-eraser'
 
 export type Guide = {
   orientation: 'vertical' | 'horizontal'
@@ -357,13 +359,12 @@ export class CanvasEngine {
     })
     this.canvas.on('path:created', ({ path }) => this.handlePathCreated(path as unknown as Path))
     this.canvas.on('mouse:down', ({ e }) => {
-      if (this.canvas.isDrawingMode) {
-        this.isStroking = true
-        this.drawingPoints = [this.pagePointFromEvent(e)]
-      }
+      if (!this.canvas.isDrawingMode && !this.eraserMode) return
+      this.isStroking = true
+      this.drawingPoints = [this.pagePointFromEvent(e)]
     })
     this.canvas.on('mouse:move', ({ e }) => {
-      if (!this.isStroking || !this.canvas.isDrawingMode) return
+      if (!this.isStroking || (!this.canvas.isDrawingMode && !this.eraserMode)) return
       const point = this.pagePointFromEvent(e)
       const last = this.drawingPoints[this.drawingPoints.length - 1]
       if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 2) {
@@ -371,41 +372,11 @@ export class CanvasEngine {
       }
     })
     this.canvas.on('mouse:up', ({ e }) => {
-      if (this.isStroking && this.canvas.isDrawingMode) {
+      if (this.isStroking && (this.canvas.isDrawingMode || this.eraserMode)) {
         this.drawingPoints.push(this.pagePointFromEvent(e))
+        if (this.eraserMode) void this.finishEraseStroke()
       }
       this.isStroking = false
-    })
-    this.canvas.on('mouse:down', ({ e }) => {
-      if (!this.eraserMode || !this.page) return
-      const point = this.pagePointFromEvent(e)
-      // El borrador busca el último trazo que pasa cerca del toque
-      // (tolerancia generosa para el dedo), sin depender del hit-test fino.
-      for (let i = this.page.nodes.length - 1; i >= 0; i--) {
-        const node = this.page.nodes[i]!
-        if (node.type !== 'path') continue
-        const tolerance = node.strokeWidth / 2 + 8
-        let hit = false
-        for (let j = 1; j < node.points.length && !hit; j++) {
-          const a = node.points[j - 1]!
-          const b = node.points[j]!
-          const ax = node.x + a.x
-          const ay = node.y + a.y
-          const bx = node.x + b.x
-          const by = node.y + b.y
-          const dx = bx - ax
-          const dy = by - ay
-          const lenSq = dx * dx + dy * dy
-          const t = lenSq > 0 ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / lenSq)) : 0
-          const px = ax + dx * t
-          const py = ay + dy * t
-          if (Math.hypot(point.x - px, point.y - py) <= tolerance) hit = true
-        }
-        if (hit) {
-          this.handlers.onChange({ type: 'removeNode', pageId: this.page.id, nodeId: node.id })
-          return
-        }
-      }
     })
     this.canvas.on('text:editing:exited', ({ target }) => this.handleModified(target))
     this.canvas.on('object:moving', ({ target }) => this.snapMoving(target))
@@ -679,6 +650,7 @@ export class CanvasEngine {
   setDrawing(mode: { color: string; width: number; eraser: boolean } | null): void {
     if (this.disposed) return
     this.eraserMode = mode?.eraser === true
+    if (mode) this.drawWidth = mode.width
     if (!mode || mode.eraser) {
       this.canvas.isDrawingMode = false
       this.canvas.selection = !mode
@@ -692,6 +664,37 @@ export class CanvasEngine {
     this.canvas.freeDrawingBrush = brush
     this.canvas.isDrawingMode = true
     this.canvas.selection = false
+  }
+
+  private async finishEraseStroke(): Promise<void> {
+    const points = this.drawingPoints
+    this.drawingPoints = []
+    if (!this.page || points.length < 1 || this.motionTime !== null) return
+    const active = this.canvas.getActiveObject()
+    const selectedId = active ? this.ids.get(active) : undefined
+    const selected = this.page.nodes.find((node) => node.id === selectedId)
+    if (selected?.type === 'image' && selected.mediaType !== 'video' && !selected.locked) {
+      try {
+        const src = await eraseImageStroke(selected, points, Math.max(6, this.drawWidth))
+        this.handlers.onChange({
+          type: 'updateNode',
+          pageId: this.page.id,
+          nodeId: selected.id,
+          patch: { src },
+        })
+      } catch {
+        // Si la imagen remota no permite edición local, no se altera el diseño.
+      }
+      return
+    }
+
+    // Sin una foto seleccionada, borra todos los trazos que cruce el
+    // recorrido completo. Un único lote permite recuperarlos con un Ctrl+Z.
+    const erased = this.page.nodes
+      .filter((node) => node.type === 'path' &&
+        pathIntersectsEraseStroke(node, points, Math.max(6, this.drawWidth)))
+      .map((node) => ({ type: 'removeNode' as const, pageId: this.page!.id, nodeId: node.id }))
+    if (erased.length) this.handlers.onChange({ type: 'batch', commands: erased })
   }
 
   private handlePathCreated(path: Path): void {
@@ -764,6 +767,23 @@ export class CanvasEngine {
     if (this.motionTime !== null) this.setMotionTime(null)
   }
 
+  /** Sustituye temporalmente la portada de un clip por su fotograma actual. */
+  setVideoFrame(nodeId: string, video: HTMLVideoElement | null): void {
+    const object = this.objects.get(nodeId)
+    if (!(object instanceof FabricImage)) return
+    const page = this.page
+    const node = page?.nodes.find((item) => item.id === nodeId)
+    if (!node || node.type !== 'image' || node.mediaType !== 'video') return
+    const poster = this.elementCache.get(nodeId)
+    if (video) {
+      if (object.getElement() !== video) object.setElement(video)
+    } else {
+      if (poster && object.getElement() !== poster) object.setElement(poster)
+      this.applyImage(object, node)
+    }
+    this.canvas.requestRenderAll()
+  }
+
   /**
    * Graba las animaciones como video, en el navegador y sin servicios
    * externos. Mientras graba, el lienzo pasa al tamaño real de la página.
@@ -774,7 +794,7 @@ export class CanvasEngine {
     quality?: VideoQuality
     onProgress?: (progress: number) => void
     /** Escenas (páginas) en orden; reemplaza a `duration` si viene. */
-    scenes?: Array<{ page: Page; duration: number }>
+    scenes?: Array<{ page: Page; duration: number; transition?: 'none' | 'fade' }>
     /** Pistas de audio ya mezcladas para sumar al video. */
     audioTracks?: MediaStreamTrack[]
   }): Promise<RecordedVideo> {
@@ -815,6 +835,15 @@ export class CanvasEngine {
     // esté redibujando la ventana y saldría entrecortada.
     let stream: MediaStream | undefined
     const chunks: Blob[] = []
+    const clipVideos = new Map<string, Array<{
+      node: ImageNode
+      element: HTMLVideoElement
+      url: string
+      start: number
+      end: number
+      reverse: boolean
+      capture?: MediaStream
+    }>>()
     // `renderCanvas` dibuja el fondo y los elementos sobre cualquier contexto.
     // No está en los tipos públicos de Fabric, por eso el cast.
     const renderer = this.canvas as unknown as {
@@ -829,8 +858,59 @@ export class CanvasEngine {
       const outputContext = output.getContext('2d')
       if (!outputContext) throw new Error('No se pudo preparar el video.')
       renderer.skipControlsDrawing = true
+      // Preparar los clips antes de iniciar MediaRecorder: agregar pistas de
+      // audio después de recorder.start provoca InvalidModificationError.
+      for (const scene of scenes) {
+        const prepared: Array<{
+          node: ImageNode
+          element: HTMLVideoElement
+          url: string
+          start: number
+          end: number
+          reverse: boolean
+          capture?: MediaStream
+        }> = []
+        for (const node of scene.page.nodes) {
+          if (node.type !== 'image' || node.mediaType !== 'video' || !node.videoAssetId) continue
+          const asset = await loadVideoAsset(node.videoAssetId)
+          if (!asset) throw new Error(`No se encontró el clip "${node.id}" en este dispositivo.`)
+          const url = URL.createObjectURL(asset.blob)
+          const element = document.createElement('video')
+          element.preload = 'auto'
+          element.playsInline = true
+          element.muted = node.videoMuted ?? false
+          element.volume = node.videoVolume ?? 1
+          element.src = url
+          await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error('El clip tardó demasiado en cargarse.')), 15000)
+            element.onloadedmetadata = () => { window.clearTimeout(timeout); resolve() }
+            element.onerror = () => { window.clearTimeout(timeout); reject(new Error('No se pudo abrir uno de los clips.')) }
+          })
+          const start = clamp(node.videoTrimStart ?? 0, 0, Math.max(0, asset.duration - 0.05))
+          const end = clamp(node.videoTrimEnd ?? asset.duration, start + 0.05, asset.duration)
+          const reverse = node.videoReverse ?? false
+          element.currentTime = reverse ? Math.max(start, end - 0.05) : start
+          await new Promise<void>((resolve) => {
+            if (element.readyState >= 2) { resolve(); return }
+            const timeout = window.setTimeout(resolve, 5000)
+            element.onseeked = () => { window.clearTimeout(timeout); resolve() }
+          })
+          let capture: MediaStream | undefined
+          const capturable = element as HTMLVideoElement & { captureStream?: () => MediaStream }
+          if (!element.muted && !reverse && typeof capturable.captureStream === 'function') {
+            capture = capturable.captureStream()
+          }
+          prepared.push({ node, element, url, start, end, reverse, capture })
+        }
+        clipVideos.set(scene.page.id, prepared)
+      }
       stream = output.captureStream(fps)
       for (const track of options.audioTracks ?? []) stream.addTrack(track)
+      for (const prepared of clipVideos.values()) {
+        for (const clip of prepared) {
+          for (const track of clip.capture?.getAudioTracks() ?? []) stream.addTrack(track)
+        }
+      }
       const capture = stream.getVideoTracks()[0] as
         | (MediaStreamTrack & { requestFrame?: () => void })
         | undefined
@@ -845,11 +925,28 @@ export class CanvasEngine {
 
       recorder.start(500)
       const frameMs = 1000 / fps
+      const transitionSeconds = 0.5
+      let previousFrame: HTMLCanvasElement | null = null
       let elapsedBefore = 0
       for (const scene of scenes) {
         this.internalRender({ ...doc, pages: [scene.page] }, width, height)
         await this.whenImagesReady()
         this.setMotionTime(0)
+        const sceneClips = clipVideos.get(scene.page.id) ?? []
+        for (const clip of sceneClips) {
+          clip.element.muted = clip.node.videoMuted ?? false
+          clip.element.volume = clip.node.videoVolume ?? 1
+          this.setVideoFrame(clip.node.id, clip.element)
+          if (!clip.reverse) {
+            clip.element.playbackRate = clip.node.videoPlaybackRate ?? 1
+            await clip.element.play().catch(() => {})
+          }
+        }
+        const currentFrame = document.createElement('canvas')
+        currentFrame.width = width
+        currentFrame.height = height
+        const currentContext = currentFrame.getContext('2d')
+        if (!currentContext) throw new Error('No se pudo preparar la transición.')
         const sceneStarted = performance.now()
         let last = sceneStarted
         let time = 0
@@ -860,15 +957,84 @@ export class CanvasEngine {
           last = performance.now()
           time = Math.min(scene.duration, (last - sceneStarted) / 1000)
           this.setMotionTime(time)
+          for (const clip of sceneClips) {
+            if (clip.reverse) {
+              const clipTime = Math.max(clip.start, clip.end - time * (clip.node.videoPlaybackRate ?? 1))
+              if (Math.abs(clip.element.currentTime - clipTime) > 0.025) clip.element.currentTime = clipTime
+            }
+            this.setVideoFrame(clip.node.id, clip.element)
+          }
           // Dibujo directo en el lienzo del video, sin pasar por la pantalla:
           // Fabric normalmente dibuja en el próximo cuadro de pantalla, y acá
           // hace falta que el cuadro ya esté pintado antes de pedir su captura.
-          renderer.renderCanvas(outputContext, this.canvas.getObjects())
+          currentContext.clearRect(0, 0, width, height)
+          const captionNodes = scene.page.nodes.filter(
+            (node) => node.type === 'text' && node.videoCaption,
+          )
+          const captionIds = new Set(captionNodes.map((node) => node.id))
+          const visibleObjects = this.canvas.getObjects().filter((object) => {
+            const id = this.ids.get(object)
+            return !id || !captionIds.has(id)
+          })
+          renderer.renderCanvas(currentContext, visibleObjects)
+          const scaleY = height / scene.page.height
+          const activeCaptions = captionNodes.filter(
+            (node) => node.type === 'text' && time >= node.videoCaption!.start && time < node.videoCaption!.end,
+          )
+          if (activeCaptions.length > 0) {
+            const caption = activeCaptions[activeCaptions.length - 1]!
+            if (caption.type === 'text') {
+              const padding = Math.max(10, Math.round(width * 0.018))
+              const fontSize = Math.max(14, Math.round(Math.min(caption.fontSize * scaleY, height * 0.055)))
+              const maxWidth = width * 0.86
+              currentContext.font = `700 ${fontSize}px Arial, sans-serif`
+              currentContext.textAlign = 'center'
+              currentContext.textBaseline = 'middle'
+              const words = caption.text.split(/\\s+/)
+              const lines: string[] = []
+              let line = ''
+              for (const word of words) {
+                const candidate = line ? `${line} ${word}` : word
+                if (line && currentContext.measureText(candidate).width > maxWidth - padding * 2) {
+                  lines.push(line)
+                  line = word
+                } else line = candidate
+              }
+              if (line) lines.push(line)
+              const shownLines = lines.slice(0, 2)
+              const lineHeight = fontSize * 1.2
+              const boxHeight = shownLines.length * lineHeight + padding * 2
+              const centerY = height - boxHeight * 0.72 - Math.max(18, height * 0.035)
+              currentContext.fillStyle = 'rgba(10, 8, 14, 0.78)'
+              currentContext.fillRect((width - maxWidth) / 2, centerY - boxHeight / 2, maxWidth, boxHeight)
+              currentContext.fillStyle = '#ffffff'
+              shownLines.forEach((text, index) => {
+                currentContext.fillText(text, width / 2, centerY - ((shownLines.length - 1) * lineHeight) / 2 + index * lineHeight, maxWidth - padding * 2)
+              })
+            }
+          }
+          outputContext.clearRect(0, 0, width, height)
+          const fadeProgress = scene.transition === 'fade' && previousFrame
+            ? Math.min(1, time / transitionSeconds)
+            : 1
+          if (previousFrame && fadeProgress < 1) outputContext.drawImage(previousFrame, 0, 0)
+          outputContext.globalAlpha = fadeProgress
+          outputContext.drawImage(currentFrame, 0, 0)
+          outputContext.globalAlpha = 1
           // Pide capturar el cuadro recién dibujado. Sin esto, el navegador
           // solo captura cuando redibuja la pantalla y el video queda entrecortado.
           capture?.requestFrame?.()
           options.onProgress?.((elapsedBefore + time) / totalDuration)
         }
+        for (const clip of sceneClips) {
+          clip.element.pause()
+          this.setVideoFrame(clip.node.id, null)
+        }
+        const completedFrame = document.createElement('canvas')
+        completedFrame.width = width
+        completedFrame.height = height
+        completedFrame.getContext('2d')?.drawImage(output, 0, 0)
+        previousFrame = completedFrame
         elapsedBefore += scene.duration
       }
       // Un instante más con el cuadro final, así el reproductor no corta la
@@ -877,6 +1043,13 @@ export class CanvasEngine {
       recorder.stop()
       await stopped
     } finally {
+      for (const prepared of clipVideos.values()) {
+        for (const clip of prepared) {
+          clip.element.pause()
+          clip.capture?.getTracks().forEach((track) => track.stop())
+          URL.revokeObjectURL(clip.url)
+        }
+      }
       if (stream) {
         for (const streamTrack of stream.getTracks()) streamTrack.stop()
       }
@@ -1071,6 +1244,8 @@ export class CanvasEngine {
    */
   private applyMotion(object: FabricObject, node: SceneNode): void {
     const s = this.scale
+    const keyed = this.motionTime === null ? null : keyframeAt(node.keyframes ?? undefined, this.motionTime)
+    const frame = keyed ? { ...node, ...keyed } : node
     const state: MotionState =
       this.motionTime === null
         ? REST_MOTION
@@ -1081,8 +1256,8 @@ export class CanvasEngine {
     // rotación horneada en el documento.
     if (node.type === 'group' || this.effectWrappers.has(object)) {
       object.set({
-        left: (node.x + node.width / 2 + state.dx * node.width) * s,
-        top: (node.y + node.height / 2 + state.dy * node.height) * s,
+        left: (frame.x + frame.width / 2 + state.dx * frame.width) * s,
+        top: (frame.y + frame.height / 2 + state.dy * frame.height) * s,
         scaleX: state.scaleX ?? state.scale,
         scaleY: state.scaleY ?? state.scale,
         flipX: node.type === 'group' ? node.flipX === true : false,
@@ -1100,24 +1275,24 @@ export class CanvasEngine {
     let baseX = 1
     let baseY = 1
     if (node.type === 'svg') {
-      baseX = (node.width * s) / Math.max(1, node.naturalWidth)
-      baseY = (node.height * s) / Math.max(1, node.naturalHeight)
+      baseX = (frame.width * s) / Math.max(1, node.naturalWidth)
+      baseY = (frame.height * s) / Math.max(1, node.naturalHeight)
     } else if (node.type === 'image') {
       const naturalWidth = object.width || node.naturalWidth || 1
       const naturalHeight = object.height || node.naturalHeight || 1
-      baseX = (node.width * s) / naturalWidth
-      baseY = (node.height * s) / naturalHeight
+      baseX = (frame.width * s) / naturalWidth
+      baseY = (frame.height * s) / naturalHeight
     }
 
     object.set({
-      left: (node.x + state.dx * node.width) * s,
-      top: (node.y + state.dy * node.height) * s,
+      left: (frame.x + state.dx * frame.width) * s,
+      top: (frame.y + state.dy * frame.height) * s,
       scaleX: baseX * (state.scaleX ?? state.scale),
       scaleY: baseY * (state.scaleY ?? state.scale),
       flipX: node.flipX === true,
       flipY: node.flipY === true,
-      angle: node.rotation + state.angle,
-      opacity: node.opacity * state.opacity,
+      angle: frame.rotation + state.angle,
+      opacity: frame.opacity * state.opacity,
     })
 
     // Resplandor animado: sombra que pulsa alrededor del elemento.
