@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   FolderOpen,
+  FolderPlus,
   Home as HomeIcon,
   LayoutTemplate,
   Loader2,
@@ -11,6 +12,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Star,
   Trash2,
   Upload,
   User,
@@ -31,6 +33,8 @@ import {
   loadProject,
   saveCustomTemplate,
   saveProject,
+  setProjectFolder,
+  toggleProjectFavorite,
   type CustomTemplate,
   type ProjectSummary,
 } from '../lib/storage/local'
@@ -77,6 +81,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const [folderFilter, setFolderFilter] = useState('Todas')
   const [importing, setImporting] = useState(false)
   const [importingTemplate, setImportingTemplate] = useState(false)
   const [importingZip, setImportingZip] = useState(false)
@@ -115,7 +121,31 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const homeTemplates = [...TEMPLATES, ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
-  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query))
+  const projectFolders = [...new Set(projects.map((project) => project.folder).filter((folder): folder is string => Boolean(folder)))].sort((a, b) => a.localeCompare(b, 'es'))
+  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query) && (!favoriteOnly || project.favorite) && (folderFilter === 'Todas' || project.folder === folderFilter))
+
+  async function toggleFavorite(project: ProjectSummary) {
+    const favorite = !project.favorite
+    setProjects((current) => current.map((item) => item.id === project.id ? { ...item, favorite } : item))
+    try {
+      await toggleProjectFavorite(project.id, favorite)
+    } catch {
+      refreshProjects()
+    }
+  }
+
+  async function organizeProject(project: ProjectSummary) {
+    const folder = window.prompt('Carpeta para este diseño (dejá vacío para quitarla):', project.folder ?? '')
+    if (folder === null) return
+    const normalized = folder.trim().slice(0, 40) || null
+    setProjects((current) => current.map((item) => item.id === project.id ? { ...item, folder: normalized } : item))
+    try {
+      await setProjectFolder(project.id, normalized)
+    } catch {
+      refreshProjects()
+      window.alert('No se pudo actualizar la carpeta. Probá de nuevo.')
+    }
+  }
 
   function refreshProjects() {
     listProjects()
@@ -317,8 +347,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
         : 'Flyers, menús, invitaciones y publicaciones. Todo desde el celular.'
 
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
+    <div className="genag-home flex h-full">
+      <aside className="hidden w-[84px] shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#0d0a13]/90 py-4 shadow-[12px_0_40px_-30px_rgba(0,0,0,.9)] backdrop-blur-xl md:flex">
         <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="mb-2 h-9 w-9 rounded-xl object-cover" />
         {RAIL.map(({ id, label, icon: Icon }) => {
           const active = id === view
@@ -333,7 +363,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
               className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] transition ${
                 active
                   ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                  : 'text-[#7d6b91] hover:bg-surface-2/60 hover:text-violet-900'
+                  : 'text-[#7d6b91] hover:bg-white/[0.06] hover:text-slate-300'
               }`}
             >
               <Icon size={19} strokeWidth={1.8} />
@@ -344,7 +374,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
+        <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#0d0a13]/75 px-4 shadow-[0_10px_35px_-28px_rgba(0,0,0,.9)] backdrop-blur-xl md:px-7">
           <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-7 w-7 rounded-lg object-cover md:hidden" />
           <nav className="hidden items-center gap-1 md:flex">
             {(['inicio', 'plantillas', 'proyectos'] as View[]).map((item) => (
@@ -355,7 +385,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 className={`rounded-lg px-3 py-1.5 text-sm capitalize transition ${
                   view === item
                     ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                    : 'text-violet-900/60 hover:text-violet-950'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 {item}
@@ -374,13 +404,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 }}
                 placeholder="Buscar diseños y plantillas…"
                 aria-label="Buscar diseños y plantillas"
-                className="w-40 bg-transparent text-sm text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none lg:w-56"
+                className="w-40 bg-transparent text-sm text-slate-300 placeholder:text-[#9b8ab0] focus:outline-none lg:w-56"
               />
             </label>
             <button
               type="button"
               title="Cuenta"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-violet-900/60 hover:text-violet-950"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-slate-400 hover:text-slate-100"
             >
               <User size={17} />
             </button>
@@ -388,22 +418,48 @@ export default function Home({ onPick, onOpenProject }: Props) {
         </header>
 
         <div className="scroll-thin flex-1 overflow-y-auto">
-          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
+          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-7 md:py-10 lg:py-12">
             {view === 'inicio' && (
               <img
                 src="/brand/genag-logo.jpg"
                 alt=""
                 aria-hidden
-                className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
+                className="pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-0 sm:block md:right-6 md:h-56 md:w-56"
               />
             )}
-            <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-white md:text-[2rem]">
               {heading}
             </h1>
-            <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{subtitle}</p>
 
             {view === 'inicio' && (
-              <label className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm transition focus-within:border-accent/60">
+              <section className="genag-hero relative mt-7 overflow-hidden rounded-[28px] p-6 sm:p-8 lg:p-10">
+                <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-fuchsia-500/15 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" />
+                <div className="relative z-10 max-w-2xl">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/20 bg-fuchsia-300/[0.08] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-fuchsia-200"><Sparkles size={13}/> Tu espacio creativo</span>
+                  <h2 className="mt-5 max-w-xl text-3xl font-semibold leading-[1.08] tracking-tight text-white sm:text-4xl lg:text-5xl">Ideas que se convierten en <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">diseños increíbles.</span></h2>
+                  <p className="mt-4 max-w-lg text-sm leading-6 text-slate-300 sm:text-base">Creá piezas visuales con personalidad. Empezá desde cero o elegí una plantilla y hacela tuya.</p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <button type="button" onClick={() => onPick(DEFAULT_PRESET)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_35px_-12px_rgba(192,75,255,.8)] transition hover:-translate-y-0.5 hover:brightness-110"><Plus size={17}/> Crear un diseño <ArrowRight size={15}/></button>
+                    <button type="button" onClick={() => setView('plantillas')} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10"><LayoutTemplate size={16}/> Explorar plantillas</button>
+                  </div>
+                </div>
+                <div className="pointer-events-none absolute bottom-0 right-5 hidden h-full w-[34%] items-center justify-center lg:flex">
+                  <div className="relative h-64 w-52 rotate-[7deg] rounded-[24px] border border-white/20 bg-gradient-to-br from-violet-500/35 via-fuchsia-500/20 to-slate-950/80 p-3 shadow-2xl shadow-fuchsia-950/50">
+                    <div className="flex h-full flex-col justify-between overflow-hidden rounded-[16px] border border-white/10 bg-[#130d1d]/80 p-4">
+                      <span className="text-[9px] font-bold uppercase tracking-[.3em] text-fuchsia-200">GENAG STUDIO</span>
+                      <div><div className="h-1.5 w-12 rounded-full bg-fuchsia-300/70"/><div className="mt-3 text-3xl font-black leading-none tracking-tight text-white">MAKE<br/>IT<br/><span className="text-fuchsia-300">BOLD.</span></div></div>
+                      <div className="flex items-center justify-between text-[8px] tracking-widest text-slate-400"><span>CREATE · INSPIRE</span><span>01 / 01</span></div>
+                    </div>
+                  </div>
+                  <div className="absolute right-0 top-8 h-20 w-20 rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-xl" />
+                </div>
+              </section>
+            )}
+
+            {view === 'inicio' && (
+              <label className="mt-6 flex max-w-2xl items-center gap-3 rounded-2xl border border-white/[0.09] bg-[#17121f]/90 px-4 py-3.5 shadow-[0_12px_35px_-25px_rgba(0,0,0,.9)] transition focus-within:border-accent/60 focus-within:shadow-[0_0_0_3px_rgba(180,92,255,.10)]">
                 <Search size={18} className="shrink-0 text-[#7d6b91]" />
                 <input
                   value={query}
@@ -413,14 +469,14 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   }}
                   placeholder="Buscar tus diseños y plantillas…"
                   aria-label="Buscar diseños y plantillas"
-                  className="w-full bg-transparent text-base text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none"
+                  className="w-full bg-transparent text-base text-slate-300 placeholder:text-[#9b8ab0] focus:outline-none"
                 />
                 {query && (
                   <button
                     type="button"
                     aria-label="Limpiar búsqueda"
                     onClick={() => setQuery('')}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#7d6b91] transition hover:bg-surface-2 hover:text-slate-100"
                   >
                     <X size={14} />
                   </button>
@@ -439,7 +495,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         g === group
                           ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                          : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
+                          : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       {g}
@@ -467,7 +523,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         item === category
                           ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                          : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
+                          : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       {item}
@@ -489,7 +545,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     type="button"
                     disabled={importingTemplate}
                     onClick={() => templateInputRef.current?.click()}
-                    className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importingTemplate ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -514,7 +570,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     type="button"
                     disabled={importingZip}
                     onClick={() => zipInputRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm text-slate-300 transition hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importingZip ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -581,7 +637,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                         type="button"
                         disabled={importing}
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-violet-900 transition hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-slate-300 transition hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {importing ? (
                           <Loader2 size={16} className="animate-spin" />
@@ -601,11 +657,20 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   }
                 />
 
+                <div className="mt-3 mb-3 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => setFavoriteOnly(false)} className={`rounded-full px-3 py-1.5 text-xs transition ${!favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}>Todos</button>
+                  <button type="button" onClick={() => setFavoriteOnly(true)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition ${favoriteOnly ? "bg-gradient-to-r from-accent to-accent-2 text-white" : "bg-white/[0.06] text-slate-300"}`}><Star size={13}/> Favoritos</button>
+                  <select aria-label="Filtrar por carpeta" value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-slate-300 outline-none focus:border-accent">
+                    <option value="Todas">Todas las carpetas</option>
+                    {projectFolders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
+                  </select>
+                  <span className="ml-auto text-[11px] text-[#7d6b91]"><FolderPlus size={13} className="mr-1 inline"/>Usá el icono de carpeta en un diseño para organizarlo.</span>
+                </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => onPick(DEFAULT_PRESET)}
-                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[#7d6b91] transition hover:border-accent/60 hover:text-violet-900"
+                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[#7d6b91] transition hover:border-accent/60 hover:text-slate-300"
                   >
                     <Plus size={22} />
                     <span className="text-sm">Crear diseño en blanco</span>
@@ -622,6 +687,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onDuplicate={() => void duplicateProject(project)}
                       onRename={() => void renameProject(project)}
                       onDelete={() => void removeProject(project)}
+                      onToggleFavorite={() => void toggleFavorite(project)}
+                      onOrganize={() => void organizeProject(project)}
                     />
                   ))}
 
@@ -629,6 +696,10 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     <div className="flex h-44 items-center justify-center rounded-xl border border-line bg-surface/50 text-[#9b8ab0]">
                       <Loader2 size={20} className="animate-spin" />
                     </div>
+                  )}
+
+                  {!loading && projects.length > 0 && visibleProjects.length === 0 && (
+                    <div className="col-span-full rounded-xl border border-line bg-surface/50 px-6 py-8 text-center text-sm text-[#9b8ab0]">No hay favoritos todavía.</div>
                   )}
 
                   {!loading && projects.length === 0 && (
@@ -649,7 +720,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <button
                         type="button"
                         onClick={() => setView('plantillas')}
-                        className="flex items-center gap-1 text-xs text-violet-900/60 hover:text-violet-950"
+                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-100"
                       >
                         Ver todas <ArrowRight size={13} />
                       </button>
@@ -691,7 +762,7 @@ function SectionHeading({
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
-        <h2 className="text-lg font-serif font-semibold text-violet-950">{title}</h2>
+        <h2 className="text-lg font-serif font-semibold text-slate-100">{title}</h2>
         <div className="mt-1.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-accent to-accent-2" aria-hidden />
         <p className="mt-1 text-xs text-[#7d6b91]">{hint}</p>
       </div>
@@ -708,6 +779,8 @@ function ProjectCard({
   onDuplicate,
   onRename,
   onDelete,
+  onToggleFavorite,
+  onOrganize,
 }: {
   project: ProjectSummary
   busy: boolean
@@ -716,6 +789,8 @@ function ProjectCard({
   onDuplicate: () => void
   onRename: () => void
   onDelete: () => void
+  onToggleFavorite: () => void
+  onOrganize: () => void
 }) {
   return (
     <div className="genag-card group relative overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60">
@@ -729,11 +804,34 @@ function ProjectCard({
           )}
         </div>
         <div className="min-w-0 px-3 py-2">
-          <div className="truncate text-sm font-medium text-violet-950">{project.name}</div>
+          <div className="truncate text-sm font-medium text-slate-100">{project.name}</div>
           <div className="text-[11px] text-[#7d6b91]">
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
+          {project.folder && <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-[#c6a8e8]"><FolderOpen size={10}/><span className="truncate">{project.folder}</span></div>}
         </div>
+      </button>
+      <button
+        type="button"
+        title={project.favorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+        aria-label={project.favorite ? `Quitar ${project.name} de favoritos` : `Agregar ${project.name} a favoritos`}
+        aria-pressed={project.favorite}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggleFavorite()
+        }}
+        className={`absolute right-11 top-2 rounded-lg bg-black/50 p-1.5 backdrop-blur transition focus:opacity-100 group-hover:opacity-100 ${project.favorite ? "text-amber-300 opacity-100" : "text-slate-300 opacity-0 hover:text-amber-200"}`}
+      >
+        <Star size={14} fill={project.favorite ? "currentColor" : "none"} />
+      </button>
+      <button
+        type="button"
+        title={project.folder ? "Cambiar carpeta" : "Organizar en carpeta"}
+        aria-label={`Organizar ${project.name} en una carpeta`}
+        onClick={(event) => { event.stopPropagation(); onOrganize() }}
+        className="absolute right-20 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+      >
+        <FolderPlus size={14}/>
       </button>
       <button
         type="button"
@@ -779,7 +877,7 @@ function ProjectCard({
           event.stopPropagation()
           onDelete()
         }}
-        className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+        className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
       >
         <Trash2 size={14} />
       </button>
@@ -814,7 +912,7 @@ function TemplateCard({
           </span>
         </div>
         <div className="min-w-0 px-3 py-2">
-          <div className="truncate text-sm font-medium text-violet-950">{template.name}</div>
+          <div className="truncate text-sm font-medium text-slate-100">{template.name}</div>
           <div className="truncate text-[11px] text-[#7d6b91]">{template.category}</div>
         </div>
       </button>
@@ -827,7 +925,7 @@ function TemplateCard({
             event.stopPropagation()
             onDelete()
           }}
-          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
         >
           <Trash2 size={14} />
         </button>
@@ -845,7 +943,7 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
       onClick={() => onPick(preset)}
       className="group flex flex-col gap-2 text-left transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
     >
-      <div className="genag-card relative flex h-28 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
+      <div className="genag-card relative flex h-32 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
         <div
           className="rounded-[3px] bg-gradient-to-br from-accent/30 to-accent-2/20 ring-1 ring-white/10 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] transition group-hover:from-accent/40"
           style={{ width: thumb.width, height: thumb.height }}
@@ -855,7 +953,7 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
         </span>
       </div>
       <div>
-        <div className="text-sm font-medium text-violet-950">{preset.label}</div>
+        <div className="text-sm font-medium text-slate-100">{preset.label}</div>
         <div className="text-xs text-[#7d6b91]">{preset.hint}</div>
       </div>
     </button>
