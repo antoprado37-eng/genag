@@ -89,27 +89,139 @@ const SOCIAL_FORMATS: SocialFormat[] = [
   { id: 'video-16-9', label: 'TikTok', detail: 'Video vertical · 1080×1920', icon: MonitorPlay },
 ]
 
-type CategoryShortcut = { label: string; hint: string; icon: typeof Heart; category?: TemplateCategory }
+type CategoryShortcut = {
+  label: string
+  hint: string
+  icon: typeof Heart
+  category?: TemplateCategory
+  /** Imagen real del pack para la tarjeta oscura (cuando existe). */
+  image?: string
+}
 const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
-  { label: 'Redes sociales', hint: 'Historias, reels y posteos', icon: Heart, category: 'Historias' },
-  { label: 'Cumpleaños', hint: 'Invitaciones y festejos', icon: Sparkles, category: 'Invitaciones' },
-  { label: 'Gaming', hint: 'Torneo, clan y streameo', icon: MonitorPlay, category: 'Flyers' },
-  { label: 'Halloween', hint: 'Terror y fiesta', icon: Sparkles, category: 'Eventos' },
-  { label: 'Navidad', hint: 'Fiestas y tarjetas', icon: Heart, category: 'Eventos' },
-  { label: 'Viajes', hint: 'Portadas y recuerdos', icon: Camera, category: 'Portadas' },
-  { label: 'Negocios', hint: 'Promos y catálogos', icon: Aperture, category: 'Promos' },
-  { label: 'Publicidad', hint: 'Flyers que venden', icon: MonitorPlay, category: 'Flyers' },
-  { label: 'Naturaleza', hint: 'Fondo y calma', icon: Image, category: 'Tarjetas' },
-  { label: 'Moda', hint: 'Estampados y marcas', icon: Sparkles, category: 'Ropa y estampados' },
-  { label: 'Belleza', hint: 'Salones y cuidado', icon: Heart, category: 'Listas de precios' },
-  { label: 'Educación', hint: 'CV y certificados', icon: Pencil, category: 'Currículums' },
-  { label: 'Eventos', hint: 'Fiestas y encuentros', icon: Sparkles, category: 'Eventos' },
-  { label: 'Invitaciones', hint: 'Bodas y celebraciones', icon: Heart, category: 'Invitaciones' },
-  { label: 'Deportes', hint: 'Torneos y clubes', icon: MonitorPlay, category: 'Flyers' },
-  { label: 'Música', hint: 'Shows y artistas', icon: Play, category: 'Eventos' },
-  { label: 'Restaurantes', hint: 'Menús y promos', icon: Image, category: 'Menús' },
-  { label: 'Fotografía', hint: 'Collages y portadas', icon: Camera, category: 'Portadas' },
-  { label: 'Profesional', hint: 'Diplomas y tarjetas', icon: Aperture, category: 'Diplomas' },
+  {
+    label: 'Redes sociales',
+    hint: 'Historias, reels y posteos',
+    icon: Heart,
+    category: 'Historias',
+    image: '/packs/elementos/coquette-trazos/corazones/053_clasico_relleno_liso.svg',
+  },
+  {
+    label: 'Cumpleaños',
+    hint: 'Invitaciones y festejos',
+    icon: Sparkles,
+    category: 'Invitaciones',
+    image: '/packs/elementos/cumpleanos-delicados/01_globos/01_globo_clasico.svg',
+  },
+  {
+    label: 'Gaming',
+    hint: 'Torneo, clan y streameo',
+    icon: MonitorPlay,
+    category: 'Flyers',
+    image: '/packs/elementos/gamer-elementos/01_mandos_y_joysticks/001_mando_dual.png',
+  },
+  {
+    label: 'Halloween',
+    hint: 'Terror y fiesta',
+    icon: Sparkles,
+    category: 'Eventos',
+  },
+  {
+    label: 'Navidad',
+    hint: 'Fiestas y tarjetas',
+    icon: Heart,
+    category: 'Eventos',
+  },
+  {
+    label: 'Viajes',
+    hint: 'Portadas y recuerdos',
+    icon: Camera,
+    category: 'Portadas',
+  },
+  {
+    label: 'Negocios',
+    hint: 'Promos y catálogos',
+    icon: Aperture,
+    category: 'Promos',
+  },
+  {
+    label: 'Publicidad',
+    hint: 'Flyers que venden',
+    icon: MonitorPlay,
+    category: 'Flyers',
+  },
+  {
+    label: 'Naturaleza',
+    hint: 'Fondo y calma',
+    icon: Image,
+    category: 'Tarjetas',
+  },
+  {
+    label: 'Moda',
+    hint: 'Estampados y marcas',
+    icon: Sparkles,
+    category: 'Ropa y estampados',
+  },
+  {
+    label: 'Belleza',
+    hint: 'Salones y cuidado',
+    icon: Heart,
+    category: 'Listas de precios',
+  },
+  {
+    label: 'Educación',
+    hint: 'CV y certificados',
+    icon: Pencil,
+    category: 'Currículums',
+  },
+  {
+    label: 'Eventos',
+    hint: 'Fiestas y encuentros',
+    icon: Sparkles,
+    category: 'Eventos',
+  },
+  {
+    label: 'Invitaciones',
+    hint: 'Bodas y celebraciones',
+    icon: Heart,
+    category: 'Invitaciones',
+  },
+  {
+    label: 'Deportes',
+    hint: 'Torneos y clubes',
+    icon: MonitorPlay,
+    category: 'Flyers',
+  },
+  {
+    label: 'Música',
+    hint: 'Shows y artistas',
+    icon: Play,
+    category: 'Eventos',
+  },
+  {
+    label: 'Restaurantes',
+    hint: 'Menús y promos',
+    icon: Image,
+    category: 'Menús',
+  },
+  {
+    label: 'Fotografía',
+    hint: 'Collages y portadas',
+    icon: Camera,
+    category: 'Portadas',
+  },
+  {
+    label: 'Diseño gráfico',
+    hint: 'Flyers, logos y marcas',
+    icon: Aperture,
+    category: 'Flyers',
+    image: '/packs/elementos/collage-elementos/pinceladas/e131.svg',
+  },
+  {
+    label: 'Profesional',
+    hint: 'Diplomas y tarjetas',
+    icon: Aperture,
+    category: 'Diplomas',
+  },
 ]
 
 const TRASH_KEY = 'genag-papelera'
@@ -519,7 +631,44 @@ export default function Home({ onPick, onOpenProject }: Props) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-0">
-        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white/90 px-3 py-2 backdrop-blur md:px-6">
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white/90 px-3 py-2 backdrop-blur md:px-6 lg:hidden">
+          <img src="/brand/genag-logo.jpg" alt="GENAG STUDIO" className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-1 ring-violet-200" />
+          <div className="min-w-0">
+            <div className="truncate text-base font-extrabold tracking-wide text-violet-950">
+              GENAG <span className="text-fuchsia-600">STUDIO</span>
+            </div>
+            <div className="truncate font-serif text-[11px] italic text-violet-900/55">
+              Imaginá. Creá. Inspirá.
+            </div>
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <label className="relative hidden min-w-0 flex-1 items-center sm:flex sm:w-56 lg:w-72">
+              <Search size={15} className="pointer-events-none absolute left-3 text-[#7d6b91]" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setQuery('')
+                }}
+                placeholder="Buscar plantillas, recursos, diseños…"
+                aria-label="Buscar plantillas, recursos y diseños"
+                className="w-full rounded-full border border-line bg-surface py-2 pl-9 pr-3 text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setView('cuenta')}
+              title="Mi cuenta"
+              aria-label="Mi cuenta y configuración"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-violet-900/70 transition hover:text-violet-950"
+            >
+              <User size={18} />
+            </button>
+          </div>
+        </header>
+
+        <header className="hidden min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white/90 px-3 py-2 backdrop-blur md:px-6 lg:flex">
           <img src="/brand/genag-logo.jpg" alt="GENAG STUDIO" className="h-8 w-8 shrink-0 rounded-lg object-cover lg:hidden" />
           <div className="min-w-0 lg:hidden">
             <div className="truncate text-sm font-extrabold tracking-wide text-violet-950">
@@ -586,25 +735,20 @@ export default function Home({ onPick, onOpenProject }: Props) {
         </header>
 
         <div className="scroll-thin flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 md:px-6 md:py-10">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
-                  {heading}
-                </h1>
-                <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
+          <div className="mx-auto w-full max-w-6xl px-3 pb-36 pt-4 sm:px-4 md:px-6 md:py-6 lg:pb-10 lg:pt-8">
+            {view !== 'inicio' && (
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
+                    {heading}
+                  </h1>
+                  <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
+                </div>
               </div>
-              {view === 'inicio' && (
-                <img
-                  src="/brand/genag-logo.jpg"
-                  alt="GENAG STUDIO — Imaginá. Creá. Inspirá."
-                  className="hidden h-28 w-28 shrink-0 rounded-[1.75rem] object-cover opacity-90 shadow-2xl shadow-fuchsia-950/50 ring-1 ring-white/20 md:block lg:h-36 lg:w-36"
-                />
-              )}
-            </div>
+            )}
 
             {view === 'inicio' && (
-              <label className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 shadow-sm transition focus-within:border-accent/60 sm:hidden">
+              <label className="mt-4 flex w-full items-center gap-2 rounded-full border border-line bg-white px-4 py-3 shadow-sm transition focus-within:border-accent/60 sm:hidden">
                 <Search size={18} className="shrink-0 text-[#7d6b91]" />
                 <input
                   value={query}
@@ -612,9 +756,9 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') setQuery('')
                   }}
-                  placeholder="Buscar tus diseños y plantillas…"
-                  aria-label="Buscar diseños y plantillas"
-                  className="w-full bg-transparent text-base text-violet-950 placeholder:text-[#9b8ab0] focus:outline-none"
+                  placeholder="Buscar plantillas, recursos, diseños…"
+                  aria-label="Buscar plantillas, recursos y diseños"
+                  className="w-full min-w-0 bg-transparent text-base text-violet-950 placeholder:text-[#9b8ab0] focus:outline-none"
                 />
                 {query && (
                   <button
@@ -631,12 +775,12 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
             {view === 'inicio' && (
               <>
-                <section aria-label="Formatos para redes" className="mt-6">
-                  <div className="genag-card relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-violet-700 via-fuchsia-600 to-violet-500 px-5 py-5 text-white shadow-xl shadow-fuchsia-600/20 sm:px-7">
+                <section aria-label="Formatos para redes" className="mt-2">
+                  <div className="genag-card relative overflow-hidden rounded-[1.35rem] bg-gradient-to-br from-[#6d28d9] via-[#c026d3] to-[#7c3aed] px-5 py-4 text-white shadow-xl shadow-fuchsia-600/20 sm:px-7 sm:py-5">
                     <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/20 blur-2xl" aria-hidden />
                     <div className="pointer-events-none absolute -bottom-16 left-10 h-40 w-64 rounded-[100%] bg-fuchsia-300/30 blur-2xl" aria-hidden />
                     <div className="relative flex items-center gap-4">
-                      <img src="/brand/genag-logo.jpg" alt="" aria-hidden className="hidden h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/40 sm:block" />
+                      <img src="/brand/genag-logo.jpg" alt="" aria-hidden className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-white/40 sm:h-16 sm:w-16" />
                       <div className="min-w-0">
                         <div className="truncate font-serif text-2xl font-semibold tracking-wide text-white sm:text-3xl">
                           GENAG STUDIO
@@ -657,7 +801,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                           disabled={!preset}
                           onClick={() => preset && onPick(preset)}
                           title={`${format.label} · ${format.detail}`}
-                          className="genag-card flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-600 to-fuchsia-500 px-1 py-3 text-white shadow-lg shadow-fuchsia-600/20 transition hover:-translate-y-0.5 disabled:opacity-50"
+                          className="genag-card flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-violet-200 bg-gradient-to-br from-[#7c3aed] to-[#c026d3] px-1 py-3 text-white shadow-lg shadow-fuchsia-600/20 transition hover:-translate-y-0.5 disabled:opacity-50"
                         >
                           <Icon size={20} />
                           <span className="max-w-full truncate text-[10px] font-medium sm:text-[11px]">{format.label}</span>
@@ -686,13 +830,12 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   </div>
                 </section>
 
-                <section aria-label="Categorías populares" className="mt-8">
+                <section aria-label="Categorías populares" className="mt-10">
                   <div className="flex items-end justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-accent to-accent-2" aria-hidden />
                       <div>
-                        <h2 className="text-lg font-serif font-semibold text-violet-950">Categorías populares</h2>
-                        <p className="mt-0.5 text-xs text-violet-900/50">Tocá una categoría para ver sus diseños.</p>
+                        <h2 className="text-xl font-bold text-violet-950">Categorías populares</h2>
                       </div>
                     </div>
                     <button
@@ -701,9 +844,9 @@ export default function Home({ onPick, onOpenProject }: Props) {
                         setCategory('Todas')
                         setView('plantillas')
                       }}
-                      className="flex shrink-0 items-center gap-1 text-xs font-medium text-violet-700 hover:text-violet-950"
+                      className="flex shrink-0 items-center gap-1 text-sm font-medium text-violet-700 hover:text-violet-950"
                     >
-                      Ver todas <ArrowRight size={13} />
+                      Ver todas <ArrowRight size={14} />
                     </button>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3">
@@ -717,14 +860,25 @@ export default function Home({ onPick, onOpenProject }: Props) {
                             setCategory(item.category ?? 'Todas')
                             setView('plantillas')
                           }}
-                          className="genag-card relative h-28 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-violet-400 p-3 text-left text-white shadow-lg shadow-fuchsia-600/20 transition hover:-translate-y-0.5"
+                          className="genag-card relative h-32 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-[#6d28d9] via-[#c026d3] to-[#7c3aed] p-3 text-left text-white shadow-lg shadow-fuchsia-600/25 transition hover:-translate-y-0.5"
                         >
-                          <span className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/20 blur-xl" aria-hidden />
-                          <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
-                            <Icon size={22} />
+                          {item.image ? (
+                            <img
+                              src={item.image}
+                              alt=""
+                              aria-hidden
+                              loading="lazy"
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                            />
+                          ) : (
+                            <span className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/20 blur-xl" aria-hidden />
+                          )}
+                          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-violet-950/45 via-transparent to-transparent" aria-hidden />
+                          <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm">
+                            <Icon size={26} />
                           </span>
-                          <span className="relative mt-3 block truncate text-sm font-semibold text-white">{item.label}</span>
-                          <span className="relative mt-0.5 block text-[11px] text-white/75">{item.hint}</span>
+                          <span className="relative mt-3 block truncate text-base font-semibold text-white drop-shadow">{item.label}</span>
+                          <span className="relative mt-0.5 block text-[11px] text-white/80">{item.hint}</span>
                         </button>
                       )
                     })}
@@ -1119,21 +1273,24 @@ export default function Home({ onPick, onOpenProject }: Props) {
             )}
             {view === 'inicio' && (
                 <section className="mt-10">
-                  <SectionHeading
-                    title="Plantillas destacadas"
-                    hint="Diseños listos para cambiar el texto y descargar."
-                    action={
-                      <button
-                        type="button"
-                        onClick={() => setView('plantillas')}
-                        className="flex items-center gap-1 text-xs text-violet-900/60 hover:text-violet-950"
-                      >
-                        Ver todas <ArrowRight size={13} />
-                      </button>
-                    }
-                  />
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {homeTemplates.slice(0, 4).map((template) => (
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-accent to-accent-2" aria-hidden />
+                      <div>
+                        <h2 className="text-xl font-bold text-violet-950">Plantillas destacadas</h2>
+                        <p className="mt-0.5 text-xs text-violet-900/50">Diseños listos para cambiar el texto y descargar.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setView('plantillas')}
+                      className="flex shrink-0 items-center gap-1 text-sm font-medium text-violet-700 hover:text-violet-950"
+                    >
+                      Ver más <ArrowRight size={14} />
+                    </button>
+                  </div>
+                  <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                    {homeTemplates.slice(0, 3).map((template) => (
                       <TemplateCard
                         key={template.id}
                         template={template}
@@ -1147,9 +1304,39 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       />
                     ))}
                   </div>
-                  <div className="mt-6 rounded-2xl border border-white/10 bg-gradient-to-r from-accent/15 via-accent-2/10 to-transparent p-4">
+
+                  <div className="mt-8">
+                    <div className="flex items-center gap-3">
+                      <span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-accent to-accent-2" aria-hidden />
+                      <h2 className="text-xl font-bold text-violet-950">Herramientas rápidas</h2>
+                    </div>
+                    <div className="mt-3 grid grid-cols-5 gap-2">
+                      {[
+                        { label: 'Editar imagen', icon: Image },
+                        { label: 'Quitar fondo', icon: Sparkles },
+                        { label: 'Efectos', icon: Aperture },
+                        { label: 'Texto creativo', icon: Pencil },
+                        { label: 'Collage', icon: LayoutTemplate },
+                      ].map((tool) => {
+                        const Icon = tool.icon
+                        return (
+                          <button
+                            key={tool.label}
+                            type="button"
+                            onClick={() => onPick(DEFAULT_PRESET)}
+                            className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-line bg-white px-1 py-3 text-violet-900 shadow-sm transition hover:-translate-y-0.5 hover:border-accent/60"
+                          >
+                            <Icon size={20} className="text-fuchsia-600" />
+                            <span className="max-w-full truncate text-[10px] font-medium sm:text-[11px]">{tool.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="mt-6 rounded-2xl border border-violet-200 bg-gradient-to-r from-accent/15 via-accent-2/10 to-transparent p-4">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-violet-950 shadow-lg shadow-accent/30">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30">
                         <Sparkles size={18} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -1161,7 +1348,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <button
                         type="button"
                         onClick={() => onPick(DEFAULT_PRESET)}
-                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-medium text-violet-950 transition hover:bg-violet-100"
+                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-medium text-violet-950 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-50"
                       >
                         Probar IA <ArrowRight size={14} />
                       </button>
@@ -1175,7 +1362,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
       <nav
         aria-label="Inicio rápido"
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-1 rounded-[1.75rem] border border-violet-200 bg-white/95 p-2 shadow-2xl shadow-violet-950/20 backdrop-blur lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-1 rounded-[1.75rem] border border-violet-500/40 bg-[#2a1245]/95 p-2 shadow-2xl shadow-violet-950/30 backdrop-blur lg:hidden"
       >
         {[
           { id: 'inicio' as const, label: 'Inicio', icon: HomeIcon },
@@ -1198,11 +1385,11 @@ export default function Home({ onPick, onOpenProject }: Props) {
               aria-pressed={isCreate ? undefined : active}
               className={
                 isCreate
-                  ? 'flex h-12 w-12 shrink-0 -translate-y-3 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-white shadow-xl shadow-fuchsia-600/35 ring-4 ring-white transition hover:-translate-y-3.5'
+                  ? 'flex h-12 w-12 shrink-0 -translate-y-3 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-white shadow-xl shadow-fuchsia-600/40 ring-4 ring-[#efe9fa] transition hover:-translate-y-3.5'
                   : `flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] transition ${
                       active
                         ? 'bg-gradient-to-br from-accent to-accent-2 font-medium text-white shadow-lg shadow-accent/25'
-                        : 'text-violet-900/60 hover:bg-surface-2 hover:text-violet-950'
+                        : 'text-violet-100/65 hover:bg-white/10 hover:text-white'
                     }`
               }
             >
