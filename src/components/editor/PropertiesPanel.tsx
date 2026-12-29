@@ -48,7 +48,7 @@ import {
 } from '../../lib/storage/local'
 import { TEMPLATE_CATEGORIES } from '../../lib/templates'
 import { isLoopPreset, MOTION_PRESETS, type MotionPreset } from '../../lib/editor/motion'
-import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField } from './ui'
+import { ChipButton, ColorField, IconButton, NumberField, SectionTitle, SliderField, VisualColorPicker } from './ui'
 import FontPicker from './FontPicker'
 
 const MOTION_DURATION = 0.6
@@ -878,38 +878,38 @@ function OutlinesEditor({
     <div className="mt-2">
       <div className="mb-1 text-xs text-violet-800">Contornos extra</div>
       {list.map((stroke, i) => (
-        <div key={i} className="mb-1.5 flex items-center gap-2">
-          <input
-            type="color"
-            aria-label={`Color del contorno extra ${i + 1}`}
+        <div key={i} className="mb-3 space-y-1.5">
+          <VisualColorPicker
+            label={`Color del contorno extra ${i + 1}`}
             value={hex6(stroke.color)}
-            onChange={(event) => update(i, { ...stroke, color: event.target.value })}
-            className="h-7 w-9 shrink-0 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
+            onChange={(value) => update(i, { ...stroke, color: value })}
           />
-          <input
-            type="number"
-            aria-label={`Grosor del contorno extra ${i + 1}`}
-            value={stroke.width}
-            min={1}
-            max={200}
-            onChange={(event) => {
-              const width = Number(event.target.value)
-              if (Number.isFinite(width)) {
-                update(i, { ...stroke, width: Math.max(1, Math.min(200, width)) })
-              }
-            }}
-            className="w-16 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
-          />
-          <span className="text-[11px] text-[#7d6b91]">px</span>
-          <button
-            type="button"
-            aria-label={`Quitar contorno extra ${i + 1}`}
-            title="Quitar contorno"
-            onClick={() => patch({ strokes: list.filter((_, j) => j !== i) })}
-            className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition hover:bg-rose-200"
-          >
-            <Trash2 size={13} />
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              aria-label={`Grosor del contorno extra ${i + 1}`}
+              value={stroke.width}
+              min={1}
+              max={200}
+              onChange={(event) => {
+                const width = Number(event.target.value)
+                if (Number.isFinite(width)) {
+                  update(i, { ...stroke, width: Math.max(1, Math.min(200, width)) })
+                }
+              }}
+              className="w-16 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
+            />
+            <span className="text-[11px] text-[#7d6b91]">px de grosor</span>
+            <button
+              type="button"
+              aria-label={`Quitar contorno extra ${i + 1}`}
+              title="Quitar contorno"
+              onClick={() => patch({ strokes: list.filter((_, j) => j !== i) })}
+              className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition hover:bg-rose-200"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
         </div>
       ))}
       <button
@@ -1100,23 +1100,19 @@ function SvgPartsColors({
       <SectionTitle>Colores por parte</SectionTitle>
       <div className="space-y-1.5">
         {parts.map((part, position) => (
-          <div key={part.index} className="flex items-center justify-between gap-2">
-            <span className="text-xs text-violet-800">Parte {position + 1}</span>
-            <input
-              type="color"
-              aria-label={`Color de la parte ${position + 1}`}
-              value={toHex6(node.partColors?.[String(part.index)] ?? node.color ?? part.value)}
-              onChange={(event) =>
-                patch({
-                  partColors: {
-                    ...(node.partColors ?? {}),
-                    [String(part.index)]: event.target.value,
-                  },
-                })
-              }
-              className="h-7 w-10 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
-            />
-          </div>
+          <VisualColorPicker
+            key={part.index}
+            label={`Color de la parte ${position + 1}`}
+            value={toHex6(node.partColors?.[String(part.index)] ?? node.color ?? part.value)}
+            onChange={(value) =>
+              patch({
+                partColors: {
+                  ...(node.partColors ?? {}),
+                  [String(part.index)]: value,
+                },
+              })
+            }
+          />
         ))}
       </div>
       <p className="mt-1 text-[10px] leading-relaxed text-[#9b8ab0]">

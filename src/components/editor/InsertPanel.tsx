@@ -1314,16 +1314,11 @@ export function TextOptions() {
               )}
             </div>
             {selectedTextNode.textBackground && (
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={/^#[0-9a-fA-F]{6}$/.test(selectedTextNode.textBackground) ? selectedTextNode.textBackground : '#c6ff00'}
-                  onChange={(event) => patchSelection({ textBackground: event.target.value })}
-                  aria-label="Color del resaltado"
-                  className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
-                />
-                <span className="text-[11px] text-[#7d6b91]">Color del fondo de las letras</span>
-              </div>
+              <VisualColorPicker
+                label="Color del fondo de las letras"
+                value={selectedTextNode.textBackground}
+                onChange={(value) => patchSelection({ textBackground: value })}
+              />
             )}
           </div>
 
@@ -1630,19 +1625,14 @@ function BrandKitOptions() {
         className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-sm text-violet-950"
       />
       <p className="mb-1 text-[11px] text-violet-800">Colores de tu marca</p>
-      <div className="mb-3 space-y-1.5">
+      <div className="mb-3 space-y-3">
         {kit.colors.map((color, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label={`Color de marca ${index + 1}`}
-              value={color}
-              onChange={(event) => setKit({ ...kit, colors: kit.colors.map((value, i) => i === index ? event.target.value : value) })}
-              className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
-            />
-            <span className="flex-1 text-xs text-violet-800">{color.toUpperCase()}</span>
-            <button type="button" onClick={() => patchSelection({ fill: color })} className="rounded-md border border-line px-2 py-1 text-[11px] text-violet-900 hover:border-accent">Aplicar</button>
-          </div>
+          <VisualColorPicker
+            key={index}
+            label={`Color de marca ${index + 1}`}
+            value={color}
+            onChange={(value) => setKit({ ...kit, colors: kit.colors.map((item, i) => i === index ? value : item) })}
+          />
         ))}
       </div>
       <p className="mb-1 text-[11px] text-violet-800">Tipografías</p>
@@ -2074,15 +2064,13 @@ function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null>
         <div className="mb-2 space-y-2">
           <div className="flex items-center gap-2">
             {!drawMode.eraser && (
-              <input
-                type="color"
-                aria-label="Color del pincel"
+              <VisualColorPicker
+                label="Color del pincel"
                 value={drawColor}
-                onChange={(event) => {
-                  setDrawColor(event.target.value)
-                  setDrawMode({ color: event.target.value, width: drawWidth, eraser: false })
+                onChange={(value) => {
+                  setDrawColor(value)
+                  setDrawMode({ color: value, width: drawWidth, eraser: false })
                 }}
-                className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
               />
             )}
             <span className="text-xs text-violet-800">{drawMode.eraser ? "Tamaño del borrador" : "Grosor"} {drawWidth} px</span>

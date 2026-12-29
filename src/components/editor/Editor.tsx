@@ -17,6 +17,7 @@ import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
 import ToolRail, { type Tool } from './ToolRail'
 import TopBar from './TopBar'
+import { VisualColorPicker } from './ui'
 
 type Props = {
   preset: Preset
@@ -390,24 +391,13 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               >
                 <Underline size={15} /> Subrayar
               </button>
-              <label
-                title="Color del texto"
-                className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-violet-900 transition hover:bg-surface-2"
-              >
-                <span
-                  className="border-b-[3px] text-sm font-bold leading-none"
-                  style={{ borderColor: textStripColor }}
-                >
-                  A
-                </span>
-                <input
-                  type="color"
-                  aria-label="Color del texto"
+              <div className="min-w-[13rem] max-w-[16rem] flex-1 sm:flex-none">
+                <VisualColorPicker
+                  label="Color del texto"
                   value={textStripColor}
-                  onChange={(event) => patchSelection({ fill: event.target.value })}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  onChange={(value) => patchSelection({ fill: value })}
                 />
-              </label>
+              </div>
               <span className="flex items-center gap-0.5" aria-label="Tamaño del texto">
                 <button
                   type="button"
@@ -449,22 +439,19 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
             selectedNode.type === 'triangle' ||
             selectedNode.type === 'heart' ||
             selectedNode.type === 'diamond') && (
-            <label className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900">
-              Color
-              <input
-                type="color"
-                aria-label="Color del elemento"
+            <div className="min-w-[13rem] max-w-[16rem] flex-1 sm:flex-none">
+              <VisualColorPicker
+                label="Color del elemento"
                 value={stripColor}
-                onChange={(event) =>
+                onChange={(value) =>
                   patchSelection(
                     selectedNode.type === 'svg'
-                      ? { color: event.target.value }
-                      : { fill: event.target.value, fillGradient: null },
+                      ? { color: value }
+                      : { fill: value, fillGradient: null },
                   )
                 }
-                className="h-6 w-8 cursor-pointer rounded-full border border-line bg-transparent p-0.5"
               />
-            </label>
+            </div>
           )}
           <button
             type="button"
