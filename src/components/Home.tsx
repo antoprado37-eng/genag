@@ -96,6 +96,8 @@ type CategoryShortcut = {
   category?: TemplateCategory
   /** Imagen real del pack para la tarjeta oscura (cuando existe). */
   image?: string
+  /** Imagen de portada del ZIP GENAG_Portada_Movil (exacta a la foto). */
+  cover?: string
 }
 const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
   {
@@ -104,6 +106,7 @@ const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
     icon: Heart,
     category: 'Historias',
     image: '/packs/elementos/coquette-trazos/corazones/053_clasico_relleno_liso.svg',
+    cover: '/brand/portada/redes-sociales.png',
   },
   {
     label: 'Cumpleaños',
@@ -111,6 +114,7 @@ const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
     icon: Sparkles,
     category: 'Invitaciones',
     image: '/packs/elementos/cumpleanos-delicados/01_globos/01_globo_clasico.svg',
+    cover: '/brand/portada/cumpleanos.png',
   },
   {
     label: 'Gaming',
@@ -142,6 +146,7 @@ const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
     hint: 'Promos y catálogos',
     icon: Aperture,
     category: 'Promos',
+    cover: '/brand/portada/negocios.png',
   },
   {
     label: 'Publicidad',
@@ -215,6 +220,7 @@ const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
     icon: Aperture,
     category: 'Flyers',
     image: '/packs/elementos/collage-elementos/pinceladas/e131.svg',
+    cover: '/brand/portada/diseno-grafico.png',
   },
   {
     label: 'Profesional',
@@ -226,6 +232,13 @@ const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
 
 const TRASH_KEY = 'genag-papelera'
 const FAVORITES_KEY = 'genag-favoritos'
+
+/** Portadas destacadas con imagen real del ZIP (en orden de la foto). */
+const FEATURED_COVERS = [
+  { name: 'SUEÑA GRANDE', cover: '/brand/portada/plantilla-suena-grande.png' },
+  { name: 'Vive Feliz', cover: '/brand/portada/plantilla-vive-feliz.png' },
+  { name: 'GAME ON', cover: '/brand/portada/plantilla-game-on.png' },
+]
 
 function loadIds(key: string): string[] {
   try {
@@ -776,18 +789,12 @@ export default function Home({ onPick, onOpenProject }: Props) {
             {view === 'inicio' && (
               <>
                 <section aria-label="Formatos para redes" className="mt-2">
-                  <div className="genag-card relative overflow-hidden rounded-[1.35rem] bg-gradient-to-br from-[#6d28d9] via-[#c026d3] to-[#7c3aed] px-5 py-4 text-white shadow-xl shadow-fuchsia-600/20 sm:px-7 sm:py-5">
-                    <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/20 blur-2xl" aria-hidden />
-                    <div className="pointer-events-none absolute -bottom-16 left-10 h-40 w-64 rounded-[100%] bg-fuchsia-300/30 blur-2xl" aria-hidden />
-                    <div className="relative flex items-center gap-4">
-                      <img src="/brand/genag-logo.jpg" alt="" aria-hidden className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-white/40 sm:h-16 sm:w-16" />
-                      <div className="min-w-0">
-                        <div className="truncate font-serif text-2xl font-semibold tracking-wide text-white sm:text-3xl">
-                          GENAG STUDIO
-                        </div>
-                        <div className="mt-0.5 font-serif text-base italic text-white/90">Imaginá. Creá. Inspirá.</div>
-                      </div>
-                    </div>
+                  <div className="genag-card relative overflow-hidden rounded-[1.35rem] shadow-xl shadow-fuchsia-600/20">
+                    <img
+                      src="/brand/portada/banner-con-texto.png"
+                      alt="GENAG STUDIO — Imaginá. Creá. Inspirá."
+                      className="block h-auto w-full object-cover"
+                    />
                   </div>
 
                   <div className="mt-4 grid grid-cols-5 gap-2">
@@ -862,7 +869,15 @@ export default function Home({ onPick, onOpenProject }: Props) {
                           }}
                           className="genag-card relative h-32 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-[#6d28d9] via-[#c026d3] to-[#7c3aed] p-3 text-left text-white shadow-lg shadow-fuchsia-600/25 transition hover:-translate-y-0.5"
                         >
-                          {item.image ? (
+                          {item.cover ? (
+                            <img
+                              src={item.cover}
+                              alt=""
+                              aria-hidden
+                              loading="lazy"
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                            />
+                          ) : item.image ? (
                             <img
                               src={item.image}
                               alt=""
@@ -1290,19 +1305,25 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     </button>
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-                    {homeTemplates.slice(0, 3).map((template) => (
-                      <TemplateCard
-                        key={template.id}
-                        template={template}
-                        preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
-                        onOpen={() => openTemplate(template)}
-                        onDelete={
-                          template.id.startsWith('ct_')
-                            ? () => void removeCustomTemplate(template.id)
-                            : undefined
-                        }
-                      />
-                    ))}
+                    {FEATURED_COVERS.map((item) => {
+                      const template =
+                        homeTemplates.find((t) => t.name === item.name) ?? homeTemplates[0]
+                      if (!template) return null
+                      return (
+                        <TemplateCard
+                          key={item.name}
+                          template={template}
+                          preview={(template.preview ?? templatePreviews[template.id] ?? previewOf(template.build() as DesignDocument))}
+                          coverImage={item.cover}
+                          onOpen={() => openTemplate(template)}
+                          onDelete={
+                            template.id.startsWith('ct_')
+                              ? () => void removeCustomTemplate(template.id)
+                              : undefined
+                          }
+                        />
+                      )
+                    })}
                   </div>
 
                   <div className="mt-8">
@@ -1576,12 +1597,15 @@ function TemplateCard({
   onOpen,
   onDelete,
   large = false,
+  coverImage,
 }: {
   template: Template
   preview: Preview
   onOpen: () => void
   onDelete?: () => void
   large?: boolean
+  /** Imagen de portada del ZIP (cuando la categoría la tiene). */
+  coverImage?: string
 }) {
   return (
     <div className="genag-card group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-white/[0.06]">
@@ -1591,7 +1615,11 @@ function TemplateCard({
             large ? 'h-52' : 'h-40'
           }`}
         >
-          <PreviewThumb preview={preview} maxWidth={large ? 200 : 150} maxHeight={large ? 180 : 136} />
+          {coverImage ? (
+            <img src={coverImage} alt={template.name} loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <PreviewThumb preview={preview} maxWidth={large ? 200 : 150} maxHeight={large ? 180 : 136} />
+          )}
           <span className="absolute bottom-2 right-2 flex h-7 items-center gap-1 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-slate-900 opacity-0 transition group-hover:opacity-100">
             Usar <ArrowRight size={12} />
           </span>
