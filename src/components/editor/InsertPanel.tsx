@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
   ArrowDownToLine,
   ArrowUpToLine,
+  Bold,
   Brush,
   Circle,
   Diamond,
@@ -13,15 +19,19 @@ import {
   Frame,
   Heart,
   ImagePlus,
+  Italic,
   Minus,
   QrCode,
   RectangleHorizontal,
+  Search,
   Square,
   Star,
+  Strikethrough,
   Table,
   TrendingUp,
   Trash2,
   Triangle,
+  Underline,
 } from 'lucide-react'
 import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import {
@@ -36,12 +46,14 @@ import {
 } from '../../lib/packs'
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createChartNode, createRectNode, createStarNode, createSvgNode, createTableNode, createTextNode, createTriangleNode, cloneNode, nodeLabel } from '../../lib/document/factory'
-import type { DesignDocument, GroupNode, Page, SceneNode } from '../../lib/document/schema'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createChartNode, createRectNode, createStarNode, createSvgNode, createTableNode, createTextNode, createTriangleNode, cloneNode, nodeLabel, FONTS, PALETTE } from '../../lib/document/factory'
+import type { DesignDocument, GroupNode, NodeAnimation, NodePatch, Page, SceneNode, TextNode } from '../../lib/document/schema'
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib/templates'
 import { previewOf } from '../../lib/preview'
 import { PreviewThumb } from '../PreviewThumb'
+import { LETRAS, cargarLetra } from '../../lib/letras'
 import { useEditorStore } from '../../lib/editor/store'
+import { MOTION_PRESETS, isLoopPreset, type MotionPreset } from '../../lib/editor/motion'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { deleteAsset, listAssets, listCustomTemplates, loadBrandKit, saveAsset, saveBrandKit, saveVideoAsset, type BrandKit, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
 import { ChipButton, SectionTitle } from './ui'
@@ -59,6 +71,136 @@ const TEXT_KINDS = [
   { id: 'subtitulo', label: 'Subtítulo', sample: 'Subtítulo', size: 0.055, weight: 700 as const },
   { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
 ]
+
+/** Paleta visual rápida (sin códigos): GENAG + neutros + acentos. */
+const TEXT_COLORS = [
+  '#111827', '#ffffff', '#7c3aed', '#a855f7', '#d946ef', '#ec4899',
+  '#f43f5e', '#f59e0b', '#ffd700', '#22c55e', '#22d3ee', '#3b82f6',
+  '#64748b', '#92400e', '#78350f', '#000000',
+] as const
+
+type TextStylePreset = {
+  id: string
+  label: string
+  patch: Partial<TextNode>
+}
+
+const TEXT_STYLE_PRESETS: TextStylePreset[] = [
+  {
+    id: 'clasico',
+    label: 'Clásico',
+    patch: {
+      fill: '#111827',
+      fillGradient: undefined,
+      strokeWidth: 0,
+      shadow: null,
+      shadows: undefined,
+    },
+  },
+  {
+    id: 'neon',
+    label: 'Neón',
+    patch: {
+      fill: '#22d3ee',
+      stroke: '#22d3ee',
+      strokeWidth: 2,
+      shadow: { color: '#22d3ee', blur: 28, offsetX: 0, offsetY: 0 },
+    },
+  },
+  {
+    id: '3d',
+    label: '3D',
+    patch: {
+      fill: '#ffffff',
+      strokeWidth: 0,
+      stroke: '#ffffff',
+      shadows: [
+        { color: '#000000', blur: 0, offsetX: 3, offsetY: 3 },
+        { color: '#000000b3', blur: 0, offsetX: 6, offsetY: 6 },
+        { color: '#00000066', blur: 0, offsetX: 9, offsetY: 9 },
+      ],
+    },
+  },
+  {
+    id: 'hueco',
+    label: 'Hueco',
+    patch: { fill: '#00000000', strokeWidth: 3 },
+  },
+  {
+    id: 'sombra',
+    label: 'Sombra suave',
+    patch: {
+      shadow: { color: '#000000', blur: 16, offsetX: 0, offsetY: 6 },
+      shadows: undefined,
+    },
+  },
+  {
+    id: 'degradado-violeta',
+    label: 'Degradado violeta',
+    patch: {
+      fill: '#7c3aed',
+      fillGradient: {
+        stops: [
+          { offset: 0, color: '#7c3aed' },
+          { offset: 1, color: '#d946ef' },
+        ],
+        angle: 135,
+      },
+      strokeWidth: 0,
+      shadow: null,
+      shadows: undefined,
+    },
+  },
+  {
+    id: 'degradado-dorado',
+    label: 'Degradado dorado',
+    patch: {
+      fill: '#d4a017',
+      fillGradient: {
+        stops: [
+          { offset: 0, color: '#f59e0b' },
+          { offset: 1, color: '#fde68a' },
+        ],
+        angle: 90,
+      },
+      strokeWidth: 0,
+      shadow: null,
+      shadows: undefined,
+    },
+  },
+  {
+    id: 'movimiento',
+    label: 'Con movimiento',
+    patch: {
+      animation: { preset: 'pulse', delay: 0, duration: 1.2 } as NodeAnimation,
+    },
+  },
+  {
+    id: 'curvo',
+    label: 'Curvo',
+    patch: { textCurve: { radius: 320 } },
+  },
+]
+
+const FONT_GRID_STEP = 24
+
+/** Paletas GENAG sugeridas: fondo + acento + texto, sin códigos a la vista. */
+const GENAG_PALETTES: Array<{
+  id: string
+  label: string
+  background: string
+  accent: string
+  text: string
+}> = [
+  { id: 'noche-violeta', label: 'Noche violeta', background: '#14101f', accent: '#a855f7', text: '#ffffff' },
+  { id: 'magenta-vivo', label: 'Magenta vivo', background: '#2a0a2e', accent: '#d946ef', text: '#ffffff' },
+  { id: 'dorado-lujo', label: 'Dorado lujo', background: '#171207', accent: '#d4a017', text: '#fff7e0' },
+  { id: 'claro-delicado', label: 'Claro delicado', background: '#fdf6f8', accent: '#ec4899', text: '#40263d' },
+  { id: 'neon-calle', label: 'Neón calle', background: '#050816', accent: '#22d3ee', text: '#ffffff' },
+  { id: 'verde-natural', label: 'Verde natural', background: '#0c1f14', accent: '#22c55e', text: '#f0fdf4' },
+]
+
+
 
 export default function InsertPanel({ tool, engineRef, mobileOpen = false }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -687,46 +829,699 @@ function TemplatesPanel() {
 function TextOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
+  const addNodes = useEditorStore((state) => state.addNodes)
+  const patchSelection = useEditorStore((state) => state.patchSelection)
+  const patchNodeById = useEditorStore((state) => state.patchNodeById)
+  const selection = useEditorStore((state) => state.selection)
 
-  function addText(kind: (typeof TEXT_KINDS)[number]) {
-    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
-    if (!page) return
+  const [kindId, setKindId] = useState<(typeof TEXT_KINDS)[number]['id']>('titulo')
+  const [color, setColor] = useState<string>('#111827')
+  const [fontQuery, setFontQuery] = useState('')
+  const [fontCount, setFontCount] = useState(FONT_GRID_STEP)
+  const [fontError, setFontError] = useState('')
+  const [styleQuery, setStyleQuery] = useState('')
 
-    const node = createTextNode(page, kind.sample)
+  const activePage = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+  const selectedText =
+    selection.length === 1
+      ? activePage?.nodes.find((node) => node.id === selection[0])
+      : undefined
+  const selectedTextNode = selectedText?.type === 'text' ? selectedText : undefined
+
+  // Si tocan un texto ya puesto, el panel pasa a editar ese texto.
+  useEffect(() => {
+    if (selectedTextNode) {
+      setColor(selectedTextNode.fill)
+    }
+  }, [selectedTextNode?.id, selectedTextNode?.fill])
+
+  const kind = TEXT_KINDS.find((item) => item.id === kindId) ?? TEXT_KINDS[0]!
+
+  function makeTextNode(
+    page: Page,
+    kindItem: (typeof TEXT_KINDS)[number],
+    sample?: string,
+    fill = color,
+    fontValue?: string,
+    yRatio = 0.2,
+  ): TextNode {
+    const node = createTextNode(page, sample ?? kindItem.sample)
     const offset = (page.nodes.length % 4) * Math.round(page.height * 0.05)
-    node.fontSize = Math.round(page.width * kind.size)
-    node.fontWeight = kind.weight
+    node.fontSize = Math.round(page.width * kindItem.size)
+    node.fontWeight = kindItem.weight
+    node.fontFamily =
+      fontValue ??
+      (kindItem.id === 'titulo'
+        ? (FONTS.find((f) => f.label === 'Anton')?.value ?? node.fontFamily)
+        : kindItem.id === 'subtitulo'
+          ? (FONTS.find((f) => f.label === 'Bebas Neue')?.value ?? node.fontFamily)
+          : node.fontFamily)
+    node.fill = fill
+    node.stroke = fill
     node.width = Math.round(page.width * 0.8)
     node.x = Math.round((page.width - node.width) / 2)
-    node.y = Math.min(Math.round(page.height * 0.2) + offset, page.height - node.fontSize * 3)
+    node.y = Math.min(Math.round(page.height * yRatio) + offset, page.height - node.fontSize * 3)
     node.height = Math.round(node.fontSize * 1.4)
-    addNode(node)
+    return node
   }
 
+  function addText() {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    addNode(makeTextNode(page, kind))
+  }
+
+  /** Combo título + subtítulo (un solo Ctrl+Z con batch). */
+  function addCombo() {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    const titleKind = TEXT_KINDS[0]!
+    const subKind = TEXT_KINDS[1]!
+    const title = makeTextNode(page, titleKind, 'Tu título', color)
+    title.y = Math.round(page.height * 0.32)
+    const sub = makeTextNode(page, subKind, 'Subtítulo corto', color)
+    sub.y = Math.round(page.height * 0.32 + title.fontSize * 1.6)
+    addNodes([title, sub])
+  }
+
+  /** Cuadro de texto listo: fondo + texto (grupo, un solo Ctrl+Z). */
+  function addTextBox() {
+    const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+    if (!page) return
+    const body = makeTextNode(page, TEXT_KINDS[2]!, 'Escribí tu texto acá', '#ffffff')
+    const boxW = Math.round(page.width * 0.7)
+    const boxH = Math.round(body.fontSize * 3.2)
+    const x = Math.round((page.width - boxW) / 2)
+    const y = Math.min(Math.round(page.height * 0.3), page.height - boxH - 20)
+    const rect = createRectNode(page)
+    rect.x = x
+    rect.y = y
+    rect.width = boxW
+    rect.height = boxH
+    rect.radius = Math.round(page.width * 0.03)
+    rect.fill = '#111827'
+    rect.stroke = '#111827'
+    rect.strokeWidth = 0
+    body.x = x + Math.round(boxW * 0.08)
+    body.y = y + Math.round(boxH * 0.32)
+    body.width = Math.round(boxW * 0.84)
+    body.textAlign = 'center'
+    const group: GroupNode = {
+      id: createId('g'),
+      type: 'group',
+      x,
+      y,
+      width: boxW,
+      height: boxH,
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      visible: true,
+      children: [rect, body],
+    }
+    addNode(group)
+  }
+
+  function pickFont(fontValue: string) {
+    setFontError('')
+    void cargarLetra(fontValue).then(
+      () => {
+        if (selectedTextNode) patchSelection({ fontFamily: fontValue })
+        else {
+          const page = doc.pages[useEditorStore.getState().activePageIndex] ?? doc.pages[0]
+          if (!page) return
+          addNode(makeTextNode(page, kind, undefined, color, fontValue))
+        }
+      },
+      () => setFontError('No se pudo cargar esa letra. Revisá tu conexión.'),
+    )
+  }
+
+  function applyStylePreset(preset: TextStylePreset) {
+    patchSelection(preset.patch as NodePatch)
+  }
+
+  function applyPalette(palette: (typeof GENAG_PALETTES)[number]) {
+    setColor(palette.text)
+    if (selectedTextNode) patchSelection({ fill: palette.text, stroke: palette.text })
+  }
+
+  function applyMotion(preset: MotionPreset | null) {
+    if (!selectedTextNode) return
+    const current = selectedTextNode.animation ?? null
+    patchSelection({
+      animation:
+        preset === null
+          ? null
+          : {
+              preset,
+              delay: current?.delay ?? 0,
+              duration: current?.duration ?? 0.6,
+              intensity: current?.intensity,
+              repeat: current?.repeat,
+              direction: current?.direction,
+              path: current?.path,
+            },
+    } as NodePatch)
+  }
+
+  const fontQueryNorm = fontQuery.trim().toLowerCase()
+  const fontList = LETRAS.filter((font) => !fontQueryNorm || font.label.toLowerCase().includes(fontQueryNorm))
+  const visibleFonts = fontList.slice(0, fontCount)
+  const visibleFontValues = visibleFonts.map((font) => font.value).join('|')
+  const styleQueryNorm = styleQuery.trim().toLowerCase()
+  const visibleStylePresets = TEXT_STYLE_PRESETS.filter(
+    (preset) => !styleQueryNorm || preset.label.toLowerCase().includes(styleQueryNorm),
+  )
+
+  // Solo se descargan las letras visibles (como en Propiedades).
+  useEffect(() => {
+    for (const value of visibleFontValues.split('|')) {
+      if (value) void cargarLetra(value).catch(() => {})
+    }
+  }, [visibleFontValues])
+
+  const textToggle = (
+    label: string,
+    active: boolean,
+    onClick: () => void,
+    children: React.ReactNode,
+  ) => (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-1.5 transition ${
+        active
+          ? 'border-accent bg-accent/20 text-violet-950'
+          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+      }`}
+    >
+      {children}
+    </button>
+  )
+
+  const editing = selectedTextNode !== undefined
+
   return (
-    <section className="min-w-[220px]">
-      <SectionTitle>Agregar texto</SectionTitle>
-      <div className="flex flex-col gap-2">
-        {TEXT_KINDS.map((kind) => (
-          <button
-            key={kind.id}
-            type="button"
-            onClick={() => addText(kind)}
-            className="rounded-xl border border-line bg-surface-2/60 px-3 py-3 text-left text-white transition hover:border-accent/60 hover:bg-surface-2"
-          >
-            <span
-              style={{
-                fontSize: kind.id === 'titulo' ? 20 : kind.id === 'subtitulo' ? 15 : 12,
-                fontWeight: kind.weight,
-              }}
+    <section className="min-w-[220px] space-y-5">
+      <div>
+        <SectionTitle>{editing ? 'Editando texto' : 'Agregar texto'}</SectionTitle>
+        {!editing ? (
+          <>
+            <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Tipo de texto">
+              {TEXT_KINDS.map((item) => {
+                const active = item.id === kindId
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setKindId(item.id)}
+                    className={`rounded-xl border px-2 py-2.5 text-center transition ${
+                      active
+                        ? 'border-accent bg-gradient-to-br from-accent to-accent-2 font-semibold text-white shadow-lg shadow-accent/25'
+                        : 'border-line bg-surface-2/60 text-violet-950 hover:border-accent/60'
+                    }`}
+                  >
+                    <span
+                      className="block"
+                      style={{
+                        fontSize: item.id === 'titulo' ? 17 : item.id === 'subtitulo' ? 14 : 12,
+                        fontWeight: item.weight,
+                        fontFamily: item.id === 'titulo' ? 'Anton, Impact, sans-serif' : undefined,
+                      }}
+                    >
+                      {item.label}
+                    </span>
+                    <span className={`mt-0.5 block text-[10px] ${active ? 'text-white/80' : 'text-[#7d6b91]'}`}>
+                      {item.id === 'titulo' ? 'Grande' : item.id === 'subtitulo' ? 'Mediano' : 'Párrafo'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={addText}
+              className="mt-2 w-full rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/25 transition hover:opacity-95"
             >
-              {kind.label}
+              Agregar {kind.label} al diseño
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={addCombo}
+                className="rounded-xl border border-line bg-surface-2/60 px-2 py-2.5 text-left text-violet-950 transition hover:border-accent/60"
+              >
+                <span className="block text-sm font-semibold">Título + subtítulo</span>
+                <span className="mt-0.5 block text-[10px] text-[#7d6b91]">Combo listo en un toque</span>
+              </button>
+              <button
+                type="button"
+                onClick={addTextBox}
+                className="rounded-xl border border-line bg-surface-2/60 px-2 py-2.5 text-left text-violet-950 transition hover:border-accent/60"
+              >
+                <span className="block text-sm font-semibold">Cuadro de texto</span>
+                <span className="mt-0.5 block text-[10px] text-[#7d6b91]">Fondo + texto juntos</span>
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#7d6b91]">
+              Elegí tipo, color y letra, y después tocá Agregar. Sin códigos.
+            </p>
+          </>
+        ) : (
+          <>
+            <label className="mb-1 block text-[11px] text-[#7d6b91]" htmlFor="genag-text-content">
+              Contenido
+            </label>
+            <textarea
+              id="genag-text-content"
+              value={selectedTextNode.text}
+              onChange={(event) =>
+                patchNodeById(activePage!.id, selectedTextNode.id, { text: event.target.value } as NodePatch)
+              }
+              rows={2}
+              aria-label="Contenido del texto"
+              className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-sm text-violet-950 focus:border-accent focus:outline-none"
+            />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#7d6b91]">
+              Estás editando el texto tocado. Abajo cambian tamaño, letra, color, efectos y animación.
+            </p>
+          </>
+        )}
+      </div>
+
+      <div>
+        <SectionTitle>Color</SectionTitle>
+        <div className="grid grid-cols-8 gap-1.5">
+          {TEXT_COLORS.map((value) => {
+            const active = color.toLowerCase() === value.toLowerCase()
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-label={`Color ${value}`}
+                aria-pressed={active}
+                title={editing ? 'Aplicar al texto' : 'Color para el próximo texto'}
+                onClick={() => {
+                  setColor(value)
+                  if (selectedTextNode) patchSelection({ fill: value, stroke: value })
+                }}
+                className={`h-9 w-full rounded-lg border transition hover:scale-105 ${
+                  active ? 'border-accent ring-2 ring-accent/50' : 'border-black/10'
+                }`}
+                style={{ backgroundColor: value }}
+              />
+            )
+          })}
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <input
+            type="color"
+            value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#111827'}
+            onChange={(event) => {
+              setColor(event.target.value)
+              if (selectedTextNode) patchSelection({ fill: event.target.value, stroke: event.target.value })
+            }}
+            aria-label="Color personalizado"
+            className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-surface p-0.5"
+          />
+          <span className="text-[11px] text-[#7d6b91]">Tocá un color o elegí el tuyo</span>
+          {editing && (
+            <span className="ml-auto h-5 w-5 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: selectedTextNode.fill }} aria-hidden />
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {PALETTE.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={`Color ${value}`}
+              title={value}
+              onClick={() => {
+                setColor(value)
+                if (selectedTextNode) patchSelection({ fill: value, stroke: value })
+              }}
+              className="h-6 w-6 rounded-full border border-black/15 transition hover:scale-110"
+              style={{ backgroundColor: value }}
+            />
+          ))}
+        </div>
+        {!editing && (
+          <div className="mt-3">
+            <p className="mb-1.5 text-[11px] font-medium text-violet-900/70">Paletas GENAG sugeridas</p>
+            <div className="flex flex-wrap gap-1.5">
+              {GENAG_PALETTES.map((palette) => (
+                <button
+                  key={palette.id}
+                  type="button"
+                  onClick={() => applyPalette(palette)}
+                  title={palette.label}
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-1.5 text-[11px] font-medium text-violet-900 shadow-sm transition hover:border-accent/60"
+                >
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/15"
+                    style={{ background: `linear-gradient(135deg, ${palette.background} 50%, ${palette.accent} 50%)` }}
+                    aria-hidden
+                  />
+                  {palette.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {editing && (
+        <div className="space-y-3">
+          <SectionTitle>Texto seleccionado</SectionTitle>
+          <div className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-[11px] text-[#7d6b91]">Tamaño</span>
+            <input
+              type="range"
+              aria-label="Tamaño del texto"
+              min={8}
+              max={200}
+              step={1}
+              value={selectedTextNode.fontSize}
+              onChange={(event) => patchSelection({ fontSize: Number(event.target.value) })}
+              className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-accent"
+            />
+            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+              {selectedTextNode.fontSize}
             </span>
-            <span className="mt-0.5 block text-[10px] text-[#7d6b91]">
-              {kind.id === 'titulo' ? 'Grande y en negrita' : kind.id === 'subtitulo' ? 'Mediano' : 'Párrafo'}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {textToggle(
+              'Negrita',
+              selectedTextNode.fontWeight === 700,
+              () => patchSelection({ fontWeight: selectedTextNode.fontWeight === 700 ? 400 : 700 }),
+              <Bold size={15} />,
+            )}
+            {textToggle(
+              'Cursiva',
+              selectedTextNode.fontStyle === 'italic',
+              () => patchSelection({ fontStyle: selectedTextNode.fontStyle === 'italic' ? 'normal' : 'italic' }),
+              <Italic size={15} />,
+            )}
+            {textToggle(
+              'Subrayado',
+              selectedTextNode.underline === true,
+              () => patchSelection({ underline: selectedTextNode.underline !== true }),
+              <Underline size={15} />,
+            )}
+            {textToggle(
+              'Tachado',
+              selectedTextNode.linethrough === true,
+              () => patchSelection({ linethrough: selectedTextNode.linethrough !== true }),
+              <Strikethrough size={15} />,
+            )}
+            <span className="mx-0.5 h-6 w-px bg-line" aria-hidden />
+            {textToggle(
+              'Alinear a la izquierda',
+              selectedTextNode.textAlign === 'left',
+              () => patchSelection({ textAlign: 'left' }),
+              <AlignLeft size={15} />,
+            )}
+            {textToggle(
+              'Centrar',
+              selectedTextNode.textAlign === 'center',
+              () => patchSelection({ textAlign: 'center' }),
+              <AlignCenter size={15} />,
+            )}
+            {textToggle(
+              'Alinear a la derecha',
+              selectedTextNode.textAlign === 'right',
+              () => patchSelection({ textAlign: 'right' }),
+              <AlignRight size={15} />,
+            )}
+            {textToggle(
+              'Justificar',
+              selectedTextNode.textAlign === 'justify',
+              () => patchSelection({ textAlign: 'justify' }),
+              <AlignJustify size={15} />,
+            )}
+            {textToggle(
+              'Texto vertical',
+              selectedTextNode.textVertical === true,
+              () => patchSelection({ textVertical: selectedTextNode.textVertical !== true }),
+              <ArrowDown size={15} />,
+            )}
+            <span className="mx-0.5 h-6 w-px bg-line" aria-hidden />
+            {textToggle('Todo en mayúsculas', false, () => patchSelection({ text: selectedTextNode.text.toUpperCase() }), (
+              <span className="text-[11px] font-bold leading-none">AA</span>
+            ))}
+            {textToggle('Todo en minúsculas', false, () => patchSelection({ text: selectedTextNode.text.toLowerCase() }), (
+              <span className="text-[11px] font-bold leading-none">aa</span>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-[11px] text-[#7d6b91]">Interlineado</span>
+            <input
+              type="range"
+              aria-label="Interlineado"
+              min={0.8}
+              max={2.5}
+              step={0.05}
+              value={selectedTextNode.lineHeight}
+              onChange={(event) => patchSelection({ lineHeight: Number(event.target.value) })}
+              className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-accent"
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-[11px] text-[#7d6b91]">Entre letras</span>
+            <input
+              type="range"
+              aria-label="Espaciado entre letras"
+              min={-10}
+              max={80}
+              step={1}
+              value={selectedTextNode.letterSpacing ?? 0}
+              onChange={(event) => patchSelection({ letterSpacing: Number(event.target.value) })}
+              className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-accent"
+            />
+            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+              {selectedTextNode.letterSpacing ?? 0}
             </span>
+          </label>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-violet-900/70">Resaltado detrás del texto</span>
+              {selectedTextNode.textBackground ? (
+                <button
+                  type="button"
+                  onClick={() => patchSelection({ textBackground: null })}
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 text-[11px] text-violet-900 transition hover:border-rose-300 hover:text-rose-600"
+                >
+                  Quitar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => patchSelection({ textBackground: '#c6ff00' })}
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 text-[11px] text-violet-900 transition hover:border-accent/60"
+                >
+                  Agregar
+                </button>
+              )}
+            </div>
+            {selectedTextNode.textBackground && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(selectedTextNode.textBackground) ? selectedTextNode.textBackground : '#c6ff00'}
+                  onChange={(event) => patchSelection({ textBackground: event.target.value })}
+                  aria-label="Color del resaltado"
+                  className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
+                />
+                <span className="text-[11px] text-[#7d6b91]">Color del fondo de las letras</span>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-violet-900/70">Animación</span>
+              <span className="text-[10px] text-[#7d6b91]">Se ve en el video</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={!selectedTextNode.animation}
+                onClick={() => applyMotion(null)}
+                className={`rounded-full border px-2.5 py-1.5 text-[11px] transition ${
+                  !selectedTextNode.animation
+                    ? 'border-accent bg-accent/20 font-semibold text-violet-950'
+                    : 'border-line bg-surface-2 text-violet-900 hover:border-accent/60'
+                }`}
+              >
+                Ninguna
+              </button>
+              {MOTION_PRESETS.map((preset) => {
+                const active = selectedTextNode.animation?.preset === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyMotion(preset.id)}
+                    className={`rounded-full border px-2.5 py-1.5 text-[11px] transition ${
+                      active
+                        ? 'border-accent bg-accent/20 font-semibold text-violet-950'
+                        : 'border-line bg-surface-2 text-violet-900 hover:border-accent/60'
+                    }`}
+                  >
+                    {preset.label}
+                    {isLoopPreset(preset.id) ? ' · continuo' : ''}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <SectionTitle>Tipografías</SectionTitle>
+        <input
+          type="search"
+          value={fontQuery}
+          onChange={(event) => {
+            setFontQuery(event.target.value)
+            setFontCount(FONT_GRID_STEP)
+          }}
+          placeholder="Buscar letra…"
+          aria-label="Buscar tipografía"
+          className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+        />
+        <p className="mb-1.5 text-[11px] text-[#7d6b91]">{fontList.length} letras · tocá una para usarla</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {visibleFonts.map((font) => {
+            const active = selectedTextNode?.fontFamily === font.value
+            return (
+              <button
+                key={font.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => pickFont(font.value)}
+                className={`min-w-0 rounded-xl border px-2 py-2 text-left transition ${
+                  active
+                    ? 'border-accent bg-accent/15 font-semibold text-violet-950'
+                    : 'border-line bg-surface-2/60 text-violet-950 hover:border-accent/60'
+                }`}
+              >
+                <span className="block truncate text-[15px] leading-tight" style={{ fontFamily: font.value }}>
+                  {font.label}
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] text-[#7d6b91]">Aa Bb Cc · 123</span>
+              </button>
+            )
+          })}
+        </div>
+        {fontList.length > fontCount && (
+          <button
+            type="button"
+            onClick={() => setFontCount((count) => count + FONT_GRID_STEP)}
+            className="mt-2 w-full rounded-lg border border-dashed border-line py-2 text-xs font-medium text-violet-800 transition hover:border-accent/60"
+          >
+            Ver más letras ({fontCount} de {fontList.length})
           </button>
-        ))}
+        )}
+        {fontError && (
+          <p role="status" className="mt-1.5 text-xs text-rose-500">
+            {fontError}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <SectionTitle>{editing ? 'Efectos y estilos GENAG' : 'Biblioteca de estilos GENAG'}</SectionTitle>
+        <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2">
+          <Search size={14} className="shrink-0 text-[#7d6b91]" />
+          <input
+            type="search"
+            value={styleQuery}
+            onChange={(event) => setStyleQuery(event.target.value)}
+            placeholder="Buscar estilo… ej.: neón, 3D, degradado"
+            aria-label="Buscar estilo de texto"
+            className="w-full min-w-0 bg-transparent py-1.5 text-xs text-violet-950 placeholder:text-[#9b8ab0] focus:outline-none"
+          />
+        </div>
+        <p className="mb-2 text-[11px] leading-relaxed text-[#7d6b91]">
+          {editing
+            ? 'Tocá un estilo y se aplica al texto que tenés seleccionado.'
+            : 'Agregá un texto o tocá uno en el lienzo, y después aplicá cualquier estilo de acá.'}
+        </p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {visibleStylePresets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              disabled={!selectedTextNode}
+              onClick={() => applyStylePreset(preset)}
+              className="min-w-0 rounded-xl border border-line bg-surface-2/60 px-2 py-2.5 text-left text-violet-950 transition hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span
+                className="block truncate text-base leading-tight"
+                style={{
+                  fontWeight: 700,
+                  color: preset.id === 'hueco' ? 'transparent' : preset.id === 'neon' ? '#0891b2' : undefined,
+                  WebkitTextStroke:
+                    preset.id === 'hueco'
+                      ? '1.5px #111827'
+                      : preset.id === 'neon'
+                        ? '1px #0891b2'
+                        : undefined,
+                  textShadow:
+                    preset.id === '3d'
+                      ? '3px 3px 0 #111827'
+                      : preset.id === 'neon'
+                        ? '0 0 12px #22d3ee, 0 0 24px #22d3ee'
+                        : preset.id === 'sombra'
+                          ? '0 4px 10px rgba(0,0,0,.45)'
+                          : undefined,
+                  backgroundImage:
+                    preset.id === 'degradado-violeta'
+                      ? 'linear-gradient(135deg,#7c3aed,#d946ef)'
+                      : preset.id === 'degradado-dorado'
+                        ? 'linear-gradient(90deg,#f59e0b,#fde68a)'
+                        : undefined,
+                  WebkitBackgroundClip:
+                    preset.id.startsWith('degradado') ? 'text' : undefined,
+                }}
+              >
+                {preset.label}
+              </span>
+              <span className="mt-0.5 block text-[10px] text-[#7d6b91]">
+                {preset.id === 'movimiento'
+                  ? 'Pulsa en el video'
+                  : preset.id === 'curvo'
+                    ? 'Arco'
+                    : preset.id === 'hueco'
+                      ? 'Solo contorno'
+                      : 'Tocar para aplicar'}
+              </span>
+            </button>
+          ))}
+        </div>
+        {visibleStylePresets.length === 0 && (
+          <p className="mt-2 text-[11px] text-[#7d6b91]">No hay estilos con ese nombre. Probá con “neón”, “3D” o “degradado”.</p>
+        )}
+        {selectedTextNode && (
+          <button
+            type="button"
+            onClick={() => patchSelection({ animation: null, fillGradient: undefined, textCurve: null, shadow: null, shadows: undefined })}
+            className="mt-2 w-full rounded-lg border border-dashed border-line py-2 text-xs font-medium text-violet-800 transition hover:border-rose-300 hover:text-rose-600"
+          >
+            Quitar efectos del texto
+          </button>
+        )}
       </div>
     </section>
   )
