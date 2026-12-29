@@ -42,6 +42,7 @@ import {
   loadProject,
   saveCustomTemplate,
   saveProject,
+  toggleProjectFavorite,
   type CustomTemplate,
   type ProjectSummary,
 } from '../lib/storage/local'
@@ -218,6 +219,14 @@ export default function Home({ onPick, onOpenProject }: Props) {
       .finally(() => setLoading(false))
   }
 
+  // La API integrada guarda favoritos en IndexedDB: al cargar proyectos,
+  // se suman los que ya estaban marcados ahí.
+  useEffect(() => {
+    if (projects.length === 0) return
+    const fromDb = projects.filter((project) => project.favorite).map((project) => project.id)
+    setFavoriteIds((current) => [...new Set([...current, ...fromDb])])
+  }, [projects])
+
   useEffect(() => {
     let alive = true
     listProjects()
@@ -275,11 +284,13 @@ export default function Home({ onPick, onOpenProject }: Props) {
   }
 
   function toggleFavorite(id: string) {
-    const next = favoriteIds.includes(id)
-      ? favoriteIds.filter((item) => item !== id)
-      : [...favoriteIds, id]
+    const favorite = !favoriteIds.includes(id)
+    const next = favorite
+      ? [...favoriteIds, id]
+      : favoriteIds.filter((item) => item !== id)
     setFavoriteIds(next)
     saveIds(FAVORITES_KEY, next)
+    void toggleProjectFavorite(id, favorite).catch(() => refreshProjects())
   }
 
   async function removeCustomTemplate(id: string) {

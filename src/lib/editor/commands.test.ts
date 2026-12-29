@@ -246,6 +246,17 @@ describe('invertCommand', () => {
     ).toBeNull()
   })
 
+  it('mantiene intactos los nodos bloqueados al cambiar el tamaño de página', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const locked = { ...createRectNode(page), id: 'locked-scale', locked: true, x: 123, y: 234, width: 321, height: 123 }
+    const editable = { ...createRectNode(page), id: 'editable-scale', x: 100, y: 50, width: 200, height: 80 }
+    const withNodes = applyCommand(applyCommand(doc, { type: 'addNode', pageId, node: locked }), { type: 'addNode', pageId, node: editable })
+    const resized = applyCommand(withNodes, { type: 'setPageSize', pageId, width: 2160, height: 1080 })
+    expect(resized.pages[0]!.nodes.find((node) => node.id === locked.id)).toEqual(locked)
+    expect(resized.pages[0]!.nodes.find((node) => node.id === editable.id)).toMatchObject({ x: 200, y: 50, width: 400, height: 80 })
+  })
+
   it('agrega y quita páginas, y deshace ambas operaciones', () => {
     const { doc, pageId } = setup()
     const newPage = { id: 'p2', width: 500, height: 700, background: '#ffffff', nodes: [] }
@@ -455,5 +466,74 @@ describe('batch', () => {
       }),
     ).toBeNull()
     expect(applyCommand(doc, { type: 'batch', commands: [] })).toEqual(doc)
+  })
+})
+
+
+describe('protección de nodos bloqueados en el bus de comandos', () => {
+  it('permite desbloquear un nodo sin permitir modificarlo en la misma acción', () => {
+    const { doc, pageId } = setup()
+    const locked = { ...createRectNode(doc.pages[0]!), id: 'locked', locked: true }
+    const state = applyCommand(doc, { type: 'addNode', pageId, node: locked })
+
+    const unlock = { type: 'updateNode', pageId, nodeId: locked.id, patch: { locked: false } } as const
+    const inverse = invertCommand(state, unlock)
+    expect(inverse).not.toBeNull()
+    const unlocked = applyCommand(state, unlock)
+    expect(unlocked.pages[0]!.nodes[0]!.locked).toBe(false)
+    expect(applyCommand(unlocked, inverse!).pages[0]!.nodes[0]!.locked).toBe(true)
+
+    const forbidden = applyCommand(state, {
+      type: 'updateNode', pageId, nodeId: locked.id, patch: { locked: false, x: 999 },
+    })
+    expect(forbidden.pages[0]!.nodes[0]!).toMatchObject({ locked: true, x: locked.x })
+  })
+
+  it('rechaza actualizar, eliminar o reordenar un nodo bloqueado', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const locked = { ...createRectNode(page), id: 'locked', locked: true }
+    const other = { ...createRectNode(page), id: 'other' }
+    let state = applyCommand(doc, { type: 'addNode', pageId, node: locked })
+    state = applyCommand(state, { type: 'addNode', pageId, node: other })
+
+    const update = { type: 'updateNode', pageId, nodeId: locked.id, patch: { x: 123 } } as const
+    const remove = { type: 'removeNode', pageId, nodeId: locked.id } as const
+    const move = { type: 'moveNode', pageId, nodeId: locked.id, toIndex: 1 } as const
+
+    expect(invertCommand(state, update)).toBeNull()
+    expect(invertCommand(state, remove)).toBeNull()
+    expect(invertCommand(state, move)).toBeNull()
+
+    const afterUpdate = applyCommand(state, update)
+    expect(afterUpdate.pages[0]!.nodes[0]!.x).toBe(locked.x)
+    const afterRemove = applyCommand(state, remove)
+    expect(afterRemove.pages[0]!.nodes.map((node) => node.id)).toEqual(['locked', 'other'])
+    const afterMove = applyCommand(state, move)
+    expect(afterMove.pages[0]!.nodes.map((node) => node.id)).toEqual(['locked', 'other'])
+  })
+})
+
+
+describe('bloqueo dentro de grupos', () => {
+  it('mantiene quietos los hijos bloqueados al transformar el grupo', () => {
+    const { doc, pageId } = setup()
+    const page = doc.pages[0]!
+    const fixed = { ...createRectNode(page), id: 'fixed-child', x: 100, y: 100, locked: true }
+    const movable = { ...createRectNode(page), id: 'movable-child', x: 300, y: 100 }
+    const group = {
+      id: 'group-with-lock',
+      type: 'group' as const,
+      x: 100, y: 100, width: 300, height: 100, rotation: 0, opacity: 1,
+      locked: false, visible: true, children: [fixed, movable],
+    }
+    const withGroup = applyCommand(doc, { type: 'addNode', pageId, node: group })
+    const moved = applyCommand(withGroup, {
+      type: 'updateNode', pageId, nodeId: group.id, patch: { x: 200 },
+    })
+    const result = moved.pages[0]!.nodes[0]!
+    if (result.type !== 'group') throw new Error('Se esperaba un grupo')
+    expect(result.children.find((node) => node.id === fixed.id)).toMatchObject({ x: 100, y: 100, locked: true })
+    expect(result.children.find((node) => node.id === movable.id)!.x).toBe(400)
   })
 })

@@ -60,38 +60,18 @@ async function applyMaskToOriginal(source: Blob, mask: Blob): Promise<File> {
     const alpha = new Uint8ClampedArray(total)
     for (let i = 0; i < total; i++) {
       const value = maskData[i * 4] ?? 0
-      alpha[i] = value <= 40 ? 0 : value >= 215 ? 255 : Math.round(((value - 40) / 175) * 255)
+      alpha[i] = refineMaskValue(value)
     }
 
     // Huecos interiores: inundar desde el borde por lo transparente; lo
     // no alcanzado vuelve a opaco (el color ya es el de la foto).
     fillInteriorHoles(alpha, width, height)
 
-    // Erosión 1px del filo (mínimo del entorno 3×3).
-    const eroded = new Uint8ClampedArray(alpha)
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const index = y * width + x
-        let min = alpha[index] ?? 0
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = x + dx
-            const ny = y + dy
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-              min = 0
-            } else {
-              const neighbor = alpha[ny * width + nx] ?? 0
-              if (neighbor < min) min = neighbor
-            }
-          }
-        }
-        eroded[index] = min < 8 ? 0 : min
-      }
-    }
-
+    // Mantener el alfa suave de cabello, telas y bordes semitransparentes.
+    // Solo se descarta el ruido casi invisible; no se encoge toda la silueta.
     for (let i = 0; i < total; i++) {
       const originalAlpha = pixels[i * 4 + 3] ?? 255
-      pixels[i * 4 + 3] = Math.min(eroded[i] ?? 0, originalAlpha)
+      pixels[i * 4 + 3] = Math.min(alpha[i] ?? 0, originalAlpha)
     }
     context.putImageData(data, 0, 0)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -113,14 +93,22 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** Pone en 255 el alfa transparente que no se conecta con el borde. */
-function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: number) {
+export function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: number) {
   const total = width * height
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || total > alpha.length) {
+    throw new Error('Dimensiones inválidas para la máscara')
+  }
+
+  // Una cola tipada evita el enorme overhead de un Array<number> en fotos grandes.
+  // Cada píxel entra como máximo una vez, así que total posiciones alcanzan.
   const seen = new Uint8Array(total)
-  const stack: number[] = []
+  const queue = new Uint32Array(total)
+  let head = 0
+  let tail = 0
   const seed = (index: number) => {
     if (!seen[index] && (alpha[index] ?? 255) < 80) {
       seen[index] = 1
-      stack.push(index)
+      queue[tail++] = index
     }
   }
   for (let x = 0; x < width; x++) {
@@ -131,8 +119,8 @@ function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: numb
     seed(y * width)
     seed(y * width + width - 1)
   }
-  while (stack.length > 0) {
-    const index = stack.pop()!
+  while (head < tail) {
+    const index = queue[head++]!
     const x = index % width
     if (x > 0) seed(index - 1)
     if (x < width - 1) seed(index + 1)
@@ -142,6 +130,15 @@ function fillInteriorHoles(alpha: Uint8ClampedArray, width: number, height: numb
   for (let i = 0; i < total; i++) {
     if (!seen[i] && (alpha[i] ?? 255) < 80) alpha[i] = 255
   }
+}
+
+/**
+ * Suaviza la máscara sin cortar los bordes semitransparentes.
+ * Conserva mejor cabello, pelaje, velo y detalles finos que un umbral duro.
+ */
+export function refineMaskValue(value: number): number {
+  const t = Math.max(0, Math.min(1, (value - 10) / 235))
+  return Math.round(t * t * (3 - 2 * t) * 255)
 }
 
 /**

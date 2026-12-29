@@ -216,6 +216,11 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         store.moveSelection(event.shiftKey ? 'back' : 'backward')
         return
       }
+      if (mod && key === 'x') {
+        event.preventDefault()
+        store.cutSelection()
+        return
+      }
       if (mod && key === 'c') {
         // No pisamos el copiado de texto cuando hay algo seleccionado en un input.
         store.copySelection()
@@ -258,16 +263,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         const page = store.doc.pages[store.activePageIndex] ?? store.doc.pages[0]
         if (!page) return
         const [dx, dy] = delta
-        for (const nodeId of store.selection) {
-          const node = page.nodes.find((candidate) => candidate.id === nodeId)
-          if (!node || node.locked) continue
-          store.run({
-            type: 'updateNode',
-            pageId: page.id,
-            nodeId,
-            patch: { x: node.x + dx * step, y: node.y + dy * step },
-          })
-        }
+        store.nudgeSelection(dx, dy, step)
       }
     }
 
@@ -314,18 +310,18 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       />
 
       {selectedNode && (
-        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-line bg-white px-2 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
+        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-white/[0.07] bg-[#15101d]/95 px-2 shadow-[0_8px_25px_-20px_rgba(0,0,0,.9)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
           <button
             type="button"
             onClick={() => moveSelection('front')}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
           >
             <ArrowUpToLine size={15} /> Al frente
           </button>
           <button
             type="button"
             onClick={duplicateSelection}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-900 transition hover:bg-surface-2"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
           >
             <Copy size={15} /> Duplicar
           </button>
@@ -338,8 +334,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               }
               className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
                 selectedNode.fontWeight === 700
-                  ? 'bg-accent/20 text-violet-950'
-                  : 'text-violet-900 hover:bg-surface-2'
+                  ? 'bg-accent/20 text-white'
+                  : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
               }`}
             >
               <Bold size={15} /> Negrita
@@ -357,8 +353,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 }
                 className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
                   selectedNode.fontStyle === 'italic'
-                    ? 'bg-accent/20 text-violet-950'
-                    : 'text-violet-900 hover:bg-surface-2'
+                    ? 'bg-accent/20 text-white'
+                    : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
                 <Italic size={15} /> Cursiva
@@ -405,7 +401,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 >
                   <Minus size={14} />
                 </button>
-                <span className="min-w-10 text-center text-xs tabular-nums text-violet-900">
+                <span className="min-w-10 text-center text-xs tabular-nums text-slate-300">
                   {Math.round(selectedNode.fontSize)}px
                 </span>
                 <button
@@ -501,7 +497,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 : 'contents max-md:hidden'
           }
         >
-          <InsertPanel tool={tool} />
+          <InsertPanel tool={tool} engineRef={engineRef} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col max-md:order-1">
           <CanvasStage engineRef={engineRef} mobilePagesOpen={mobilePagesOpen} />

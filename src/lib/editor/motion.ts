@@ -1,4 +1,4 @@
-﻿import type { NodeAnimation, SceneNode } from '../document/schema'
+﻿import type { NodeAnimation, NodeKeyframe, SceneNode } from '../document/schema'
 
 /** Animación de un elemento, sin los casos "sin animación". */
 type NodeMotion = NonNullable<NodeAnimation>
@@ -318,4 +318,21 @@ export function motionAt(animation: NodeMotion | undefined, time: number): Motio
     default:
       return REST_MOTION
   }
+}
+
+
+/** Interpola posición, tamaño, giro y opacidad entre fotogramas clave. */
+export function keyframeAt(keyframes: NodeKeyframe[] | undefined, time: number): Omit<NodeKeyframe, 'time'> | null {
+  if (!keyframes?.length) return null
+  const frames = [...keyframes].sort((a, b) => a.time - b.time)
+  const first = frames[0]!
+  const last = frames[frames.length - 1]!
+  if (time <= first.time) return { x:first.x, y:first.y, width:first.width, height:first.height, rotation:first.rotation, opacity:first.opacity }
+  if (time >= last.time) return { x:last.x, y:last.y, width:last.width, height:last.height, rotation:last.rotation, opacity:last.opacity }
+  const index = frames.findIndex(frame => frame.time >= time)
+  const from = frames[index - 1]!
+  const to = frames[index]!
+  const p = (time - from.time) / Math.max(0.0001, to.time - from.time)
+  const lerp = (a:number,b:number) => a + (b-a)*p
+  return { x:lerp(from.x,to.x), y:lerp(from.y,to.y), width:lerp(from.width,to.width), height:lerp(from.height,to.height), rotation:lerp(from.rotation,to.rotation), opacity:lerp(from.opacity,to.opacity) }
 }

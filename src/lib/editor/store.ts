@@ -27,14 +27,18 @@ type EditorState = {
   redo: () => void
   select: (ids: string[]) => void
   patchSelection: (patch: NodePatch) => void
+  patchNodeById: (pageId: string, nodeId: string, patch: NodePatch) => void
   addNode: (node: SceneNode) => void
+  addNodes: (nodes: SceneNode[]) => void
   setName: (name: string) => void
   deleteSelection: () => void
   duplicateSelection: () => void
   copySelection: () => void
+  cutSelection: () => void
   pasteClipboard: () => void
   selectAll: () => void
   moveSelection: (direction: 'front' | 'back' | 'forward' | 'backward') => void
+  nudgeSelection: (dx: number, dy: number, step: number) => void
   alignSelection: (edge: AlignEdge) => void
   distributeSelection: (axis: DistributeAxis) => void
   replaceText: (from: string, to: string) => void
@@ -193,19 +197,35 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   patchSelection: (patch) => {
-    const { doc, selection } = get()
-    const page = currentPage(doc, get().activePageIndex)
-    if (!page) return
-    for (const nodeId of selection) {
-      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
-    }
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0) return
+    const commands = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => ({ type: 'updateNode' as const, pageId: page.id, nodeId: node.id, patch }))
+    if (commands.length === 0) return
+    // Un cambio sobre varios elementos se deshace como una sola acción.
+    get().run({ type: 'batch', commands })
+  },
+
+  // Las tareas asíncronas deben actualizar el nodo original, no la selección actual.
+  patchNodeById: (pageId, nodeId, patch) => {
+    const page = get().doc.pages.find((item) => item.id === pageId)
+    if (!page || !page.nodes.some((node) => node.id === nodeId && !node.locked)) return
+    get().run({ type: 'updateNode', pageId, nodeId, patch })
   },
 
   addNode: (node) => {
+    get().addNodes([node])
+  },
+
+  addNodes: (nodes) => {
     const page = currentPage(get().doc, get().activePageIndex)
-    if (!page) return
-    get().run({ type: 'addNode', pageId: page.id, node })
-    set({ selection: [node.id], lastAddedNodeId: node.id })
+    if (!page || nodes.length === 0) return
+    const commands = nodes.map((node) => ({ type: 'addNode' as const, pageId: page.id, node }))
+    get().run({ type: 'batch', commands })
+    const last = nodes[nodes.length - 1]!
+    set({ selection: [last.id], lastAddedNodeId: last.id })
   },
 
   setName: (name) => {
@@ -219,9 +239,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const { doc, selection } = get()
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
-    for (const nodeId of selection) {
-      get().run({ type: 'removeNode', pageId: page.id, nodeId })
-    }
+    const commands = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => ({ type: 'removeNode' as const, pageId: page.id, nodeId: node.id }))
+    if (commands.length === 0) return
+    get().run({ type: 'batch', commands })
     set({ selection: [] })
   },
 
@@ -230,15 +252,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
-    const created: string[] = []
-    for (const nodeId of selection) {
-      const node = page.nodes.find((candidate) => candidate.id === nodeId)
-      if (!node) continue
-      const copy = cloneNode(node)
-      get().run({ type: 'addNode', pageId: page.id, node: copy })
-      created.push(copy.id)
-    }
-    if (created.length > 0) set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
+    const copies = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => cloneNode(node))
+    if (copies.length === 0) return
+    get().run({
+      type: 'batch',
+      commands: copies.map((node) => ({ type: 'addNode' as const, pageId: page.id, node })),
+    })
+    const created = copies.map((node) => node.id)
+    set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
   },
 
   copySelection: () => {
@@ -251,6 +274,25 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     pasteCount = 0
   },
 
+  cutSelection: () => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0) return
+    const selected = page.nodes.filter((node) => selection.includes(node.id) && !node.locked)
+    if (selected.length === 0) return
+    clipboard = selected.map((node) => structuredClone(node))
+    pasteCount = 0
+    get().run({
+      type: 'batch',
+      commands: selected.map((node) => ({
+        type: 'removeNode' as const,
+        pageId: page.id,
+        nodeId: node.id,
+      })),
+    })
+    set({ selection: [] })
+  },
+
   pasteClipboard: () => {
     if (clipboard.length === 0) return
     const { doc } = get()
@@ -259,15 +301,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     pasteCount += 1
     const offset = 24 * pasteCount
-    const created: string[] = []
-    for (const source of clipboard) {
+    const copies = clipboard.map((source) => {
       const copy = cloneNode(source, offset)
       copy.x = Math.min(page.width - copy.width, Math.max(0, copy.x))
       copy.y = Math.min(page.height - copy.height, Math.max(0, copy.y))
-      get().run({ type: 'addNode', pageId: page.id, node: copy })
-      created.push(copy.id)
-    }
-    if (created.length > 0) set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
+      return copy
+    })
+    if (copies.length === 0) return
+    get().run({
+      type: 'batch',
+      commands: copies.map((node) => ({ type: 'addNode' as const, pageId: page.id, node })),
+    })
+    const created = copies.map((node) => node.id)
+    set({ selection: created, lastAddedNodeId: created[created.length - 1]! })
   },
 
   copyStyle: () => {
@@ -297,22 +343,59 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length === 0) return
 
-    const nodeId = selection[0]
-    if (!nodeId) return
-    const index = page.nodes.findIndex((node) => node.id === nodeId)
-    if (index < 0) return
+    // Simula el reordenamiento antes de emitir comandos; las capas bloqueadas
+    // permanecen exactamente en su posición.
+    const nodes = [...page.nodes]
+    const selected = new Set(
+      nodes.filter((node) => selection.includes(node.id) && !node.locked).map((node) => node.id),
+    )
+    if (selected.size === 0) return
 
-    const last = page.nodes.length - 1
-    const target =
-      direction === 'front'
-        ? last
-        : direction === 'back'
-          ? 0
-          : direction === 'forward'
-            ? Math.min(index + 1, last)
-            : Math.max(index - 1, 0)
+    const commands: Command[] = []
+    const move = (nodeId: string, toIndex: number) => {
+      const fromIndex = nodes.findIndex((node) => node.id === nodeId)
+      if (fromIndex < 0 || fromIndex === toIndex) return
+      const node = nodes[fromIndex]!
+      if (node.locked) return
+      nodes.splice(fromIndex, 1)
+      nodes.splice(toIndex, 0, node)
+      commands.push({ type: 'moveNode', pageId: page.id, nodeId, toIndex })
+    }
 
-    get().run({ type: 'moveNode', pageId: page.id, nodeId, toIndex: target })
+    const orderedSelected = nodes.filter((node) => selected.has(node.id)).map((node) => node.id)
+    if (direction === 'front') {
+      for (const id of orderedSelected) move(id, nodes.length - 1)
+    } else if (direction === 'back') {
+      for (const id of [...orderedSelected].reverse()) move(id, 0)
+    } else if (direction === 'forward') {
+      for (const id of [...orderedSelected].reverse()) {
+        const index = nodes.findIndex((node) => node.id === id)
+        const next = nodes[index + 1]
+        if (next && !next.locked && !selected.has(next.id)) move(id, index + 1)
+      }
+    } else {
+      for (const id of orderedSelected) {
+        const index = nodes.findIndex((node) => node.id === id)
+        const previous = nodes[index - 1]
+        if (previous && !previous.locked && !selected.has(previous.id)) move(id, index - 1)
+      }
+    }
+    if (commands.length > 0) get().run({ type: 'batch', commands })
+  },
+
+  nudgeSelection: (dx, dy, step) => {
+    const { doc, selection, activePageIndex } = get()
+    const page = currentPage(doc, activePageIndex)
+    if (!page || selection.length === 0 || !Number.isFinite(dx + dy + step) || step <= 0) return
+    const commands = page.nodes
+      .filter((node) => selection.includes(node.id) && !node.locked)
+      .map((node) => ({
+        type: 'updateNode' as const,
+        pageId: page.id,
+        nodeId: node.id,
+        patch: { x: node.x + dx * step, y: node.y + dy * step },
+      }))
+    if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
   alignSelection: (edge) => {
@@ -334,24 +417,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           }
         : { x: 0, y: 0, right: page.width, bottom: page.height }
 
-    for (const node of selected) {
-      if (node.locked) continue
-
-      const patch =
-        edge === 'left'
-          ? { x: box.x }
-          : edge === 'center'
-            ? { x: Math.round((box.x + box.right - node.width) / 2) }
-            : edge === 'right'
-              ? { x: box.right - node.width }
-              : edge === 'top'
-                ? { y: box.y }
-                : edge === 'middle'
-                  ? { y: Math.round((box.y + box.bottom - node.height) / 2) }
-                  : { y: box.bottom - node.height }
-
-      get().run({ type: 'updateNode', pageId: page.id, nodeId: node.id, patch })
-    }
+    const commands = selected
+      .filter((node) => !node.locked)
+      .map((node) => {
+        const patch =
+          edge === 'left'
+            ? { x: box.x }
+            : edge === 'center'
+              ? { x: Math.round((box.x + box.right - node.width) / 2) }
+              : edge === 'right'
+                ? { x: box.right - node.width }
+                : edge === 'top'
+                  ? { y: box.y }
+                  : edge === 'middle'
+                    ? { y: Math.round((box.y + box.bottom - node.height) / 2) }
+                    : { y: box.bottom - node.height }
+        return { type: 'updateNode' as const, pageId: page.id, nodeId: node.id, patch }
+      })
+    if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
   distributeSelection: (axis) => {
@@ -359,17 +442,26 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, get().activePageIndex)
     if (!page || selection.length < 3) return
     const selected = page.nodes.filter((node) => selection.includes(node.id))
-    for (const { nodeId, patch } of distributePatches(selected, axis)) {
-      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
-    }
+    const commands = distributePatches(selected, axis).map(({ nodeId, patch }) => ({
+      type: 'updateNode' as const,
+      pageId: page.id,
+      nodeId,
+      patch,
+    }))
+    if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
   replaceText: (from, to) => {
     const page = currentPage(get().doc, get().activePageIndex)
     if (!page) return
-    for (const { nodeId, patch } of textReplacementPatches(page.nodes, from, to)) {
-      get().run({ type: 'updateNode', pageId: page.id, nodeId, patch })
-    }
+    const editableNodes = page.nodes.filter((node) => !node.locked)
+    const commands = textReplacementPatches(editableNodes, from, to).map(({ nodeId, patch }) => ({
+      type: 'updateNode' as const,
+      pageId: page.id,
+      nodeId,
+      patch,
+    }))
+    if (commands.length > 0) get().run({ type: 'batch', commands })
   },
 
   setSaveState: (saveState) => set({ saveState }),
@@ -480,10 +572,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       children: selected.map((node) => structuredClone(node)),
     }
 
-    for (const node of selected) {
-      get().run({ type: 'removeNode', pageId: page.id, nodeId: node.id })
-    }
-    get().run({ type: 'addNode', pageId: page.id, node: group, index: firstIndex })
+    const commands: Command[] = [
+      ...selected.map((node) => ({ type: 'removeNode' as const, pageId: page.id, nodeId: node.id })),
+      { type: 'addNode', pageId: page.id, node: group, index: firstIndex },
+    ]
+    get().run({ type: 'batch', commands })
     set({ selection: [group.id] })
   },
 
@@ -492,18 +585,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const page = currentPage(doc, activePageIndex)
     if (!page || selection.length !== 1) return
     const group = page.nodes.find((node) => node.id === selection[0])
-    if (!group || group.type !== 'group') return
+    if (!group || group.type !== 'group' || group.locked) return
     const index = page.nodes.indexOf(group)
 
-    group.children.forEach((child, childIndex) => {
-      get().run({
-        type: 'addNode',
+    const commands: Command[] = [
+      ...group.children.map((child, childIndex) => ({
+        type: 'addNode' as const,
         pageId: page.id,
         node: structuredClone(child),
         index: index + childIndex,
-      })
-    })
-    get().run({ type: 'removeNode', pageId: page.id, nodeId: group.id })
+      })),
+      { type: 'removeNode', pageId: page.id, nodeId: group.id },
+    ]
+    get().run({ type: 'batch', commands })
     set({ selection: group.children.map((child) => child.id) })
   },
 }))
