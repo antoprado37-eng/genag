@@ -32,6 +32,7 @@ import {
   Trash2,
   Triangle,
   Underline,
+  X,
 } from 'lucide-react'
 import { SVG_ELEMENTOS } from '../../lib/assets/elementos-svg'
 import {
@@ -62,8 +63,9 @@ import type { Tool } from './ToolRail'
 type Props = {
   tool: Tool
   engineRef: RefObject<CanvasEngine | null>
-  /** Celular: el catálogo solo se muestra cuando está abierto (flotante). */
-  mobileOpen?: boolean
+  /** Catálogo temporal abierto (flotante). En escritorio también flotante. */
+  open?: boolean
+  onClose?: () => void
 }
 
 const TEXT_KINDS = [
@@ -197,7 +199,7 @@ const GENAG_PALETTES: Array<{
 
 
 
-export default function InsertPanel({ tool, engineRef, mobileOpen = false }: Props) {
+export default function InsertPanel({ tool, engineRef, open = false, onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
 
   // Al cambiar de categoría, el panel vuelve arriba: los primeros
@@ -207,12 +209,43 @@ export default function InsertPanel({ tool, engineRef, mobileOpen = false }: Pro
     if (panel) panel.scrollTo({ top: 0, left: 0 })
   }, [tool])
 
+  if (!open) return null
+
   return (
     <div
       ref={panelRef}
       data-insert-panel
-      className={`flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-md:z-40 max-md:max-h-[42dvh] max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:rounded-3xl max-md:border max-md:shadow-2xl max-md:shadow-violet-950/25 md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r ${mobileOpen ? 'max-md:flex' : 'max-md:hidden'}`}
+      className="fixed bottom-4 left-24 top-16 z-40 flex w-[min(320px,calc(100vw-7rem))] flex-col gap-4 overflow-y-auto rounded-3xl border border-line bg-surface p-3 shadow-2xl shadow-violet-950/25 md:bottom-4 md:left-[7.5rem] md:top-[4.5rem]"
     >
+      <div className="flex shrink-0 items-center justify-between gap-2 px-1 pt-1">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7d6b91]">
+          {tool === 'plantillas'
+            ? 'Plantillas'
+            : tool === 'texto'
+              ? 'Texto'
+              : tool === 'elementos'
+                ? 'Elementos'
+                : tool === 'fotos'
+                  ? 'Fotos'
+                  : tool === 'fondos'
+                    ? 'Fondos'
+                    : tool === 'marcos'
+                      ? 'Marcos'
+                      : tool === 'stickers'
+                        ? 'Stickers'
+                        : 'Capas'}
+        </span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar panel"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface-2 text-violet-900 transition hover:border-accent/60"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}
       {tool === 'elementos' && <ShapeOptions engineRef={engineRef} />}
