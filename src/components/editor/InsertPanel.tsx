@@ -50,6 +50,8 @@ import type { Tool } from './ToolRail'
 type Props = {
   tool: Tool
   engineRef: RefObject<CanvasEngine | null>
+  /** Celular: el catálogo solo se muestra cuando está abierto (flotante). */
+  mobileOpen?: boolean
 }
 
 const TEXT_KINDS = [
@@ -58,7 +60,7 @@ const TEXT_KINDS = [
   { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
 ]
 
-export default function InsertPanel({ tool, engineRef }: Props) {
+export default function InsertPanel({ tool, engineRef, mobileOpen = false }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
 
   // Al cambiar de categoría, el panel vuelve arriba: los primeros
@@ -72,7 +74,7 @@ export default function InsertPanel({ tool, engineRef }: Props) {
     <div
       ref={panelRef}
       data-insert-panel
-      className="flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:max-h-[42dvh] max-md:w-full max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:rounded-t-2xl max-md:border-t max-md:shadow-[0_-10px_30px_rgba(30,10,50,0.18)] md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r"
+      className={`flex shrink-0 gap-4 overflow-x-auto border-line bg-surface p-3 max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-md:z-40 max-md:max-h-[42dvh] max-md:flex-col max-md:overflow-y-auto max-md:overflow-x-hidden max-md:rounded-3xl max-md:border max-md:shadow-2xl max-md:shadow-violet-950/25 md:w-[264px] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r ${mobileOpen ? 'max-md:flex' : 'max-md:hidden'}`}
     >
       {tool === 'plantillas' && <TemplatesPanel />}
       {tool === 'texto' && <TextOptions />}

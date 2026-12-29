@@ -488,16 +488,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <ToolRail tool={tool} onChange={setTool} />
-        <div
-          className={
-            panelOpen
-              ? 'hidden lg:contents'
-              : mobileToolOpen
-                ? 'contents max-md:order-2 max-md:block'
-                : 'contents max-md:hidden'
-          }
-        >
-          <InsertPanel tool={tool} engineRef={engineRef} />
+        <div className="contents">
+          <InsertPanel tool={tool} engineRef={engineRef} mobileOpen={mobileToolOpen} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col max-md:order-1">
           <CanvasStage engineRef={engineRef} mobilePagesOpen={mobilePagesOpen} />
@@ -532,9 +524,14 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         </div>
       )}
 
-      {/* Celular: hoja inferior con su propio espacio. */}
+      {/* Celular: hoja flotante sobre el lienzo. No achica el lienzo:
+          se superpone abajo y se cierra con Listo. Título/Subtítulo/
+          Cuerpo solo aparecen al tocar Texto en la barra inferior. */}
       {panelOpen && (
-        <section className="max-h-[34dvh] shrink-0 overflow-y-auto border-t border-line bg-surface p-4 md:hidden">
+        <section
+          aria-label="Editar elemento"
+          className="fixed inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 max-h-[42dvh] overflow-y-auto rounded-3xl border border-line bg-surface p-4 shadow-2xl shadow-violet-950/25 md:hidden"
+        >
           <PanelHeader onClose={() => setPanelOpen(false)} hint />
           <PropertiesPanel onPreview={previewMotion} />
         </section>

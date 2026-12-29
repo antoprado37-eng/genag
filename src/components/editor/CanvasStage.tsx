@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Plus, Smartphone, Trash2 } from 'lucide-react'
-import { CanvasEngine, MAX_ZOOM, MIN_ZOOM, type Guide } from '../../lib/editor/engine'
+import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Plus, Smartphone, Trash2 } from 'lucide-react'
+import { CanvasEngine, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
 import { createId, createImageNode } from '../../lib/document/factory'
@@ -395,8 +395,6 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
     engineRef.current?.setDrawing(drawMode)
   }, [drawMode, engineRef])
 
-  const canZoomOut = zoom > MIN_ZOOM + 0.001
-  const canZoomIn = zoom < MAX_ZOOM - 0.001
   const isPortrait = Boolean(page && page.height > page.width * 1.2)
 
   function toggleFullscreen() {
@@ -410,7 +408,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
   return (
     <div
       ref={containerRef}
-      className={`relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pt-2 md:px-6 md:pb-40 md:pt-2 lg:pb-24 ${mobilePagesOpen ? 'pb-40 max-md:pb-36' : 'pb-40 max-md:pb-14'}`}
+      className={`relative flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#efe9fa] bg-[radial-gradient(circle_at_1px_1px,rgba(124,58,237,0.16)_1px,transparent_0)] bg-[size:18px_18px] px-2 pt-2 pb-24 md:px-6 md:pb-40 md:pt-2 lg:pb-24 ${mobilePagesOpen ? 'max-md:pb-36' : 'max-md:pb-24'}`}
     >
       <div className="relative rounded-[2px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]">
         <canvas ref={canvasRef} />
@@ -450,87 +448,48 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
         </div>
       </div>
 
-      <div className="absolute bottom-24 right-2 z-10 flex items-center gap-0.5 rounded-full border border-line bg-surface/95 p-1 shadow-xl backdrop-blur md:bottom-28 md:right-4 lg:bottom-4">
-        <button
-          type="button"
-          title="Alejar"
-          aria-label="Alejar"
-          disabled={!canZoomOut}
-          onClick={() => engineRef.current?.zoomBy(1 / 1.5)}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        >
-          <Minus size={15} />
-        </button>
-        <button
-          type="button"
-          title="Ajustar a la pantalla"
-          aria-label="Ajustar a la pantalla"
-          onClick={() => engineRef.current?.resetView()}
-          className="min-w-[3.25rem] rounded-full px-1 py-1 text-xs font-medium tabular-nums text-slate-300 hover:bg-surface-2 hover:text-slate-100"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <input
-          type="range"
-          min={100}
-          max={600}
-          step={10}
-          value={Math.round(zoom * 100)}
-          aria-label="Zoom"
-          onChange={(event) => {
-            const view = engineRef.current?.getViewport()
-            if (view) {
-              engineRef.current?.setZoomAt(
-                { x: view.width / 2, y: view.height / 2 },
-                Number(event.target.value) / 100,
-              )
-            }
-          }}
-          className="w-16 accent-[#a855f7] sm:w-24"
-        />
-        <button
-          type="button"
-          title="Acercar"
-          aria-label="Acercar"
-          disabled={!canZoomIn}
-          onClick={() => engineRef.current?.zoomBy(1.5)}
-          className="rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        >
-          <Plus size={15} />
-        </button>
+      {/* Zoom: solo un botón chico arriba a la izquierda (tocar = ajustar).
+          El zoom fino se hace con pellizco con dos dedos. No tapa la imagen. */}
+      <button
+        type="button"
+        title="Ajustar a la pantalla (en el celu también acercás con dos dedos)"
+        aria-label="Ajustar a la pantalla"
+        onClick={() => engineRef.current?.resetView()}
+        className="absolute left-2 top-2 z-10 h-9 min-w-9 rounded-full border border-line bg-surface/90 px-2 text-[11px] font-medium tabular-nums text-violet-900 shadow-md backdrop-blur transition hover:bg-surface md:left-4 md:top-4"
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+
+      <div className="absolute right-2 top-12 z-10 flex flex-col gap-1.5 md:right-4 lg:top-4 lg:flex-row">
         {isPortrait && (
-          <>
-            <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
-            <button
-              type="button"
-              title="Zonas seguras de historia/reel"
-              aria-label="Mostrar zonas seguras"
-              aria-pressed={safeZones}
-              onClick={() => setSafeZones((value) => !value)}
-              className={`rounded-full p-1.5 transition ${
-                safeZones
-                  ? 'bg-accent/20 text-slate-100'
-                  : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
-              }`}
-            >
-              <Smartphone size={15} />
-            </button>
-          </>
+          <button
+            type="button"
+            title="Zonas seguras de historia/reel"
+            aria-label="Mostrar zonas seguras"
+            aria-pressed={safeZones}
+            onClick={() => setSafeZones((value) => !value)}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition ${
+              safeZones
+                ? 'border-accent bg-accent/20 text-violet-950'
+                : 'border-line bg-surface/90 text-violet-900 hover:bg-surface'
+            }`}
+          >
+            <Smartphone size={16} />
+          </button>
         )}
-        <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
         <button
           type="button"
           title="Mostrar rejilla"
           aria-label="Mostrar rejilla"
           aria-pressed={showGrid}
           onClick={() => setShowGrid((value) => !value)}
-          className={`rounded-full p-1.5 transition ${
+          className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition ${
             showGrid
-              ? 'bg-accent/20 text-slate-100'
-              : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
+              ? 'border-accent bg-accent/20 text-violet-950'
+              : 'border-line bg-surface/90 text-violet-900 hover:bg-surface'
           }`}
         >
-          <LayoutGrid size={15} />
+          <LayoutGrid size={16} />
         </button>
         <button
           type="button"
@@ -538,13 +497,13 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
           aria-pressed={isFullscreen}
           onClick={toggleFullscreen}
-          className={`rounded-full p-1.5 transition ${
+          className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition ${
             isFullscreen
-              ? 'bg-accent/20 text-slate-100'
-              : 'text-slate-300 hover:bg-surface-2 hover:text-slate-100'
+              ? 'border-accent bg-accent/20 text-violet-950'
+              : 'border-line bg-surface/90 text-violet-900 hover:bg-surface'
           }`}
         >
-          {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
       </div>
 
