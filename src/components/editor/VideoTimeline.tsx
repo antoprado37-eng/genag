@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+﻿import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { Clapperboard, Music, Pause, Play, X } from 'lucide-react'
 import { createTextNode, nodeLabel } from '../../lib/document/factory'
 import type { Page, SceneNode } from '../../lib/document/schema'

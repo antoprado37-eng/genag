@@ -304,7 +304,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
   return (
     <header
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
-      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-white/[0.07] bg-[#100c17]/95 px-2 py-1 shadow-[0_10px_35px_-24px_rgba(0,0,0,.95)] backdrop-blur-xl md:gap-2 md:px-3"
+      className="flex min-h-14 shrink-0 items-center gap-1.5 border-b border-line bg-white/95 px-2 py-1 shadow-[0_10px_35px_-24px_rgba(0,0,0,.95)] backdrop-blur-xl md:gap-2 md:px-3"
     >
       <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-8 w-8 shrink-0 rounded-lg object-cover max-md:h-7 max-md:w-7 max-[399px]:hidden" />
       <div className="hidden shrink-0 leading-none sm:block">
@@ -318,7 +318,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
       <button
         type="button"
         onClick={onExit}
-        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-white/[0.07] hover:text-white"
+        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-violet-800 hover:bg-violet-50 hover:text-violet-950"
       >
         <ArrowLeft size={16} /> <span className="hidden sm:inline">Inicio</span>
       </button>
@@ -338,14 +338,14 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             }}
             maxLength={120}
             aria-label="Nombre del diseño"
-            className="w-full max-w-[11rem] rounded border border-accent/60 bg-[#21182b] px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
+            className="w-full max-w-[11rem] rounded border border-accent/60 bg-white px-1.5 py-0.5 text-sm font-medium text-white focus:outline-none md:w-64 md:max-w-none"
           />
         ) : (
           <button
             type="button"
             onClick={startRename}
             title="Renombrar el diseño"
-            className="w-full max-w-[11rem] truncate rounded px-1 -mx-1 text-left text-sm font-medium text-slate-200 hover:bg-surface-2 md:max-w-[20rem]"
+            className="w-full max-w-[11rem] truncate rounded px-1 -mx-1 text-left text-sm font-medium text-violet-900 hover:bg-surface-2 md:max-w-[20rem]"
           >
             {doc.name}
           </button>
@@ -373,7 +373,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           title="Deshacer (Ctrl+Z)"
           disabled={!canUndo}
           onClick={undo}
-          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="rounded-lg p-2 text-violet-800 hover:bg-surface-2 hover:text-violet-900 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Undo2 size={16} />
         </button>
@@ -382,7 +382,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           title="Rehacer (Ctrl+Shift+Z)"
           disabled={!canRedo}
           onClick={redo}
-          className="rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="rounded-lg p-2 text-violet-800 hover:bg-surface-2 hover:text-violet-900 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Redo2 size={16} />
         </button>
@@ -393,8 +393,8 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           aria-label="Propiedades"
           aria-pressed={panelOpen}
           onClick={onTogglePanel}
-          className={`hidden rounded-lg p-2 hover:bg-surface-2 hover:text-slate-200 md:block lg:hidden ${
-            panelOpen ? 'bg-accent/15 text-white' : 'text-slate-400'
+          className={`hidden rounded-lg p-2 hover:bg-surface-2 hover:text-violet-900 md:block lg:hidden ${
+            panelOpen ? 'bg-accent/15 text-white' : 'text-violet-800'
           }`}
         >
           <SlidersHorizontal size={16} />
@@ -404,7 +404,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
           type="button"
           title="Empezar de cero"
           onClick={onReset}
-          className="ml-1 hidden rounded-lg p-2 text-slate-400 hover:bg-surface-2 hover:text-slate-200 sm:block"
+          className="ml-1 hidden rounded-lg p-2 text-violet-800 hover:bg-surface-2 hover:text-violet-900 sm:block"
         >
           <RotateCcw size={16} />
         </button>
@@ -419,7 +419,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition max-md:px-2 ${
               aiActive
                 ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+                : 'text-violet-800 hover:bg-surface-2 hover:text-violet-950'
             }`}
           >
             <Sparkles size={15} />
@@ -437,7 +437,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
             className={`ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition max-md:px-2 ${
               videoActive
                 ? 'bg-accent/25 text-white'
-                : 'text-slate-300 hover:bg-surface-2 hover:text-white'
+                : 'text-violet-800 hover:bg-surface-2 hover:text-violet-950'
             }`}
           >
             <Clapperboard size={15} />
@@ -460,7 +460,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 className="h-4 w-4 accent-[#7c5cff]"
               />
               <span className="flex flex-col">
-                <span className="text-xs text-slate-200">PNG con fondo transparente</span>
+                <span className="text-xs text-violet-900">PNG con fondo transparente</span>
                 <span className="text-[10px] text-slate-500">Para logos y stickers</span>
               </span>
             </label>
@@ -476,7 +476,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 }}
                 className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
               >
-                <span className="text-sm text-slate-200">{format.label}</span>
+                <span className="text-sm text-violet-900">{format.label}</span>
                 <span className="text-[10px] text-slate-500">{format.hint}</span>
               </button>
             ))}
@@ -490,18 +490,18 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               }}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
             >
-              <span className="text-sm text-slate-200">Guardar copia (JSON)</span>
+              <span className="text-sm text-violet-900">Guardar copia (JSON)</span>
               <span className="text-[10px] text-slate-500">
                 Respaldo completo para importar en otro dispositivo
               </span>
             </button>
-            <label className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-300">
+            <label className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-violet-800">
               Sangrado de imprenta
               <select
                 value={pdfBleedMm}
                 onChange={(event) => setPdfBleedMm(Number(event.target.value))}
                 aria-label="Sangrado de imprenta"
-                className="rounded border border-line bg-surface px-2 py-1 text-xs text-slate-200"
+                className="rounded border border-line bg-surface px-2 py-1 text-xs text-violet-900"
               >
                 <option value={0}>Sin sangrado</option>
                 <option value={2}>2 mm</option>
@@ -518,7 +518,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               }}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
             >
-              <span className="text-sm text-slate-200">PDF para imprimir</span>
+              <span className="text-sm text-violet-900">PDF para imprimir</span>
               <span className="text-[10px] text-slate-500">
                 Una página lista para la imprenta
               </span>
@@ -533,7 +533,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               }}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex items-center gap-1.5 text-sm text-slate-200">
+              <span className="flex items-center gap-1.5 text-sm text-violet-900">
                 {pdfBusy ? (
                   <>
                     <Loader2 size={13} className="animate-spin" /> Creando PDF…
@@ -557,7 +557,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               }}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex items-center gap-1.5 text-sm text-slate-200">
+              <span className="flex items-center gap-1.5 text-sm text-violet-900">
                 {pagesBusy ? (
                   <>
                     <Loader2 size={13} className="animate-spin" /> Exportando…
@@ -580,7 +580,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               }}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex items-center gap-1.5 text-sm text-slate-200">
+              <span className="flex items-center gap-1.5 text-sm text-violet-900">
                 {zipBusy ? (
                   <>
                     <Loader2 size={13} className="animate-spin" /> Creando ZIP…
@@ -598,7 +598,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               onClick={() => void handleCopyImage()}
               className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface"
             >
-              <span className="text-sm text-slate-200">
+              <span className="text-sm text-violet-900">
                 {copiedImage ? '¡Imagen copiada!' : 'Copiar imagen'}
               </span>
               <span className="text-[10px] text-slate-500">
@@ -606,7 +606,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               </span>
             </button>
             <div className="my-1 h-px bg-line" />
-            <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400">Grabación de pantalla y cámara</div>
+            <div className="px-3 py-1.5 text-[11px] font-medium text-violet-800">Grabación de pantalla y cámara</div>
             {captureMode ? (
               <button
                 type="button"
@@ -620,14 +620,14 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                 <button
                   type="button"
                   onClick={() => void startCapture('pantalla')}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-violet-900 hover:bg-surface"
                 >
                   <Monitor size={14} /> Grabar pantalla
                 </button>
                 <button
                   type="button"
                   onClick={() => void startCapture('camara')}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-surface"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-violet-900 hover:bg-surface"
                 >
                   <Camera size={14} /> Grabar cámara
                 </button>
@@ -637,13 +637,13 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
               <>
                 <div className="my-1 h-px bg-line" />
                 <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-                  <span className="text-[11px] text-slate-400">Duración del video</span>
+                  <span className="text-[11px] text-violet-800">Duración del video</span>
                   <select
                     value={videoSeconds}
                     onChange={(event) => setVideoSeconds(Number(event.target.value))}
                     aria-label="Duración del video"
                     disabled={videoJob !== null}
-                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-slate-200 focus:border-accent focus:outline-none"
+                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-violet-900 focus:border-accent focus:outline-none"
                   >
                     <option value={3}>3 segundos</option>
                     <option value={5}>5 segundos</option>
@@ -651,13 +651,13 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                   </select>
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-                  <span className="text-[11px] text-slate-400">Calidad</span>
+                  <span className="text-[11px] text-violet-800">Calidad</span>
                   <select
                     value={videoQuality}
                     onChange={(event) => setVideoQuality(event.target.value as VideoQuality)}
                     aria-label="Calidad del video"
                     disabled={videoJob !== null}
-                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-slate-200 focus:border-accent focus:outline-none"
+                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] text-violet-900 focus:border-accent focus:outline-none"
                   >
                     {VIDEO_QUALITY_LABELS.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -675,7 +675,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                     className="h-4 w-4 accent-[#7c5cff]"
                   />
                   <span className="flex flex-col">
-                    <span className="text-xs text-slate-200">Todas las páginas en orden</span>
+                    <span className="text-xs text-violet-900">Todas las páginas en orden</span>
                     <span className="text-[10px] text-slate-500">
                       Cada página es una escena, con la duración de la línea de tiempo
                     </span>
@@ -691,7 +691,7 @@ export default function TopBar({ engineRef, onExit, onReset, panelOpen, onToggle
                   }}
                   className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="flex items-center gap-1.5 text-sm text-slate-200">
+                  <span className="flex items-center gap-1.5 text-sm text-violet-900">
                     {videoJob !== null ? (
                       <>
                         <Loader2 size={13} className="animate-spin" />

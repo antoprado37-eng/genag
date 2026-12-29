@@ -7,12 +7,12 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #09070d;
-  --color-surface: #12101a;
-  --color-surface-2: #1b1725;
-  --color-line: #30263b;
-  --color-accent: #b45cff;
-  --color-accent-2: #ed4bbd;
+  --color-bg: #f6f0ff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3ecff;
+  --color-line: #e3d3f7;
+  --color-accent: #9333ea;
+  --color-accent-2: #db2777;
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
@@ -20,11 +20,11 @@
 @layer base {
   html, body, #root { height: 100%; }
   body {
-    @apply bg-bg text-slate-200 font-sans antialiased;
+    @apply bg-bg text-violet-950 font-sans antialiased;
     background:
-      radial-gradient(ellipse 70% 55% at 92% -12%, rgba(190, 55, 173, .15), transparent 68%),
-      radial-gradient(ellipse 60% 55% at -15% 100%, rgba(104, 55, 180, .13), transparent 68%),
-      linear-gradient(145deg, #09070d 0%, #100b18 52%, #0b0811 100%);
+      radial-gradient(ellipse 70% 55% at 92% -12%, rgba(236, 72, 153, .14), transparent 68%),
+      radial-gradient(ellipse 60% 55% at -15% 100%, rgba(147, 51, 234, .13), transparent 68%),
+      linear-gradient(150deg, #fffdf7 0%, #f6f0ff 52%, #fdf2f8 100%);
     background-attachment: fixed;
   }
   ::selection { @apply bg-accent/40 text-white; }
@@ -36,24 +36,21 @@
   .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
   .genag-hero {
     isolation: isolate;
-    border: 1px solid rgba(218, 166, 255, .2);
+    border: 1px solid rgba(212, 160, 32, .35);
     background:
-      radial-gradient(ellipse at 82% 12%, rgba(237, 75, 189, .18), transparent 38%),
-      radial-gradient(ellipse at 8% 100%, rgba(145, 75, 255, .18), transparent 45%),
-      linear-gradient(115deg, rgba(35, 23, 52, .98), rgba(22, 15, 34, .97) 55%, rgba(43, 17, 48, .92));
-    box-shadow: 0 28px 80px -42px rgba(191, 70, 255, .55), inset 0 1px 0 rgba(255,255,255,.09);
+      radial-gradient(ellipse at 82% 12%, rgba(255, 201, 71, .35), transparent 38%),
+      linear-gradient(115deg, #7c3aed, #c026d3 60%, #db2777);
+    box-shadow: 0 28px 80px -42px rgba(192, 38, 211, .55), inset 0 1px 0 rgba(255,255,255,.35);
   }
   .genag-card {
-    border: 1px solid rgba(196, 143, 224, .13);
-    
-    box-shadow: 0 18px 40px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.055);
+    border: 1px solid rgba(227, 211, 247, .9);
+    box-shadow: 0 14px 34px -20px rgba(124, 58, 237, .35), inset 0 1px 0 rgba(255,255,255,.8);
     transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease, background .22s ease;
   }
   .genag-card:hover {
-    border-color: rgba(190, 110, 255, .48);
-    box-shadow: 0 22px 48px -24px rgba(126, 54, 180, .42), inset 0 1px 0 rgba(255,255,255,.08);
+    border-color: rgba(219, 39, 119, .45);
+    box-shadow: 0 18px 42px -24px rgba(192, 38, 211, .45), inset 0 1px 0 rgba(255,255,255,.9);
   }
 }
 
-:root { color-scheme: dark; }
-input, textarea, select { color-scheme: dark; }
+:root { color-scheme: light; }

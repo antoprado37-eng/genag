@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+﻿import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, Copy, LayoutGrid, Maximize2, Minimize2, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { CanvasEngine, type Guide } from '../../lib/editor/engine'
 import { useEditorStore } from '../../lib/editor/store'
@@ -525,7 +525,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
             <PreviewThumb preview={previewOfPage(pageItem)} maxWidth={34} maxHeight={44} />
             <span
               className={`text-[10px] leading-none tabular-nums ${
-                index === activeIndex ? 'text-white' : 'text-slate-400'
+                index === activeIndex ? 'text-white' : 'text-violet-800'
               }`}
             >
               {index + 1}
@@ -539,7 +539,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Mover página a la izquierda"
           disabled={activeIndex === 0}
           onClick={() => moveActivePage(-1)}
-          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-violet-800 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <ArrowLeft size={15} />
         </button>
@@ -549,7 +549,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Mover página a la derecha"
           disabled={activeIndex >= doc.pages.length - 1}
           onClick={() => moveActivePage(1)}
-          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-violet-800 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <ArrowRight size={15} />
         </button>
@@ -559,7 +559,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Nueva página en blanco"
           disabled={doc.pages.length >= 20}
           onClick={addPage}
-          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-violet-800 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Plus size={15} />
         </button>
@@ -569,7 +569,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Duplicar esta página"
           disabled={doc.pages.length >= 20}
           onClick={duplicatePage}
-          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-violet-800 hover:bg-surface-2 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Copy size={15} />
         </button>
@@ -579,7 +579,7 @@ export default function CanvasStage({ engineRef, mobilePagesOpen = false }: Prop
           aria-label="Borrar esta página"
           disabled={doc.pages.length <= 1}
           onClick={deletePage}
-          className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+          className="shrink-0 rounded-full p-1.5 text-violet-800 hover:bg-surface-2 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <Trash2 size={15} />
         </button>

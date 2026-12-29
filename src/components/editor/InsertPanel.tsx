@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+﻿import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   AlignCenter,
   AlignJustify,
@@ -556,7 +556,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
         onChange={(event) => setQuery(event.target.value)}
         placeholder={`Buscar ${folder.toLowerCase()}…`}
         aria-label={`Buscar ${folder.toLowerCase()}`}
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
       <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {themeOptions.map((theme) => (
@@ -619,7 +619,7 @@ function BibliotecaPanel({ folder }: { folder: 'Fondos' | 'Marcos' }) {
                 loading="lazy"
                 className="h-20 w-full rounded-lg object-cover"
               />
-              <span className="block truncate pt-1 text-center text-[10px] text-slate-300">
+              <span className="block truncate pt-1 text-center text-[10px] text-violet-800">
                 {friendlyPackItemName(item)}
               </span>
             </button>
@@ -753,7 +753,7 @@ function TemplatesPanel() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar plantillas…"
         aria-label="Buscar plantillas"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
       />
       <div className="mb-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {(['Todas', ...TEMPLATE_CATEGORIES] as const).map((item) => (
@@ -786,7 +786,7 @@ function TemplatesPanel() {
               maxWidth={110}
               maxHeight={110}
             />
-            <span className="w-full truncate text-center text-[11px] text-slate-300">
+            <span className="w-full truncate text-center text-[11px] text-violet-800">
               {template.name}
             </span>
           </button>
@@ -806,7 +806,7 @@ function TemplatesPanel() {
                 className="genag-card flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border border-line bg-surface-2/60 p-2 transition hover:border-accent/60"
               >
                 <PreviewThumb preview={previewOf(custom.doc)} maxWidth={110} maxHeight={110} />
-                <span className="w-full truncate text-center text-[11px] text-slate-300">
+                <span className="w-full truncate text-center text-[11px] text-violet-800">
                   {custom.name}
                 </span>
               </button>
@@ -1010,7 +1010,7 @@ export function TextOptions() {
       className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-1.5 transition ${
         active
           ? 'border-accent bg-accent/20 text-violet-950'
-          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+          : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
       }`}
     >
       {children}
@@ -1159,7 +1159,7 @@ export function TextOptions() {
               onChange={(event) => patchSelection({ fontSize: Number(event.target.value) })}
               className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-accent"
             />
-            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-violet-800">
               {selectedTextNode.fontSize}
             </span>
           </div>
@@ -1254,7 +1254,7 @@ export function TextOptions() {
               onChange={(event) => patchSelection({ letterSpacing: Number(event.target.value) })}
               className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-accent"
             />
-            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+            <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-violet-800">
               {selectedTextNode.letterSpacing ?? 0}
             </span>
           </label>
@@ -1594,9 +1594,9 @@ function BrandKitOptions() {
         onChange={(event) => setKit({ ...kit, name: event.target.value })}
         placeholder="Nombre de tu marca"
         aria-label="Nombre del kit de marca"
-        className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-sm text-slate-100"
+        className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-sm text-violet-950"
       />
-      <p className="mb-1 text-[11px] text-slate-400">Colores de tu marca</p>
+      <p className="mb-1 text-[11px] text-violet-800">Colores de tu marca</p>
       <div className="mb-3 space-y-1.5">
         {kit.colors.map((color, index) => (
           <div key={index} className="flex items-center gap-2">
@@ -1607,20 +1607,20 @@ function BrandKitOptions() {
               onChange={(event) => setKit({ ...kit, colors: kit.colors.map((value, i) => i === index ? event.target.value : value) })}
               className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
             />
-            <span className="flex-1 text-xs text-slate-300">{color.toUpperCase()}</span>
-            <button type="button" onClick={() => patchSelection({ fill: color })} className="rounded-md border border-line px-2 py-1 text-[11px] text-slate-200 hover:border-accent">Aplicar</button>
+            <span className="flex-1 text-xs text-violet-800">{color.toUpperCase()}</span>
+            <button type="button" onClick={() => patchSelection({ fill: color })} className="rounded-md border border-line px-2 py-1 text-[11px] text-violet-900 hover:border-accent">Aplicar</button>
           </div>
         ))}
       </div>
-      <p className="mb-1 text-[11px] text-slate-400">Tipografías</p>
+      <p className="mb-1 text-[11px] text-violet-800">Tipografías</p>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {kit.fonts.map((font) => (
-          <button key={font} type="button" onClick={() => patchSelection({ fontFamily: font })} className="rounded-md border border-line px-2 py-1 text-xs text-slate-200 hover:border-accent">{font}</button>
+          <button key={font} type="button" onClick={() => patchSelection({ fontFamily: font })} className="rounded-md border border-line px-2 py-1 text-xs text-violet-900 hover:border-accent">{font}</button>
         ))}
       </div>
       <div className="mb-2 flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => void saveSelectedLogo()} disabled={!selectedImage} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Guardar logo seleccionado</button>
-        <button type="button" onClick={insertSavedLogo} disabled={!logo} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-200 disabled:opacity-40">Insertar logo</button>
+        <button type="button" onClick={() => void saveSelectedLogo()} disabled={!selectedImage} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-violet-900 disabled:opacity-40">Guardar logo seleccionado</button>
+        <button type="button" onClick={insertSavedLogo} disabled={!logo} className="rounded-lg border border-line px-2 py-1.5 text-[11px] text-violet-900 disabled:opacity-40">Insertar logo</button>
       </div>
       <button type="button" onClick={() => void saveKit()} className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-110">{saved ? 'Kit guardado' : 'Guardar kit de marca'}</button>
     </div>
@@ -1698,11 +1698,11 @@ function MockupOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null
     <div className="mb-4 rounded-xl border border-line bg-surface-2/70 p-3">
       <SectionTitle>Mockups</SectionTitle>
       <div className="grid grid-cols-3 gap-1.5">
-        <button type="button" onClick={() => addMockup('phone')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Celular</button>
-        <button type="button" onClick={() => addMockup('shirt')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Remera</button>
-        <button type="button" onClick={() => addMockup('mug')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-slate-200 hover:border-accent">Taza</button>
+        <button type="button" onClick={() => addMockup('phone')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-violet-900 hover:border-accent">Celular</button>
+        <button type="button" onClick={() => addMockup('shirt')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-violet-900 hover:border-accent">Remera</button>
+        <button type="button" onClick={() => addMockup('mug')} className="rounded-lg border border-line px-1 py-2 text-[11px] text-violet-900 hover:border-accent">Taza</button>
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Tu diseño actual aparece en el producto. También podés arrastrar otra imagen para reemplazarlo.</p>
+      <p className="mt-2 text-[11px] leading-relaxed text-violet-800">Tu diseño actual aparece en el producto. También podés arrastrar otra imagen para reemplazarlo.</p>
     </div>
   )
 }
@@ -2052,7 +2052,7 @@ function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null>
                 className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface-2 p-0.5"
               />
             )}
-            <span className="text-xs text-slate-400">{drawMode.eraser ? "Tamaño del borrador" : "Grosor"} {drawWidth} px</span>
+            <span className="text-xs text-violet-800">{drawMode.eraser ? "Tamaño del borrador" : "Grosor"} {drawWidth} px</span>
           </div>
           <input
             type="range"
@@ -2087,7 +2087,7 @@ function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null>
         onChange={(event) => setAssetQuery(event.target.value)}
         placeholder="Buscar corazón, flores, gamer…"
         aria-label="Buscar elementos en los packs"
-        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
+        className="mb-2 w-full rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm text-violet-950 focus:border-accent focus:outline-none"
       />
       <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [&>button]:shrink-0">
         {[
@@ -2208,7 +2208,7 @@ function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null>
             key={layout}
             type="button"
             onClick={() => addCollage(layout)}
-            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+            className="h-9 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
           >
             {label}
           </button>
@@ -2239,7 +2239,7 @@ function ShapeOptions({ engineRef }: { engineRef: RefObject<CanvasEngine | null>
       <button
         type="button"
         onClick={addQr}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
       >
         <QrCode size={20} />
         <span className="text-[11px] leading-tight">
@@ -2287,7 +2287,7 @@ function ShapeButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+      className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/60 py-3 text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
     >
       <Icon size={22} />
       <span className="text-[11px]">{label}</span>
@@ -2594,14 +2594,14 @@ function UploadOptions() {
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-slate-400 transition hover:border-accent/60 hover:text-slate-100 disabled:opacity-50"
+        className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2/40 px-4 py-8 text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:opacity-50"
       >
         <ImagePlus size={26} />
         <span className="text-xs">{busy ? 'Procesando…' : 'Elegir imagen'}</span>
         <span className="text-[10px] text-[#9b8ab0]">JPG, PNG, WebP o SVG · hasta 20 MB</span>
       </button>
       <div className="mt-2">
-        <button type="button" disabled={busy} onClick={() => videoInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-3 text-xs font-medium text-slate-100 transition hover:bg-accent/20 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => videoInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-3 text-xs font-medium text-violet-950 transition hover:bg-accent/20 disabled:opacity-50">
           <span>＋</span> {busy ? 'Procesando…' : 'Importar clip de video'}
         </button>
         <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" aria-label="Elegir video" className="sr-only" onChange={(event) => void handleVideoFile(event.target.files?.[0])} />
@@ -2632,7 +2632,7 @@ function UploadOptions() {
             }}
             placeholder="Ej.: atardecer, gato, fútbol…"
             aria-label="Buscar imágenes en internet"
-            className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 placeholder:text-[#9b8ab0] focus:border-accent focus:outline-none"
           />
           <button
             type="button"
@@ -2664,7 +2664,7 @@ function UploadOptions() {
                 className="overflow-hidden rounded-lg border border-line bg-surface-2/60 p-1 text-left transition hover:border-accent/60 disabled:opacity-50"
               >
                 <img src={result.thumb} alt={result.title} loading="lazy" className="h-16 w-full rounded object-cover" />
-                <span className="mt-1 block truncate text-[9px] text-slate-300">{result.title}</span>
+                <span className="mt-1 block truncate text-[9px] text-violet-800">{result.title}</span>
                 {result.license && (
                   <span className="block text-[8px] uppercase text-[#9b8ab0]">{result.license}</span>
                 )}
@@ -2705,7 +2705,7 @@ function UploadOptions() {
                     title="Borrar de la librería"
                     aria-label={`Borrar ${asset.name} de la librería`}
                     onClick={() => removeFromLibrary(asset)}
-                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-slate-300 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+                    className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-violet-800 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -2789,7 +2789,7 @@ function LayersOptions() {
                 <button
                   type="button"
                   onClick={() => select([node.id])}
-                  className="min-w-0 flex-1 truncate text-left text-xs text-slate-300"
+                  className="min-w-0 flex-1 truncate text-left text-xs text-violet-800"
                 >
                   {nodeLabel(node)}
                 </button>
@@ -2797,7 +2797,7 @@ function LayersOptions() {
                   type="button"
                   title={node.visible ? 'Ocultar' : 'Mostrar'}
                   onClick={() => toggleVisible(node)}
-                  className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-slate-100"
+                  className="rounded-lg p-2 text-[#7d6b91] transition hover:bg-surface-2 hover:text-violet-950"
                 >
                   {node.visible ? <Eye size={16} /> : <EyeOff size={16} />}
                 </button>
@@ -2815,28 +2815,28 @@ function LayersOptions() {
                   <button
                     type="button"
                     onClick={() => moveTo(node.id, 'front')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
                   >
                     <ArrowUpToLine size={13} /> Al frente
                   </button>
                   <button
                     type="button"
                     onClick={() => move(node.id, 'forward')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
                   >
                     <ChevronUp size={13} /> Subir
                   </button>
                   <button
                     type="button"
                     onClick={() => move(node.id, 'backward')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
                   >
                     <ChevronDown size={13} /> Bajar
                   </button>
                   <button
                     type="button"
                     onClick={() => moveTo(node.id, 'back')}
-                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-white/[0.10] bg-[#21182b] text-[11px] font-medium text-slate-200 transition hover:border-accent/60"
+                    className="flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white text-[11px] font-medium text-violet-900 transition hover:border-accent/60"
                   >
                     <ArrowDownToLine size={13} /> Al fondo
                   </button>

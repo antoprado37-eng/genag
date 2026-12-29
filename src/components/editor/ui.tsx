@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+﻿import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Pipette, Plus } from 'lucide-react'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -12,14 +12,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex items-center justify-between gap-2">
-      <span className="text-xs text-slate-400">{label}</span>
+      <span className="text-xs text-violet-800">{label}</span>
       {children}
     </label>
   )
 }
 
 const inputClass =
-  'w-full rounded-lg border border-white/[0.10] bg-[#1b1523] px-2.5 py-2 text-xs text-slate-100 shadow-inner focus:border-accent focus:outline-none'
+  'w-full rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-violet-950 shadow-inner focus:border-accent focus:outline-none'
 
 export function NumberField({
   label,
@@ -75,8 +75,8 @@ export function SliderField({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        <span className="text-xs text-slate-200">{format ? format(value) : value}</span>
+        <span className="text-xs text-violet-800">{label}</span>
+        <span className="text-xs text-violet-900">{format ? format(value) : value}</span>
       </div>
       <input
         type="range"
@@ -328,14 +328,14 @@ export function ColorField({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
+        <span className="text-xs text-violet-800">{label}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="color"
           value={toHex6(value)}
           onChange={(event) => onChange(event.target.value)}
-          className="h-8 w-10 cursor-pointer rounded-md border border-white/[0.10] bg-[#1b1523] p-0.5"
+          className="h-8 w-10 cursor-pointer rounded-md border border-line bg-white p-0.5"
           aria-label={label}
         />
         {canPick && (
@@ -344,7 +344,7 @@ export function ColorField({
             aria-label={`Cuentagotas de ${label}`}
             title="Cuentagotas: tocá un color de la pantalla"
             onClick={() => void pickFromScreen()}
-            className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
           >
             <Pipette size={14} /> Cuentagotas
           </button>
@@ -377,7 +377,7 @@ export function ColorField({
         {isHex && (
           <div className="mt-2 space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="w-16 shrink-0 text-[11px] text-slate-400">Intensidad</span>
+              <span className="w-16 shrink-0 text-[11px] text-violet-800">Intensidad</span>
               <input
                 type="range"
                 aria-label={`Intensidad de ${label}`}
@@ -393,7 +393,7 @@ export function ColorField({
               />
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-16 shrink-0 text-[11px] text-slate-400">Opacidad</span>
+              <span className="w-16 shrink-0 text-[11px] text-violet-800">Opacidad</span>
               <input
                 type="range"
                 aria-label={`Opacidad de ${label}`}
@@ -407,14 +407,14 @@ export function ColorField({
                   background: `linear-gradient(90deg,transparent,${baseHex}), repeating-conic-gradient(#d6d3e0 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`,
                 }}
               />
-              <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+              <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-violet-800">
                 {Math.round(alpha * 100)}%
               </span>
             </div>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-slate-400">Mis colores</span>
+          <span className="text-[11px] text-violet-800">Mis colores</span>
           {customs.map((color) => (
             <button
               key={color}
@@ -436,7 +436,7 @@ export function ColorField({
             type="button"
             disabled={alreadySaved}
             onClick={saveCurrent}
-            className="flex h-6 items-center gap-1 rounded-full border border-dashed border-line px-2 text-[11px] text-slate-300 transition hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-6 items-center gap-1 rounded-full border border-dashed border-line px-2 text-[11px] text-violet-800 transition hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus size={11} /> Guardar actual
           </button>
@@ -472,8 +472,8 @@ export function IconButton({
       onClick={onClick}
       className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
         active
-          ? 'border-accent/60 bg-accent/25 text-slate-100'
-          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+          ? 'border-accent/60 bg-accent/25 text-violet-950'
+          : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
       } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
     >
       {children}
@@ -498,8 +498,8 @@ export function ChipButton({
       onClick={onClick}
       className={`h-8 rounded-lg border px-2.5 text-xs transition ${
         active
-          ? 'border-accent/60 bg-accent/25 text-slate-100'
-          : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+          ? 'border-accent/60 bg-accent/25 text-violet-950'
+          : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
       }`}
     >
       {children}
@@ -640,7 +640,7 @@ export function VisualColorPicker({
                 background: `linear-gradient(90deg,transparent,${baseHex}), repeating-conic-gradient(#d6d3e0 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`,
               }}
             />
-            <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+            <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-violet-800">
               {Math.round(alpha * 100)}%
             </span>
           </label>

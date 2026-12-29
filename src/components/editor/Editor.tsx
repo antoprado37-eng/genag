@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, ArrowUpToLine, Bold, Copy, ImagePlus, Italic, LayoutGrid, Loader2, Minus, Plus, SlidersHorizontal, Trash2, Underline, X } from 'lucide-react'
 import { createDocument } from '../../lib/document/factory'
 import { coverCropFor, prepareImage } from '../../lib/assets/image'
@@ -327,18 +327,18 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       />
 
       {selectedNode && (
-        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-white/[0.07] bg-[#15101d]/95 px-2 shadow-[0_8px_25px_-20px_rgba(0,0,0,.9)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
+        <div className="flex h-12 shrink-0 items-center justify-start gap-1 overflow-x-auto border-b border-line bg-white/95 px-2 shadow-[0_8px_25px_-20px_rgba(0,0,0,.9)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center [&>button]:shrink-0 [&>label]:shrink-0 [&>span]:shrink-0">
           <button
             type="button"
             onClick={() => moveSelection('front')}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-800 transition hover:bg-violet-50 hover:text-violet-950"
           >
             <ArrowUpToLine size={15} /> Al frente
           </button>
           <button
             type="button"
             onClick={duplicateSelection}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-violet-800 transition hover:bg-violet-50 hover:text-violet-950"
           >
             <Copy size={15} /> Duplicar
           </button>
@@ -352,7 +352,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
                 selectedNode.fontWeight === 700
                   ? 'bg-accent/20 text-white'
-                  : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
+                  : 'text-violet-800 hover:bg-violet-50 hover:text-violet-950'
               }`}
             >
               <Bold size={15} /> Negrita
@@ -371,7 +371,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
                   selectedNode.fontStyle === 'italic'
                     ? 'bg-accent/20 text-white'
-                    : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
+                    : 'text-violet-800 hover:bg-violet-50 hover:text-violet-950'
                 }`}
               >
                 <Italic size={15} /> Cursiva
@@ -418,7 +418,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
                 >
                   <Minus size={14} />
                 </button>
-                <span className="min-w-10 text-center text-xs tabular-nums text-slate-300">
+                <span className="min-w-10 text-center text-xs tabular-nums text-violet-800">
                   {Math.round(selectedNode.fontSize)}px
                 </span>
                 <button
@@ -563,7 +563,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           tocarla lo cierra. Páginas abre el administrador compacto. */}
       <nav
         aria-label="Categorías"
-        className="flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-line bg-[#241233] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden"
+        className="flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-line bg-[#2a1245] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden"
       >
         {TOOLS.map(({ id, label, icon: Icon }) => {
           const active = tool === id && mobileToolOpen
@@ -589,7 +589,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               className={`flex min-w-[3.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-[10px] transition ${
                 active
                   ? 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30'
-                  : 'text-slate-400 hover:bg-surface-2/60 hover:text-slate-200'
+                  : 'text-violet-800 hover:bg-surface-2/60 hover:text-violet-900'
               }`}
             >
               <Icon size={19} strokeWidth={1.8} />
@@ -609,7 +609,7 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
           className={`flex min-w-[3.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-[10px] transition ${
             mobilePagesOpen
               ? 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30'
-              : 'text-slate-400 hover:bg-surface-2/60 hover:text-slate-200'
+              : 'text-violet-800 hover:bg-surface-2/60 hover:text-violet-900'
           }`}
         >
           <LayoutGrid size={19} strokeWidth={1.8} />

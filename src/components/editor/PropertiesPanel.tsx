@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -86,7 +86,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
 
   return (
     <div className="space-y-5">
-      <div className="sticky -top-4 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#15101d] px-4 py-2">
+      <div className="sticky -top-4 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-line bg-white px-4 py-2">
         {PANEL_TABS.filter((tab) => tab.label !== 'Texto' || node.type === 'text').map((tab) => (
           <button
             key={tab.label}
@@ -107,7 +107,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               activeTab === tab.label
                 ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                : 'bg-white/[0.05] text-slate-400 hover:bg-white/[0.09] hover:text-white'
+                : 'bg-violet-50 text-violet-800 hover:bg-violet-50 hover:text-violet-950'
             }`}
           >
             {tab.label}
@@ -188,7 +188,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
           arriba a abajo).
         </p>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <label htmlFor="blend-mode" className="text-xs text-slate-400">
+          <label htmlFor="blend-mode" className="text-xs text-violet-800">
             Modo de fusión
           </label>
           <select
@@ -196,7 +196,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
             aria-label="Modo de fusión"
             value={node.blendMode ?? 'normal'}
             onChange={(event) => patch({ blendMode: event.target.value })}
-            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs text-slate-100 focus:border-accent focus:outline-none"
+            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs text-violet-950 focus:border-accent focus:outline-none"
           >
             <option value="normal">Normal</option>
             <option value="multiply">Multiplicar</option>
@@ -265,7 +265,7 @@ export default function PropertiesPanel({ onPreview }: { onPreview?: () => void 
               <button
                 type="button"
                 onClick={() => fillImageRef.current?.click()}
-                className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+                className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
               >
                 Relleno con imagen
               </button>
@@ -523,7 +523,7 @@ function MultiPanel({ count, onPreview }: { count: number; onPreview?: () => voi
     <div className="space-y-5">
       <section>
         <SectionTitle>Selección múltiple</SectionTitle>
-        <p className="text-sm text-slate-100">
+        <p className="text-sm text-violet-950">
           {count} elementos seleccionados
         </p>
         <p className="mt-1 text-[11px] leading-relaxed text-[#7d6b91]">
@@ -686,7 +686,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             onChange={(event) => patch({ text: event.target.value })}
             rows={2}
             aria-label="Texto curvo a editar"
-            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
           />
           <p className="text-[10px] leading-relaxed text-[#9b8ab0]">
             El texto curvo se edita acá arriba; el doble clic no funciona sobre el arco.
@@ -705,7 +705,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             <button
               type="button"
               onClick={() => patch({ textDecorationColor: null })}
-              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
             >
               Línea del mismo color que el texto
             </button>
@@ -744,7 +744,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
             <button
               type="button"
               onClick={() => patch({ textBackground: null })}
-              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+              className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
             >
               Quitar resaltado
             </button>
@@ -753,7 +753,7 @@ function TextProperties({ node }: { node: Extract<SceneNode, { type: 'text' }> }
           <button
             type="button"
             onClick={() => patch({ textBackground: '#c6ff00' })}
-            className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+            className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
           >
             Agregar resaltado
           </button>
@@ -793,8 +793,8 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
               onClick={() => patch({ strokeWidth: width })}
               className={`h-8 min-w-10 rounded-lg border px-2 text-xs transition ${
                 outline === width
-                  ? 'border-accent/60 bg-accent/25 text-slate-100'
-                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+                  ? 'border-accent/60 bg-accent/25 text-violet-950'
+                  : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
               }`}
             >
               {width === 0 ? 'Sin' : width}
@@ -814,7 +814,7 @@ function TextEffects({ node }: { node: Extract<SceneNode, { type: 'text' }> }) {
       </div>
 
       <div>
-        <div className="mb-1 text-xs text-slate-400">Estilos rápidos</div>
+        <div className="mb-1 text-xs text-violet-800">Estilos rápidos</div>
         <div className="flex flex-wrap gap-1.5">
           <ChipButton
             onClick={() => {
@@ -876,7 +876,7 @@ function OutlinesEditor({
 
   return (
     <div className="mt-2">
-      <div className="mb-1 text-xs text-slate-400">Contornos extra</div>
+      <div className="mb-1 text-xs text-violet-800">Contornos extra</div>
       {list.map((stroke, i) => (
         <div key={i} className="mb-1.5 flex items-center gap-2">
           <input
@@ -898,7 +898,7 @@ function OutlinesEditor({
                 update(i, { ...stroke, width: Math.max(1, Math.min(200, width)) })
               }
             }}
-            className="w-16 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+            className="w-16 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
           />
           <span className="text-[11px] text-[#7d6b91]">px</span>
           <button
@@ -926,7 +926,7 @@ function OutlinesEditor({
             ],
           })
         }
-        className="h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+        className="h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
       >
         + Agregar contorno
       </button>
@@ -965,8 +965,8 @@ function ShadowPresets({
               }
               className={`h-8 rounded-lg border px-2.5 text-xs transition ${
                 active
-                  ? 'border-accent/60 bg-accent/25 text-slate-100'
-                  : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+                  ? 'border-accent/60 bg-accent/25 text-violet-950'
+                  : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
               }`}
             >
               {preset.label}
@@ -1011,7 +1011,7 @@ function ShadowPresets({
 
       {shadows !== undefined && (
         <div className="space-y-2 border-t border-line pt-2">
-          <span className="text-xs text-slate-400">Sombras adicionales</span>
+          <span className="text-xs text-violet-800">Sombras adicionales</span>
           {(shadows ?? []).map((extra, index) => (
             <div key={index} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
@@ -1101,7 +1101,7 @@ function SvgPartsColors({
       <div className="space-y-1.5">
         {parts.map((part, position) => (
           <div key={part.index} className="flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Parte {position + 1}</span>
+            <span className="text-xs text-violet-800">Parte {position + 1}</span>
             <input
               type="color"
               aria-label={`Color de la parte ${position + 1}`}
@@ -1182,7 +1182,7 @@ function TableProperties({ node }: { node: Extract<SceneNode, { type: 'table' }>
         onChange={(fontSize) => patch({ fontSize })}
       />
       <div>
-        <div className="mb-1 text-xs text-slate-400">Textos de las celdas</div>
+        <div className="mb-1 text-xs text-violet-800">Textos de las celdas</div>
         <div
           className="grid gap-1.5"
           style={{ gridTemplateColumns: `repeat(${node.cols}, minmax(0, 1fr))` }}
@@ -1198,7 +1198,7 @@ function TableProperties({ node }: { node: Extract<SceneNode, { type: 'table' }>
                   cells[i] = event.target.value
                   patch({ cells })
                 }}
-                className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
               />
             ),
           )}
@@ -1242,7 +1242,7 @@ function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }>
         onChange={(fontSize) => patch({ fontSize })}
       />
       <div>
-        <div className="mb-1 text-xs text-slate-400">Datos</div>
+        <div className="mb-1 text-xs text-violet-800">Datos</div>
         <div className="space-y-1.5">
           {node.values.map((value, i) => (
             <div key={i} className="flex items-center gap-1.5">
@@ -1250,7 +1250,7 @@ function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }>
                 value={node.labels[i] ?? ''}
                 aria-label={`Etiqueta ${i + 1}`}
                 onChange={(event) => updateBar(i, event.target.value, value)}
-                className="w-full min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+                className="w-full min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
               />
               <input
                 type="number"
@@ -1261,7 +1261,7 @@ function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }>
                   const next = Number(event.target.value)
                   if (Number.isFinite(next)) updateBar(i, node.labels[i] ?? '', Math.max(0, next))
                 }}
-                className="w-20 shrink-0 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+                className="w-20 shrink-0 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
               />
               <button
                 type="button"
@@ -1290,7 +1290,7 @@ function ChartProperties({ node }: { node: Extract<SceneNode, { type: 'chart' }>
               values: [...node.values, 50],
             })
           }
-          className="mt-2 h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-2 h-8 w-full rounded-lg border border-dashed border-line bg-surface-2/60 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
         >
           + Agregar barra
         </button>
@@ -1441,7 +1441,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
       >
         <ImagePlus size={20} />
         <span className="text-[11px] leading-tight">
@@ -1467,7 +1467,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         type="button"
         disabled={bgBusy}
         onClick={() => void removeBackground(true)}
-        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-slate-300 transition hover:border-accent/60 hover:text-slate-100 disabled:opacity-60"
+        className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-left text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:opacity-60"
       >
         <Contrast size={20} />
         <span className="text-[11px] leading-tight">
@@ -1481,7 +1481,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       <button
         type="button"
         onClick={() => void saveToLibrary()}
-        className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+        className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
       >
         {savedToLibrary ? 'Guardada en Mis imágenes ✓' : 'Guardar en Mis imágenes'}
       </button>
@@ -1503,21 +1503,21 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         <button
           type="button"
           onClick={() => patch({ radius: 0, frameShape: 'rect' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
         >
           Recta
         </button>
         <button
           type="button"
           onClick={() => patch({ radius: Math.round(Math.min(node.width, node.height) * 0.08), frameShape: 'rect' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
         >
           Suave
         </button>
         <button
           type="button"
           onClick={() => patch({ radius: maxRadius, frameShape: 'circle' })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
         >
           Círculo
         </button>
@@ -1656,8 +1656,8 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
           onClick={() => patch({ filters: { ...values, grayscale: !values.grayscale } })}
           className={`h-8 rounded-lg border px-2.5 text-xs transition ${
             values.grayscale
-              ? 'border-accent/60 bg-accent/25 text-slate-100'
-              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+              ? 'border-accent/60 bg-accent/25 text-violet-950'
+              : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
           }`}
         >
           Blanco y negro
@@ -1665,7 +1665,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
         <button
           type="button"
           onClick={() => patch({ filters: {} })}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-400 transition hover:text-slate-100"
+          className="h-8 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:text-violet-950"
         >
           Restablecer
         </button>
@@ -1812,7 +1812,7 @@ function AnimationSection({
           />
           {showDirection && (
             <div>
-              <div className="mb-1 text-xs text-slate-400">Dirección</div>
+              <div className="mb-1 text-xs text-violet-800">Dirección</div>
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
@@ -1840,7 +1840,7 @@ function AnimationSection({
         <button
           type="button"
           onClick={onPreview}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
         >
           Reproducir animaciones
         </button>
@@ -1947,14 +1947,14 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
     <div className="space-y-5">
       <section>
         <SectionTitle>Página</SectionTitle>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-violet-800">
           {page.width} × {page.height} px
         </p>
         <p className="mt-1 text-[10px] text-[#9b8ab0]">
           {page.nodes.length} {page.nodes.length === 1 ? 'elemento' : 'elementos'}
         </p>
         <div className="mt-3">
-          <label className="mb-1 block text-xs text-slate-400" htmlFor="page-size-select">
+          <label className="mb-1 block text-xs text-violet-800" htmlFor="page-size-select">
             Cambiar tamaño del diseño
           </label>
           <select
@@ -1964,7 +1964,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
               const preset = PRESETS.find((item) => item.id === event.target.value)
               if (preset) setPageSize(preset.width, preset.height)
             }}
-            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
           >
             <option value="">Tamaño actual</option>
             {PRESETS.map((preset) => (
@@ -1986,20 +1986,20 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           onChange={(event) => setFindText(event.target.value)}
           placeholder="Texto a buscar"
           aria-label="Texto a buscar"
-          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
         />
         <input
           value={replaceWith}
           onChange={(event) => setReplaceWith(event.target.value)}
           placeholder="Texto nuevo"
           aria-label="Texto nuevo"
-          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-slate-100 focus:border-accent focus:outline-none"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs text-violet-950 focus:border-accent focus:outline-none"
         />
         <button
           type="button"
           disabled={!findText}
           onClick={() => replaceText(findText, replaceWith)}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Reemplazar en todo el diseño
         </button>
@@ -2014,7 +2014,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           type="button"
           disabled={snapBusy}
           onClick={() => void handleSaveSnapshot()}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {snapBusy ? 'Guardando versión…' : 'Guardar versión ahora'}
         </button>
@@ -2030,7 +2030,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
                 className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/50 px-2.5 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs text-slate-100">{snapshot.name}</div>
+                  <div className="truncate text-xs text-violet-950">{snapshot.name}</div>
                   <div className="text-[10px] text-[#7d6b91]">
                     {new Date(snapshot.createdAt).toLocaleString('es-AR', {
                       day: '2-digit',
@@ -2068,7 +2068,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         <button
           type="button"
           onClick={() => void handleSaveTemplate()}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
         >
           Guardar diseño como plantilla
         </button>
@@ -2099,8 +2099,8 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
           }}
           className={`h-8 w-full rounded-lg border px-2.5 text-xs transition ${
             gradient
-              ? 'border-accent/60 bg-accent/25 text-slate-100'
-              : 'border-line bg-surface-2 text-slate-400 hover:text-slate-100'
+              ? 'border-accent/60 bg-accent/25 text-violet-950'
+              : 'border-line bg-surface-2 text-violet-800 hover:text-violet-950'
           }`}
         >
           {gradient ? 'Quitar degradado' : 'Agregar degradado'}
@@ -2163,7 +2163,7 @@ function PagePanel({ onPreview }: { onPreview?: () => void }) {
         <button
           type="button"
           onClick={onPreview}
-          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-slate-300 transition hover:border-accent/60 hover:text-slate-100"
+          className="h-8 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-violet-800 transition hover:border-accent/60 hover:text-violet-950"
         >
           Reproducir animaciones
         </button>
