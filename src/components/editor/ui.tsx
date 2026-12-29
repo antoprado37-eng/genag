@@ -329,7 +329,6 @@ export function ColorField({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <span className="text-xs text-slate-400">{label}</span>
-        <span className="font-mono text-[10px] uppercase text-[#7d6b91]">{value}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -355,8 +354,8 @@ export function ColorField({
             <button
               key={color}
               type="button"
-              title={color}
-              aria-label={`Color ${color}`}
+              title="Elegir color"
+              aria-label={`Elegir color`}
               onClick={() => onChange(color)}
               className="h-6 w-full rounded-md border border-black/10 transition hover:scale-110"
               style={{ backgroundColor: color }}
@@ -420,8 +419,8 @@ export function ColorField({
             <button
               key={color}
               type="button"
-              title={`${color} · Shift+clic borra`}
-              aria-label={`Color guardado ${color}`}
+              title="Color guardado · Shift+clic borra"
+              aria-label="Color guardado"
               onClick={(event) => {
                 if (event.shiftKey) {
                   saveCustomColors(customs.filter((item) => item !== color))
@@ -505,6 +504,205 @@ export function ChipButton({
     >
       {children}
     </button>
+  )
+}
+
+/**
+ * Selector de color 100% visual (sin códigos): paleta amplia, rueda de
+ * espectro, favoritos/recientes y vista previa. Lo usa la pantalla de
+ * Texto; el kit de marca (InsertPanel) queda aparte y no interfiere.
+ */
+export function VisualColorPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const [customs, setCustoms] = useState<string[]>(() => loadCustomColors())
+  const [recents, setRecents] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('genag-colores-recientes')
+      const parsed = raw ? (JSON.parse(raw) as unknown) : []
+      return Array.isArray(parsed)
+        ? parsed.filter((c): c is string => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 12)
+        : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    const refresh = () => setCustoms(loadCustomColors())
+    window.addEventListener(CUSTOM_COLORS_EVENT, refresh)
+    return () => window.removeEventListener(CUSTOM_COLORS_EVENT, refresh)
+  }, [])
+
+  const isHex = /^#[0-9a-fA-F]{3,8}$/.test(value)
+  const baseHex = toHex6(value)
+  const alpha = value.length === 9 ? parseInt(value.slice(7, 9), 16) / 255 : 1
+  const currentHex = baseHex.toLowerCase()
+  const isFavorite = customs.some((color) => color.toLowerCase() === currentHex)
+
+  function rememberRecent(hex: string) {
+    const next = [hex.toLowerCase(), ...recents.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 12)
+    setRecents(next)
+    try {
+      localStorage.setItem('genag-colores-recientes', JSON.stringify(next))
+    } catch {
+      // Solo vive en esta sesión si no hay almacenamiento.
+    }
+  }
+
+  function pick(hex: string) {
+    onChange(hex)
+    rememberRecent(hex)
+  }
+
+  function toggleFavorite() {
+    if (isFavorite) {
+      saveCustomColors(customs.filter((color) => color.toLowerCase() !== currentHex))
+    } else {
+      saveCustomColors([currentHex, ...customs].slice(0, 24))
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <p className="mb-1.5 text-[11px] font-medium text-violet-900/70">{label}</p>
+        <div className="grid grid-cols-8 gap-1.5">
+          {SWATCH_COLORS.map((swatch) => {
+            const active = currentHex === swatch.toLowerCase()
+            return (
+              <button
+                key={swatch}
+                type="button"
+                aria-label="Elegir color"
+                aria-pressed={active}
+                onClick={() => pick(swatch)}
+                className={`h-9 w-full rounded-lg border transition hover:scale-105 ${
+                  active ? 'border-accent ring-2 ring-accent/60' : 'border-black/10'
+                }`}
+                style={{ backgroundColor: swatch }}
+              />
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-3">
+        {isHex && (
+          <ColorWheel
+            value={baseHex}
+            onPick={(hex) =>
+              pick(alpha < 1 ? `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}` : hex)
+            }
+          />
+        )}
+        <div className="min-w-[9rem] flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="h-10 w-14 shrink-0 rounded-xl border border-black/15 shadow-inner" style={{ backgroundColor: value }} aria-hidden />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-violet-950">Vista previa</p>
+              <p className="text-[11px] text-[#7d6b91]">Tocá un color de arriba o de la rueda</p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleFavorite}
+              aria-pressed={isFavorite}
+              className={`ml-auto flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                isFavorite
+                  ? 'border-accent bg-accent/15 text-violet-950'
+                  : 'border-line bg-surface text-violet-900 hover:border-accent/60'
+              }`}
+            >
+              <Plus size={12} /> {isFavorite ? 'Favorito ✓' : 'Favorito'}
+            </button>
+          </div>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-[11px] text-[#7d6b91]">Opacidad</span>
+            <input
+              type="range"
+              aria-label={`Opacidad de ${label}`}
+              min={5}
+              max={100}
+              step={1}
+              value={Math.round(alpha * 100)}
+              onChange={(event) => {
+                const next = Number(event.target.value) / 100
+                onChange(next >= 1 ? baseHex : `${baseHex}${Math.round(next * 255).toString(16).padStart(2, '0')}`)
+              }}
+              className="h-3 min-w-0 flex-1 cursor-pointer appearance-none rounded-full border border-black/10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-black/25 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
+              style={{
+                background: `linear-gradient(90deg,transparent,${baseHex}), repeating-conic-gradient(#d6d3e0 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`,
+              }}
+            />
+            <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+              {Math.round(alpha * 100)}%
+            </span>
+          </label>
+        </div>
+      </div>
+
+      {(customs.length > 0 || recents.length > 0) && (
+        <div className="space-y-2">
+          {customs.length > 0 && (
+            <div>
+              <p className="mb-1 text-[11px] font-medium text-violet-900/70">Favoritos</p>
+              <div className="flex flex-wrap gap-1.5">
+                {customs.map((swatch) => {
+                  const active = currentHex === swatch.toLowerCase()
+                  return (
+                    <button
+                      key={swatch}
+                      type="button"
+                      aria-label="Color favorito"
+                      aria-pressed={active}
+                      onClick={() => pick(swatch)}
+                      onContextMenu={(event) => {
+                        event.preventDefault()
+                        saveCustomColors(customs.filter((item) => item.toLowerCase() !== swatch.toLowerCase()))
+                      }}
+                      className={`h-8 w-8 rounded-full border transition hover:scale-110 ${
+                        active ? 'border-accent ring-2 ring-accent/50' : 'border-black/15'
+                      }`}
+                      style={{ backgroundColor: swatch }}
+                    />
+                  )
+                })}
+              </div>
+              <p className="mt-1 text-[10px] text-[#9b8ab0]">Tocá para usar · mantené presionado para quitar</p>
+            </div>
+          )}
+          {recents.length > 0 && (
+            <div>
+              <p className="mb-1 text-[11px] font-medium text-violet-900/70">Recientes</p>
+              <div className="flex flex-wrap gap-1.5">
+                {recents.map((swatch) => {
+                  const active = currentHex === swatch.toLowerCase()
+                  return (
+                    <button
+                      key={swatch}
+                      type="button"
+                      aria-label="Color reciente"
+                      aria-pressed={active}
+                      onClick={() => pick(swatch)}
+                      className={`h-8 w-8 rounded-full border transition hover:scale-110 ${
+                        active ? 'border-accent ring-2 ring-accent/50' : 'border-black/15'
+                      }`}
+                      style={{ backgroundColor: swatch }}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

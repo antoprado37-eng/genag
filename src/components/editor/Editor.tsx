@@ -11,6 +11,7 @@ import type { Preset } from '../../lib/formats'
 import { clearCurrent, saveCurrent } from '../../lib/storage/local'
 import CanvasStage from './CanvasStage'
 import AiPanel from './AiPanel'
+import TextScreen from './TextScreen'
 import VideoTimeline from './VideoTimeline'
 import InsertPanel from './InsertPanel'
 import PropertiesPanel from './PropertiesPanel'
@@ -37,6 +38,8 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
   // administrador de páginas compacto. En escritorio no se usan.
   const [mobileToolOpen, setMobileToolOpen] = useState(false)
   const [mobilePagesOpen, setMobilePagesOpen] = useState(false)
+  // Pantalla independiente de Texto (a pantalla completa, sin achicar el lienzo).
+  const [textScreenOpen, setTextScreenOpen] = useState(false)
 
   const init = useEditorStore((state) => state.init)
   const doc = useEditorStore((state) => state.doc)
@@ -167,6 +170,20 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
       void saveCurrent(latestDoc.current).catch(() => {})
     }
   }, [ready])
+
+  // Pantalla de Texto a pantalla completa: al tocar un texto en el
+  // lienzo se abre sola para editarlo (el lienzo no se achica).
+  const prevTextSelectionRef = useRef<string | null>(null)
+  useEffect(() => {
+    const selected = selection.length === 1 ? selection[0]! : null
+    const node = selected
+      ? (doc.pages[activePageIndex]?.nodes.find((item) => item.id === selected) ?? null)
+      : null
+    if (selected && node?.type === 'text' && prevTextSelectionRef.current !== selected) {
+      setTextScreenOpen(true)
+    }
+    prevTextSelectionRef.current = selected
+  }, [selection, doc, activePageIndex])
 
   // Atajos de teclado.
   useEffect(() => {
@@ -509,6 +526,10 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
         )}
       </div>
 
+      {textScreenOpen && (
+        <TextScreen onClose={() => setTextScreenOpen(false)} />
+      )}
+
       {aiOpen && <AiPanel onClose={() => setAiOpen(false)} />}
 
       {videoJob !== null && (
@@ -552,6 +573,13 @@ export default function Editor({ preset, initialDoc, onExit }: Props) {
               type="button"
               aria-pressed={active}
               onClick={() => {
+                if (id === 'texto') {
+                  setTextScreenOpen(true)
+                  setMobileToolOpen(false)
+                  setMobilePagesOpen(false)
+                  setPanelOpen(false)
+                  return
+                }
                 const same = tool === id
                 setTool(id)
                 setMobileToolOpen(same ? !mobileToolOpen : true)

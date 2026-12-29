@@ -46,7 +46,7 @@ import {
 } from '../../lib/packs'
 import { coverCropFor, parseSvgSize, prepareImage } from '../../lib/assets/image'
 import { makeQrImage } from '../../lib/assets/qr'
-import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createChartNode, createRectNode, createStarNode, createSvgNode, createTableNode, createTextNode, createTriangleNode, cloneNode, nodeLabel, FONTS, PALETTE } from '../../lib/document/factory'
+import { createEllipseNode, createDiamondNode, createHeartNode, createImageNode, createId, createChartNode, createRectNode, createStarNode, createSvgNode, createTableNode, createTextNode, createTriangleNode, cloneNode, nodeLabel, FONTS } from '../../lib/document/factory'
 import type { DesignDocument, GroupNode, NodeAnimation, NodePatch, Page, SceneNode, TextNode } from '../../lib/document/schema'
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../lib/templates'
 import { previewOf } from '../../lib/preview'
@@ -56,7 +56,7 @@ import { useEditorStore } from '../../lib/editor/store'
 import { MOTION_PRESETS, isLoopPreset, type MotionPreset } from '../../lib/editor/motion'
 import type { CanvasEngine } from '../../lib/editor/engine'
 import { deleteAsset, listAssets, listCustomTemplates, loadBrandKit, saveAsset, saveBrandKit, saveVideoAsset, type BrandKit, type CustomTemplate, type StoredAsset } from '../../lib/storage/local'
-import { ChipButton, SectionTitle } from './ui'
+import { ChipButton, SectionTitle, VisualColorPicker } from './ui'
 import type { Tool } from './ToolRail'
 
 type Props = {
@@ -72,12 +72,7 @@ const TEXT_KINDS = [
   { id: 'cuerpo', label: 'Cuerpo', sample: 'Texto de párrafo', size: 0.032, weight: 400 as const },
 ]
 
-/** Paleta visual rápida (sin códigos): GENAG + neutros + acentos. */
-const TEXT_COLORS = [
-  '#111827', '#ffffff', '#7c3aed', '#a855f7', '#d946ef', '#ec4899',
-  '#f43f5e', '#f59e0b', '#ffd700', '#22c55e', '#22d3ee', '#3b82f6',
-  '#64748b', '#92400e', '#78350f', '#000000',
-] as const
+/** Paleta GENAG sugerida: fondo + acento + texto, sin códigos a la vista. */
 
 type TextStylePreset = {
   id: string
@@ -826,7 +821,7 @@ function TemplatesPanel() {
   )
 }
 
-function TextOptions() {
+export function TextOptions() {
   const doc = useEditorStore((state) => state.doc)
   const addNode = useEditorStore((state) => state.addNode)
   const addNodes = useEditorStore((state) => state.addNodes)
@@ -1116,60 +1111,14 @@ function TextOptions() {
 
       <div>
         <SectionTitle>Color</SectionTitle>
-        <div className="grid grid-cols-8 gap-1.5">
-          {TEXT_COLORS.map((value) => {
-            const active = color.toLowerCase() === value.toLowerCase()
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-label={`Color ${value}`}
-                aria-pressed={active}
-                title={editing ? 'Aplicar al texto' : 'Color para el próximo texto'}
-                onClick={() => {
-                  setColor(value)
-                  if (selectedTextNode) patchSelection({ fill: value, stroke: value })
-                }}
-                className={`h-9 w-full rounded-lg border transition hover:scale-105 ${
-                  active ? 'border-accent ring-2 ring-accent/50' : 'border-black/10'
-                }`}
-                style={{ backgroundColor: value }}
-              />
-            )
-          })}
-        </div>
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            type="color"
-            value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#111827'}
-            onChange={(event) => {
-              setColor(event.target.value)
-              if (selectedTextNode) patchSelection({ fill: event.target.value, stroke: event.target.value })
-            }}
-            aria-label="Color personalizado"
-            className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-surface p-0.5"
-          />
-          <span className="text-[11px] text-[#7d6b91]">Tocá un color o elegí el tuyo</span>
-          {editing && (
-            <span className="ml-auto h-5 w-5 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: selectedTextNode.fill }} aria-hidden />
-          )}
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {PALETTE.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={`Color ${value}`}
-              title={value}
-              onClick={() => {
-                setColor(value)
-                if (selectedTextNode) patchSelection({ fill: value, stroke: value })
-              }}
-              className="h-6 w-6 rounded-full border border-black/15 transition hover:scale-110"
-              style={{ backgroundColor: value }}
-            />
-          ))}
-        </div>
+        <VisualColorPicker
+          label="Color del texto"
+          value={color}
+          onChange={(value) => {
+            setColor(value)
+            if (selectedTextNode) patchSelection({ fill: value, stroke: value })
+          }}
+        />
         {!editing && (
           <div className="mt-3">
             <p className="mb-1.5 text-[11px] font-medium text-violet-900/70">Paletas GENAG sugeridas</p>
