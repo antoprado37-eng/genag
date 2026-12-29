@@ -1,15 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+﻿import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  Aperture,
   ArrowRight,
+  Camera,
   Copy,
   Download,
   FolderOpen,
+  Heart,
   Home as HomeIcon,
+  Image,
   LayoutTemplate,
   Loader2,
+  MessageCircle,
+  MonitorPlay,
+  MoreHorizontal,
   Pencil,
+  Pin,
+  Play,
   Plus,
+  RotateCcw,
   Search,
+  Settings,
   Sparkles,
   Trash2,
   Upload,
@@ -47,16 +58,79 @@ type Props = {
   onOpenProject: (doc: DesignDocument) => void
 }
 
-type View = 'inicio' | 'plantillas' | 'proyectos'
+type View = 'inicio' | 'plantillas' | 'proyectos' | 'favoritos' | 'papelera' | 'biblioteca' | 'cuenta'
+type RailId = View | 'ia'
 
-const RAIL: Array<{ id: View | 'ia'; label: string; icon: typeof HomeIcon }> = [
+const RAIL: Array<{ id: RailId; label: string; icon: typeof HomeIcon }> = [
   { id: 'inicio', label: 'Inicio', icon: HomeIcon },
   { id: 'plantillas', label: 'Plantillas', icon: LayoutTemplate },
   { id: 'proyectos', label: 'Proyectos', icon: FolderOpen },
-  { id: 'ia', label: 'IA', icon: Sparkles },
+  { id: 'favoritos', label: 'Favoritos', icon: Heart },
+  { id: 'biblioteca', label: 'Biblioteca', icon: Image },
+  { id: 'ia', label: 'GENAG IA', icon: Sparkles },
+  { id: 'papelera', label: 'Papelera', icon: Trash2 },
+  { id: 'cuenta', label: 'Cuenta', icon: User },
 ]
 
-const GROUPS = ['Redes', 'Impresión', 'Video'] as const
+const GROUPS = ['Redes sociales', 'Impresión', 'Video'] as const
+
+type SocialFormat = { id: string; label: string; detail: string; icon: typeof Camera }
+const SOCIAL_FORMATS: SocialFormat[] = [
+  { id: 'ig-post', label: 'Publicación', detail: 'Posteo · 1080×1080', icon: Camera },
+  { id: 'ig-story', label: 'Historia', detail: 'Vertical · 1080×1920', icon: Aperture },
+  { id: 'video-9-16', label: 'Video', detail: 'Vertical · 1080×1920', icon: Play },
+  { id: 'yt-thumb', label: 'Miniatura', detail: 'YouTube · 1280×720', icon: MonitorPlay },
+  { id: 'fb-post', label: 'Más formatos', detail: 'Facebook, TikTok, WhatsApp y Pinterest', icon: MoreHorizontal },
+  { id: 'ig-post', label: 'Instagram', detail: 'Posteo · 1080×1080', icon: Camera },
+  { id: 'fb-post', label: 'Facebook', detail: 'Posteo y portada · 1200×630', icon: MessageCircle },
+  { id: 'ig-post', label: 'WhatsApp', detail: 'Estado e imagen · 1080×1080', icon: MessageCircle },
+  { id: 'ig-story', label: 'Pinterest', detail: 'Pin vertical · 1080×1920', icon: Pin },
+  { id: 'video-16-9', label: 'TikTok', detail: 'Video vertical · 1080×1920', icon: MonitorPlay },
+]
+
+type CategoryShortcut = { label: string; hint: string; icon: typeof Heart; category?: TemplateCategory }
+const CATEGORY_SHORTCUTS: CategoryShortcut[] = [
+  { label: 'Redes sociales', hint: 'Historias, reels y posteos', icon: Heart, category: 'Historias' },
+  { label: 'Cumpleaños', hint: 'Invitaciones y festejos', icon: Sparkles, category: 'Invitaciones' },
+  { label: 'Gaming', hint: 'Torneo, clan y streameo', icon: MonitorPlay, category: 'Flyers' },
+  { label: 'Halloween', hint: 'Terror y fiesta', icon: Sparkles, category: 'Eventos' },
+  { label: 'Navidad', hint: 'Fiestas y tarjetas', icon: Heart, category: 'Eventos' },
+  { label: 'Viajes', hint: 'Portadas y recuerdos', icon: Camera, category: 'Portadas' },
+  { label: 'Negocios', hint: 'Promos y catálogos', icon: Aperture, category: 'Promos' },
+  { label: 'Publicidad', hint: 'Flyers que venden', icon: MonitorPlay, category: 'Flyers' },
+  { label: 'Naturaleza', hint: 'Fondo y calma', icon: Image, category: 'Tarjetas' },
+  { label: 'Moda', hint: 'Estampados y marcas', icon: Sparkles, category: 'Ropa y estampados' },
+  { label: 'Belleza', hint: 'Salones y cuidado', icon: Heart, category: 'Listas de precios' },
+  { label: 'Educación', hint: 'CV y certificados', icon: Pencil, category: 'Currículums' },
+  { label: 'Eventos', hint: 'Fiestas y encuentros', icon: Sparkles, category: 'Eventos' },
+  { label: 'Invitaciones', hint: 'Bodas y celebraciones', icon: Heart, category: 'Invitaciones' },
+  { label: 'Deportes', hint: 'Torneos y clubes', icon: MonitorPlay, category: 'Flyers' },
+  { label: 'Música', hint: 'Shows y artistas', icon: Play, category: 'Eventos' },
+  { label: 'Restaurantes', hint: 'Menús y promos', icon: Image, category: 'Menús' },
+  { label: 'Fotografía', hint: 'Collages y portadas', icon: Camera, category: 'Portadas' },
+  { label: 'Profesional', hint: 'Diplomas y tarjetas', icon: Aperture, category: 'Diplomas' },
+]
+
+const TRASH_KEY = 'genag-papelera'
+const FAVORITES_KEY = 'genag-favoritos'
+
+function loadIds(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function saveIds(key: string, ids: string[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids))
+  } catch {
+    // Sin almacenamiento local: la lista vive solo en esta pantalla.
+  }
+}
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short' })
 
@@ -70,8 +144,17 @@ function matchesQuery(text: string, query: string): boolean {
 
 export default function Home({ onPick, onOpenProject }: Props) {
   const [view, setView] = useState<View>('inicio')
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>('Redes')
+  const [group, setGroup] = useState<(typeof GROUPS)[number]>('Redes sociales')
   const [category, setCategory] = useState<TemplateCategory | 'Todas'>('Todas')
+  const [trashedIds, setTrashedIds] = useState<string[]>(() => loadIds(TRASH_KEY))
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadIds(FAVORITES_KEY))
+  const [profileName, setProfileName] = useState(() => {
+    try {
+      return localStorage.getItem('genag-perfil-nombre') ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [customTemplates, setCustomTemplates] = useState<CustomTemplate[]>([])
   const [loading, setLoading] = useState(true)
@@ -97,7 +180,11 @@ export default function Home({ onPick, onOpenProject }: Props) {
     return result
   }, [])
 
-  const visiblePresets = PRESETS.filter((preset) => preset.group === group)
+  const visiblePresets = PRESETS.filter(
+    (preset) =>
+      (group === 'Redes sociales' && (preset.group === 'Redes' || preset.group === 'Otros')) ||
+      preset.group === group,
+  )
   const customList: Template[] = customTemplates.map((item) => ({
     id: item.id,
     name: item.name,
@@ -115,7 +202,14 @@ export default function Home({ onPick, onOpenProject }: Props) {
   const homeTemplates = [...TEMPLATES, ...customList].filter((template) =>
     matchesQuery(`${template.name} ${template.description} ${template.category}`, query),
   )
-  const visibleProjects = projects.filter((project) => matchesQuery(project.name, query))
+  const visibleProjects = projects.filter(
+    (project) =>
+      matchesQuery(project.name, query) &&
+      !trashedIds.includes(project.id) &&
+      (view !== 'favoritos' || favoriteIds.includes(project.id)),
+  )
+  const trashedProjects = projects.filter((project) => trashedIds.includes(project.id))
+  const trashedCount = trashedProjects.length
 
   function refreshProjects() {
     listProjects()
@@ -157,13 +251,35 @@ export default function Home({ onPick, onOpenProject }: Props) {
   }
 
   async function removeProject(project: ProjectSummary) {
-    if (!window.confirm(`¿Borrar "${project.name}"? No se puede recuperar.`)) return
+    if (!window.confirm(`¿Mandar "${project.name}" a la papelera? Podés restaurarlo desde ahí.`)) return
+    const next = [...new Set([...trashedIds, project.id])]
+    setTrashedIds(next)
+    saveIds(TRASH_KEY, next)
+  }
+
+  function restoreProject(project: ProjectSummary) {
+    const next = trashedIds.filter((id) => id !== project.id)
+    setTrashedIds(next)
+    saveIds(TRASH_KEY, next)
+  }
+
+  async function deleteForever(project: ProjectSummary) {
+    if (!window.confirm(`¿Borrar para siempre "${project.name}"? No se puede recuperar.`)) return
+    restoreProject(project)
     setProjects((current) => current.filter((item) => item.id !== project.id))
     try {
       await deleteProject(project.id)
     } catch {
       refreshProjects()
     }
+  }
+
+  function toggleFavorite(id: string) {
+    const next = favoriteIds.includes(id)
+      ? favoriteIds.filter((item) => item !== id)
+      : [...favoriteIds, id]
+    setFavoriteIds(next)
+    saveIds(FAVORITES_KEY, next)
   }
 
   async function removeCustomTemplate(id: string) {
@@ -307,65 +423,127 @@ export default function Home({ onPick, onOpenProject }: Props) {
       ? 'Empezá con una plantilla'
       : view === 'proyectos'
         ? 'Tus proyectos'
-        : '¿Qué vas a crear hoy?'
+        : view === 'favoritos'
+          ? 'Favoritos'
+          : view === 'papelera'
+            ? 'Papelera'
+            : view === 'biblioteca'
+              ? 'Biblioteca'
+              : view === 'cuenta'
+                ? 'Mi cuenta y configuración'
+                : '¿Qué vas a crear hoy?'
 
   const subtitle =
     view === 'plantillas'
       ? 'Elegí un diseño, cambiale el texto y ya tenés tu pieza lista.'
       : view === 'proyectos'
         ? 'Todo se guarda en este dispositivo, sin cuentas ni nube.'
-        : 'Flyers, menús, invitaciones y publicaciones. Todo desde el celular.'
+        : view === 'favoritos'
+          ? 'Tus diseños marcados con corazón, a mano.'
+          : view === 'papelera'
+            ? 'Lo mandado acá no se borra hasta que lo confirmes vos.'
+            : view === 'biblioteca'
+              ? 'Fondos, elementos, marcos y plantillas listos para usar.'
+              : view === 'cuenta'
+                ? 'Tu perfil vive solo en este dispositivo. Sin contraseñas ni pagos.'
+                : 'Imaginá. Creá. Inspirá.'
 
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
-        <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="mb-2 h-9 w-9 rounded-xl object-cover" />
-        {RAIL.map(({ id, label, icon: Icon }) => {
-          const active = id === view
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                if (id !== 'ia') setView(id)
-              }}
-              title={id === 'ia' ? 'Próximamente' : label}
-              className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] transition ${
-                active
-                  ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                  : 'text-[#7d6b91] hover:bg-surface-2/60 hover:text-violet-900'
-              }`}
-            >
-              <Icon size={19} strokeWidth={1.8} />
-              {label}
-            </button>
-          )
-        })}
+    <div className="flex h-full bg-[#efe9fa] text-violet-950">
+      <aside className="hidden w-[210px] shrink-0 flex-col border-r border-line bg-white px-3 py-4 lg:flex">
+        <div className="flex items-center gap-3 px-2">
+          <img src="/brand/genag-logo.jpg" alt="GENAG STUDIO" className="h-11 w-11 shrink-0 rounded-2xl object-cover ring-1 ring-white/20" />
+          <div className="min-w-0">
+            <div className="truncate text-sm font-extrabold tracking-wide text-violet-950">
+              GENAG <span className="text-fuchsia-400">STUDIO</span>
+            </div>
+            <div className="font-serif text-[11px] italic text-violet-200/70">Imaginá. Creá. Inspirá.</div>
+          </div>
+        </div>
+
+        <nav aria-label="Principal" className="mt-8 space-y-1">
+          {RAIL.map(({ id, label, icon: Icon }) => {
+            const active = id === view
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  if (id !== 'ia') setView(id)
+                }}
+                title={id === 'ia' ? 'Pedí un diseño a GENAG IA desde el editor' : label}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition ${
+                  active
+                    ? 'bg-gradient-to-r from-accent to-accent-2 font-medium text-violet-950 shadow-lg shadow-accent/25'
+                    : 'text-violet-900/70 hover:bg-surface-2/60 hover:text-violet-950'
+                }`}
+              >
+                <Icon size={18} strokeWidth={1.8} />
+                {label}
+                {id === 'papelera' && trashedCount > 0 && (
+                  <span className="ml-auto rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] leading-none text-violet-950">
+                    {trashedCount}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="mt-auto rounded-2xl border border-line bg-surface-2/60 p-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-violet-950">
+            <Sparkles size={16} className="text-fuchsia-300" /> GENAG IA
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-violet-900/60">
+            Pedí un diseño en el editor y te arma propuestas editables.
+          </p>
+          <button
+            type="button"
+            onClick={() => onPick(DEFAULT_PRESET)}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-xs font-medium text-violet-950 shadow-lg shadow-accent/25 transition hover:opacity-95"
+          >
+            <Plus size={14} /> Crear diseño
+          </button>
+        </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
-          <img src="/brand/genag-logo.jpg" alt="Genag Studio" className="h-7 w-7 rounded-lg object-cover md:hidden" />
-          <nav className="hidden items-center gap-1 md:flex">
-            {(['inicio', 'plantillas', 'proyectos'] as View[]).map((item) => (
+      <main className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-0">
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white/90 px-3 py-2 backdrop-blur md:px-6">
+          <img src="/brand/genag-logo.jpg" alt="GENAG STUDIO" className="h-8 w-8 shrink-0 rounded-lg object-cover lg:hidden" />
+          <div className="min-w-0 lg:hidden">
+            <div className="truncate text-sm font-extrabold tracking-wide text-violet-950">
+              GENAG <span className="text-fuchsia-400">STUDIO</span>
+            </div>
+          </div>
+          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
+            {([
+              ['inicio', 'Inicio'],
+              ['plantillas', 'Plantillas'],
+              ['proyectos', 'Proyectos'],
+              ['favoritos', 'Favoritos'],
+              ['biblioteca', 'Biblioteca'],
+              ['papelera', 'Papelera'],
+              ['cuenta', 'Cuenta'],
+            ] as Array<[View, string]>).map(([item, label]) => (
               <button
                 key={item}
                 type="button"
                 onClick={() => setView(item)}
-                className={`rounded-lg px-3 py-1.5 text-sm capitalize transition ${
+                className={`rounded-lg px-3 py-1.5 text-sm transition ${
                   view === item
-                    ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
-                    : 'text-violet-900/60 hover:text-violet-950'
+                    ? 'bg-gradient-to-r from-accent to-accent-2 text-violet-950 shadow-lg shadow-accent/25'
+                    : 'text-violet-900/60 hover:bg-surface-2/60 hover:text-violet-950'
                 }`}
               >
-                {item}
+                {label}
+                {item === 'papelera' && trashedCount > 0 ? ` (${trashedCount})` : ''}
               </button>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
-            <label className="hidden items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 sm:flex">
-              <Search size={15} className="text-[#7d6b91]" />
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
+            <label className="hidden min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 sm:flex sm:w-64 lg:w-72">
+              <Search size={15} className="shrink-0 text-[#7d6b91]" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -374,13 +552,22 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 }}
                 placeholder="Buscar diseños y plantillas…"
                 aria-label="Buscar diseños y plantillas"
-                className="w-40 bg-transparent text-sm text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none lg:w-56"
+                className="min-w-0 w-full bg-transparent text-sm text-violet-950 placeholder:text-[#9b8ab0] focus:outline-none"
               />
             </label>
             <button
               type="button"
-              title="Cuenta"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-violet-900/60 hover:text-violet-950"
+              onClick={() => onPick(DEFAULT_PRESET)}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-violet-950 shadow-lg shadow-accent/25 transition hover:opacity-95"
+            >
+              <Plus size={15} /> <span className="hidden sm:inline">Crear diseño</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('cuenta')}
+              title="Mi cuenta"
+              aria-label="Mi cuenta y configuración"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-violet-900/70 transition hover:text-violet-950"
             >
               <User size={17} />
             </button>
@@ -388,22 +575,25 @@ export default function Home({ onPick, onOpenProject }: Props) {
         </header>
 
         <div className="scroll-thin flex-1 overflow-y-auto">
-          <div className="relative mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-10">
-            {view === 'inicio' && (
-              <img
-                src="/brand/genag-logo.jpg"
-                alt=""
-                aria-hidden
-                className="genag-card pointer-events-none absolute right-2 top-4 hidden h-44 w-44 rounded-[2rem] object-cover opacity-20 sm:block md:right-6 md:h-56 md:w-56"
-              />
-            )}
-            <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
-              {heading}
-            </h1>
-            <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
+          <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 md:px-6 md:py-10">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-serif font-semibold tracking-tight text-violet-950 md:text-3xl">
+                  {heading}
+                </h1>
+                <p className="mt-1 text-sm text-violet-900/60">{subtitle}</p>
+              </div>
+              {view === 'inicio' && (
+                <img
+                  src="/brand/genag-logo.jpg"
+                  alt="GENAG STUDIO — Imaginá. Creá. Inspirá."
+                  className="hidden h-28 w-28 shrink-0 rounded-[1.75rem] object-cover opacity-90 shadow-2xl shadow-fuchsia-950/50 ring-1 ring-white/20 md:block lg:h-36 lg:w-36"
+                />
+              )}
+            </div>
 
             {view === 'inicio' && (
-              <label className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm transition focus-within:border-accent/60">
+              <label className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 shadow-sm transition focus-within:border-accent/60 sm:hidden">
                 <Search size={18} className="shrink-0 text-[#7d6b91]" />
                 <input
                   value={query}
@@ -413,7 +603,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   }}
                   placeholder="Buscar tus diseños y plantillas…"
                   aria-label="Buscar diseños y plantillas"
-                  className="w-full bg-transparent text-base text-violet-900 placeholder:text-[#9b8ab0] focus:outline-none"
+                  className="w-full bg-transparent text-base text-violet-950 placeholder:text-[#9b8ab0] focus:outline-none"
                 />
                 {query && (
                   <button
@@ -430,7 +620,122 @@ export default function Home({ onPick, onOpenProject }: Props) {
 
             {view === 'inicio' && (
               <>
-                <div className="mt-6 flex flex-wrap gap-1.5">
+                <section aria-label="Formatos para redes" className="mt-6">
+                  <div className="genag-card relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-violet-700 via-fuchsia-600 to-violet-500 px-5 py-5 text-white shadow-xl shadow-fuchsia-600/20 sm:px-7">
+                    <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/20 blur-2xl" aria-hidden />
+                    <div className="pointer-events-none absolute -bottom-16 left-10 h-40 w-64 rounded-[100%] bg-fuchsia-300/30 blur-2xl" aria-hidden />
+                    <div className="relative flex items-center gap-4">
+                      <img src="/brand/genag-logo.jpg" alt="" aria-hidden className="hidden h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/40 sm:block" />
+                      <div className="min-w-0">
+                        <div className="truncate font-serif text-2xl font-semibold tracking-wide text-white sm:text-3xl">
+                          GENAG STUDIO
+                        </div>
+                        <div className="mt-0.5 font-serif text-base italic text-white/90">Imaginá. Creá. Inspirá.</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-5 gap-2">
+                    {SOCIAL_FORMATS.slice(0, 5).map((format) => {
+                      const preset = PRESETS.find((item) => item.id === format.id)
+                      const Icon = format.icon
+                      return (
+                        <button
+                          key={`${format.label}-${format.id}`}
+                          type="button"
+                          disabled={!preset}
+                          onClick={() => preset && onPick(preset)}
+                          title={`${format.label} · ${format.detail}`}
+                          className="genag-card flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-600 to-fuchsia-500 px-1 py-3 text-white shadow-lg shadow-fuchsia-600/20 transition hover:-translate-y-0.5 disabled:opacity-50"
+                        >
+                          <Icon size={20} />
+                          <span className="max-w-full truncate text-[10px] font-medium sm:text-[11px]">{format.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {SOCIAL_FORMATS.slice(5).map((format) => {
+                      const preset = PRESETS.find((item) => item.id === format.id)
+                      const Icon = format.icon
+                      return (
+                        <button
+                          key={`${format.label}-${format.id}`}
+                          type="button"
+                          disabled={!preset}
+                          onClick={() => preset && onPick(preset)}
+                          title={`${format.label} · ${format.detail}`}
+                          className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-violet-900 shadow-sm transition hover:border-accent/60"
+                        >
+                          <Icon size={15} className="text-fuchsia-600" />
+                          {format.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+
+                <section aria-label="Categorías populares" className="mt-8">
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-accent to-accent-2" aria-hidden />
+                      <div>
+                        <h2 className="text-lg font-serif font-semibold text-violet-950">Categorías populares</h2>
+                        <p className="mt-0.5 text-xs text-violet-900/50">Tocá una categoría para ver sus diseños.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategory('Todas')
+                        setView('plantillas')
+                      }}
+                      className="flex shrink-0 items-center gap-1 text-xs font-medium text-violet-700 hover:text-violet-950"
+                    >
+                      Ver todas <ArrowRight size={13} />
+                    </button>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    {CATEGORY_SHORTCUTS.slice(0, 4).map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            setCategory(item.category ?? 'Todas')
+                            setView('plantillas')
+                          }}
+                          className="genag-card relative h-28 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-violet-400 p-3 text-left text-white shadow-lg shadow-fuchsia-600/20 transition hover:-translate-y-0.5"
+                        >
+                          <span className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/20 blur-xl" aria-hidden />
+                          <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
+                            <Icon size={22} />
+                          </span>
+                          <span className="relative mt-3 block truncate text-sm font-semibold text-white">{item.label}</span>
+                          <span className="relative mt-0.5 block text-[11px] text-white/75">{item.hint}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {CATEGORY_SHORTCUTS.slice(4).map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => {
+                          setCategory(item.category ?? 'Todas')
+                          setView('plantillas')
+                        }}
+                        className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-2 text-sm text-violet-900 shadow-sm transition hover:border-accent/60"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <div className="mt-8 flex flex-wrap gap-1.5">
                   {GROUPS.map((g) => (
                     <button
                       key={g}
@@ -438,7 +743,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onClick={() => setGroup(g)}
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         g === group
-                          ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                          ? 'bg-gradient-to-r from-accent to-accent-2 text-violet-950 shadow-lg shadow-accent/25'
                           : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
@@ -456,6 +761,119 @@ export default function Home({ onPick, onOpenProject }: Props) {
               </>
             )}
 
+            {view === 'biblioteca' && (
+              <section aria-label="Biblioteca de recursos" className="mt-8">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    { title: 'Fondos', detail: '400 fondos listos (cuadrados y verticales)', action: 'Ver fondos' },
+                    { title: 'Elementos y marcos', detail: '2.481 recursos para sumar capas', action: 'Ver plantillas' },
+                    { title: 'Sin internet', detail: 'Ya están en la app; no requieren cuenta', action: 'Crear diseño' },
+                  ].map((item, index) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => {
+                        if (index === 2) onPick(DEFAULT_PRESET)
+                        else {
+                          setCategory('Todas')
+                          setView('plantillas')
+                        }
+                      }}
+                      className="genag-card rounded-2xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-accent/60"
+                    >
+                      <span className="block text-sm font-medium text-violet-950">{item.title}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-violet-900/50">{item.detail}</span>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fuchsia-300">
+                        {item.action} <ArrowRight size={13} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-violet-900/55">
+                  La biblioteca completa se abre dentro del editor: Fondos, Marcos, Elementos, Fotos y Stickers,
+                  con búsqueda por tema y color. Los packs nuevos se suman sin borrar los actuales.
+                </p>
+              </section>
+            )}
+
+            {view === 'cuenta' && (
+              <section aria-label="Mi cuenta y configuración" className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+                <div className="rounded-2xl border border-line bg-surface p-4">
+                  <label className="block text-xs font-medium text-violet-900/70" htmlFor="genag-profile-name">
+                    Nombre para mostrar
+                  </label>
+                  <input
+                    id="genag-profile-name"
+                    value={profileName}
+                    onChange={(event) => {
+                      setProfileName(event.target.value)
+                      try {
+                        localStorage.setItem('genag-perfil-nombre', event.target.value)
+                      } catch {
+                        // Solo vive en esta pantalla si no hay almacenamiento.
+                      }
+                    }}
+                    placeholder="Tu nombre o tu marca"
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-violet-950 placeholder:text-violet-100/35 focus:border-accent/60 focus:outline-none"
+                  />
+                  <p className="mt-2 text-[11px] leading-relaxed text-violet-900/45">
+                    Cuenta local en este dispositivo. GENAG no pide contraseña ni cobra por usarla.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-violet-950">
+                    <Settings size={16} className="text-fuchsia-300" /> Configuración del editor
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-violet-900/50">
+                    Herramientas, capas, efectos, animaciones y exportaciones siguen en el editor, sin cambios.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onPick(DEFAULT_PRESET)}
+                    className="mt-4 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-violet-950 shadow-lg shadow-accent/25 transition hover:opacity-95"
+                  >
+                    <Plus size={15} /> Abrir editor
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {view === 'inicio' && (
+              <>
+                <section aria-label="Herramientas rápidas" className="mt-8">
+                  <SectionHeading
+                    title="Herramientas"
+                    hint="Accesos reales al editor: capas, textos, efectos y recursos."
+                    action={<span className="hidden text-[11px] text-violet-900/40 sm:inline">Sin botones decorativos</span>}
+                  />
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {[
+                      { title: 'Texto y tipografías', detail: 'Efectos, curvas y degradados', icon: Sparkles },
+                      { title: 'Fondos y marcos', detail: '400 fondos + marcos listos', icon: Image },
+                      { title: 'Elementos y stickers', detail: 'Formas, PNG y SVG editables', icon: LayoutTemplate },
+                      { title: 'Capas y ajustes', detail: 'Orden, brillo, contraste y filtros', icon: Settings },
+                    ].map((tool) => {
+                      const Icon = tool.icon
+                      return (
+                        <button
+                          key={tool.title}
+                          type="button"
+                          onClick={() => onPick(DEFAULT_PRESET)}
+                          className="genag-card rounded-2xl border border-line bg-surface-2/60 p-3 text-left transition hover:-translate-y-0.5 hover:border-accent/60"
+                        >
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent/30 to-accent-2/20 text-fuchsia-200 ring-1 ring-white/10">
+                            <Icon size={18} />
+                          </span>
+                          <span className="mt-3 block text-sm font-medium text-violet-950">{tool.title}</span>
+                          <span className="mt-0.5 block text-[11px] leading-snug text-violet-900/50">{tool.detail}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              </>
+            )}
+
             {view === 'plantillas' && (
               <>
                 <div className="relative z-10 mt-6 flex flex-wrap gap-1.5">
@@ -466,7 +884,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       onClick={() => setCategory(item)}
                       className={`rounded-full px-3.5 py-1.5 text-sm transition ${
                         item === category
-                          ? 'bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25'
+                          ? 'bg-gradient-to-r from-accent to-accent-2 text-violet-950 shadow-lg shadow-accent/25'
                           : 'bg-surface-2 text-violet-900 hover:bg-surface-2/70'
                       }`}
                     >
@@ -543,25 +961,29 @@ export default function Home({ onPick, onOpenProject }: Props) {
                 </div>
 
                 {visibleTemplates.length === 0 && (
-                  <p className="mt-8 text-sm text-[#7d6b91]">
+                  <p className="mt-8 text-sm text-violet-900/50">
                     Todavía no hay plantillas en esta categoría.
                   </p>
                 )}
               </>
             )}
 
-            {(view === 'inicio' || view === 'proyectos') && (
-              <section className={view === 'proyectos' ? 'mt-6' : 'mt-12'}>
+            {(view === 'inicio' || view === 'proyectos' || view === 'favoritos') && (
+              <section className={view === 'inicio' ? 'mt-12' : 'mt-6'}>
                 <SectionHeading
-                  title="Tus proyectos"
+                  title={view === 'favoritos' ? 'Tus favoritos' : 'Tus proyectos'}
                   hint={
                     loading
                       ? 'Buscando en este dispositivo…'
                       : query.trim() && visibleProjects.length !== projects.length
                         ? `${visibleProjects.length} de ${projects.length} diseños para tu búsqueda.`
-                        : projects.length === 0
-                        ? 'Todavía no hay nada guardado.'
-                        : `${projects.length} ${projects.length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`
+                        : view === 'favoritos'
+                          ? visibleProjects.length === 0
+                            ? 'Todavía no marcaste ningún favorito. Tocá el corazón en un diseño.'
+                            : `${visibleProjects.length} ${visibleProjects.length === 1 ? 'favorito' : 'favoritos'}.`
+                          : projects.length === 0
+                            ? 'Todavía no hay nada guardado.'
+                            : `${projects.filter((p) => !trashedIds.includes(p.id)).length} ${projects.filter((p) => !trashedIds.includes(p.id)).length === 1 ? 'diseño guardado' : 'diseños guardados'} en este dispositivo.`
                   }
                   action={
                     <>
@@ -593,7 +1015,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       <button
                         type="button"
                         onClick={() => onPick(DEFAULT_PRESET)}
-                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-accent/25 hover:opacity-95"
+                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-sm font-medium text-violet-950 shadow-lg shadow-accent/25 hover:opacity-95"
                       >
                         <Plus size={16} /> Nuevo diseño
                       </button>
@@ -605,11 +1027,11 @@ export default function Home({ onPick, onOpenProject }: Props) {
                   <button
                     type="button"
                     onClick={() => onPick(DEFAULT_PRESET)}
-                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[#7d6b91] transition hover:border-accent/60 hover:text-violet-900"
+                    className="group flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[#7d6b91] transition hover:border-accent/60 hover:text-violet-950"
                   >
                     <Plus size={22} />
                     <span className="text-sm">Crear diseño en blanco</span>
-                    <span className="text-[11px] text-[#9b8ab0]">1080 × 1080</span>
+                    <span className="text-[11px] text-violet-100/35">1080 × 1080</span>
                   </button>
 
                   {visibleProjects.map((project) => (
@@ -617,6 +1039,8 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       key={project.id}
                       project={project}
                       busy={busyId === project.id}
+                      favorite={favoriteIds.includes(project.id)}
+                      onToggleFavorite={() => toggleFavorite(project.id)}
                       onOpen={() => void openProject(project)}
                       onExport={() => void exportProject(project)}
                       onDuplicate={() => void duplicateProject(project)}
@@ -631,10 +1055,52 @@ export default function Home({ onPick, onOpenProject }: Props) {
                     </div>
                   )}
 
-                  {!loading && projects.length === 0 && (
+                  {!loading && view !== 'favoritos' && projects.length === 0 && (
                     <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-[#9b8ab0]">
                       <FolderOpen size={22} />
                       Tus diseños se guardan acá y podés abrirlos cuando quieras.
+                    </div>
+                  )}
+
+                  {!loading && view === 'favoritos' && visibleProjects.length === 0 && (
+                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-[#9b8ab0]">
+                      <Heart size={22} />
+                      Marcá un diseño con el corazón y aparece acá.
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {view === 'papelera' && (
+              <section className="mt-6">
+                <SectionHeading
+                  title="En la papelera"
+                  hint={
+                    trashedProjects.length === 0
+                      ? 'No hay diseños mandados a la papelera.'
+                      : `${trashedProjects.length} ${trashedProjects.length === 1 ? 'diseño' : 'diseños'} esperando. Restaurar no borra nada.`
+                  }
+                  action={<span className="hidden text-[11px] text-violet-900/40 sm:inline">Borrar para siempre pide confirmación</span>}
+                />
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {trashedProjects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      busy={false}
+                      favorite={favoriteIds.includes(project.id)}
+                      onToggleFavorite={() => toggleFavorite(project.id)}
+                      trashed
+                      onRestore={() => restoreProject(project)}
+                      onDeleteForever={() => void deleteForever(project)}
+                      onOpen={() => void openProject(project)}
+                    />
+                  ))}
+                  {trashedProjects.length === 0 && (
+                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface/50 px-6 text-center text-sm text-[#9b8ab0]">
+                      <Trash2 size={22} />
+                      Cuando mandes un diseño acá, podés restaurarlo o borrarlo para siempre.
                     </div>
                   )}
                 </div>
@@ -643,7 +1109,7 @@ export default function Home({ onPick, onOpenProject }: Props) {
             {view === 'inicio' && (
                 <section className="mt-10">
                   <SectionHeading
-                    title="Plantillas para arrancar"
+                    title="Plantillas destacadas"
                     hint="Diseños listos para cambiar el texto y descargar."
                     action={
                       <button
@@ -670,11 +1136,72 @@ export default function Home({ onPick, onOpenProject }: Props) {
                       />
                     ))}
                   </div>
+                  <div className="mt-6 rounded-2xl border border-white/10 bg-gradient-to-r from-accent/15 via-accent-2/10 to-transparent p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-violet-950 shadow-lg shadow-accent/30">
+                        <Sparkles size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-violet-950">GENAG IA</div>
+                        <p className="text-[11px] leading-relaxed text-violet-900/55">
+                          En el editor pedís un diseño en palabras y te deja 3 propuestas editables.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onPick(DEFAULT_PRESET)}
+                        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-medium text-violet-950 transition hover:bg-violet-100"
+                      >
+                        Probar IA <ArrowRight size={14} />
+                      </button>
+                    </div>
+                  </div>
                 </section>
             )}
           </div>
         </div>
       </main>
+
+      <nav
+        aria-label="Inicio rápido"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-1 rounded-[1.75rem] border border-violet-200 bg-white/95 p-2 shadow-2xl shadow-violet-950/20 backdrop-blur lg:hidden"
+      >
+        {[
+          { id: 'inicio' as const, label: 'Inicio', icon: HomeIcon },
+          { id: 'proyectos' as const, label: 'Proyectos', icon: FolderOpen },
+          { id: 'crear' as const, label: 'Crear', icon: Plus },
+          { id: 'plantillas' as const, label: 'Plantillas', icon: LayoutTemplate },
+          { id: 'ia' as const, label: 'IA', icon: Sparkles },
+        ].map(({ id, label, icon: Icon }) => {
+          const active = id === view
+          const isCreate = id === 'crear'
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                if (isCreate) onPick(DEFAULT_PRESET)
+                else if (id === 'ia') onPick(DEFAULT_PRESET)
+                else setView(id)
+              }}
+              aria-pressed={isCreate ? undefined : active}
+              className={
+                isCreate
+                  ? 'flex h-12 w-12 shrink-0 -translate-y-3 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-white shadow-xl shadow-fuchsia-600/35 ring-4 ring-white transition hover:-translate-y-3.5'
+                  : `flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] transition ${
+                      active
+                        ? 'bg-gradient-to-br from-accent to-accent-2 font-medium text-white shadow-lg shadow-accent/25'
+                        : 'text-violet-900/60 hover:bg-surface-2 hover:text-violet-950'
+                    }`
+              }
+            >
+              <Icon size={isCreate ? 24 : 19} strokeWidth={isCreate ? 2.2 : 1.8} />
+              {!isCreate && <span className="max-w-full truncate">{label}</span>}
+              <span className="sr-only">{label}</span>
+            </button>
+          )
+        })}
+      </nav>
     </div>
   )
 }
@@ -690,10 +1217,10 @@ function SectionHeading({
 }) {
   return (
     <div className="flex items-end justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <h2 className="text-lg font-serif font-semibold text-violet-950">{title}</h2>
         <div className="mt-1.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-accent to-accent-2" aria-hidden />
-        <p className="mt-1 text-xs text-[#7d6b91]">{hint}</p>
+        <p className="mt-1 text-xs text-violet-900/50">{hint}</p>
       </div>
       {action}
     </div>
@@ -703,19 +1230,29 @@ function SectionHeading({
 function ProjectCard({
   project,
   busy,
+  favorite,
+  trashed = false,
+  onToggleFavorite,
   onOpen,
   onExport,
   onDuplicate,
   onRename,
   onDelete,
+  onRestore,
+  onDeleteForever,
 }: {
   project: ProjectSummary
   busy: boolean
+  favorite: boolean
+  trashed?: boolean
+  onToggleFavorite: () => void
   onOpen: () => void
-  onExport: () => void
-  onDuplicate: () => void
-  onRename: () => void
-  onDelete: () => void
+  onExport?: () => void
+  onDuplicate?: () => void
+  onRename?: () => void
+  onDelete?: () => void
+  onRestore?: () => void
+  onDeleteForever?: () => void
 }) {
   return (
     <div className="genag-card group relative overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60">
@@ -724,65 +1261,113 @@ function ProjectCard({
           <PreviewThumb preview={project.preview} maxWidth={168} maxHeight={104} />
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <Loader2 size={18} className="animate-spin text-white" />
+              <Loader2 size={18} className="animate-spin text-violet-950" />
             </span>
           )}
         </div>
         <div className="min-w-0 px-3 py-2">
           <div className="truncate text-sm font-medium text-violet-950">{project.name}</div>
-          <div className="text-[11px] text-[#7d6b91]">
+          <div className="text-[11px] text-violet-900/45">
             {project.width} × {project.height} · {dateFormat.format(new Date(project.updatedAt))}
           </div>
         </div>
       </button>
       <button
         type="button"
-        title="Guardar copia (.json)"
-        aria-label={`Guardar copia de ${project.name}`}
+        title={favorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+        aria-label={`${favorite ? 'Quitar de favoritos' : 'Marcar como favorito'}: ${project.name}`}
+        aria-pressed={favorite}
         onClick={(event) => {
           event.stopPropagation()
-          onExport()
+          onToggleFavorite()
         }}
-        className="absolute left-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
+        className={`absolute left-2 top-2 rounded-full p-1.5 backdrop-blur transition focus:opacity-100 ${
+          favorite
+            ? 'bg-fuchsia-500/90 text-violet-950 opacity-100'
+            : 'bg-black/50 text-slate-200 opacity-0 hover:text-violet-950 group-hover:opacity-100'
+        }`}
       >
-        <Download size={14} />
+        <Heart size={14} fill={favorite ? 'currentColor' : 'none'} />
       </button>
-      <button
-        type="button"
-        title="Duplicar diseño"
-        aria-label={`Duplicar ${project.name}`}
-        onClick={(event) => {
-          event.stopPropagation()
-          onDuplicate()
-        }}
-        className="absolute left-11 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
-      >
-        <Copy size={14} />
-      </button>
-      <button
-        type="button"
-        title="Renombrar diseño"
-        aria-label={`Renombrar ${project.name}`}
-        onClick={(event) => {
-          event.stopPropagation()
-          onRename()
-        }}
-        className="absolute left-20 top-2 rounded-lg bg-black/50 p-1.5 text-slate-300 opacity-0 backdrop-blur transition hover:text-white focus:opacity-100 group-hover:opacity-100"
-      >
-        <Pencil size={14} />
-      </button>
-      <button
-        type="button"
-        title="Borrar diseño"
-        aria-label={`Borrar ${project.name}`}
-        onClick={(event) => {
-          event.stopPropagation()
-          onDelete()
-        }}
-        className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
-      >
-        <Trash2 size={14} />
-      </button>
+      {trashed ? (
+        <>
+          <button
+            type="button"
+            title="Restaurar diseño"
+            aria-label={`Restaurar ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onRestore?.()
+            }}
+            className="absolute left-11 top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-violet-950 focus:opacity-100 group-hover:opacity-100"
+          >
+            <RotateCcw size={14} />
+          </button>
+          <button
+            type="button"
+            title="Borrar para siempre"
+            aria-label={`Borrar para siempre ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onDeleteForever?.()
+            }}
+            className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-rose-300 focus:opacity-100 group-hover:opacity-100"
+          >
+            <Trash2 size={14} />
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            title="Guardar copia (.json)"
+            aria-label={`Guardar copia de ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onExport?.()
+            }}
+            className="absolute left-11 top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-violet-950 focus:opacity-100 group-hover:opacity-100"
+          >
+            <Download size={14} />
+          </button>
+          <button
+            type="button"
+            title="Duplicar diseño"
+            aria-label={`Duplicar ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onDuplicate?.()
+            }}
+            className="absolute left-20 top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-violet-950 focus:opacity-100 group-hover:opacity-100"
+          >
+            <Copy size={14} />
+          </button>
+          <button
+            type="button"
+            title="Renombrar diseño"
+            aria-label={`Renombrar ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onRename?.()
+            }}
+            className="absolute left-[7.25rem] top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-violet-950 focus:opacity-100 group-hover:opacity-100"
+          >
+            <Pencil size={14} />
+          </button>
+          <button
+            type="button"
+            title="Mandar a la papelera"
+            aria-label={`Mandar a la papelera ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onDelete?.()
+            }}
+            className="absolute right-2 top-2 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-rose-300 focus:opacity-100 group-hover:opacity-100"
+          >
+            <Trash2 size={14} />
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -801,7 +1386,7 @@ function TemplateCard({
   large?: boolean
 }) {
   return (
-    <div className="genag-card group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface-2/40">
+    <div className="genag-card group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface ring-1 ring-white/5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-white/[0.06]">
       <button type="button" onClick={onOpen} className="flex w-full flex-col text-left">
         <div
           className={`relative flex items-center justify-center overflow-hidden bg-surface-2 ${
@@ -815,7 +1400,7 @@ function TemplateCard({
         </div>
         <div className="min-w-0 px-3 py-2">
           <div className="truncate text-sm font-medium text-violet-950">{template.name}</div>
-          <div className="truncate text-[11px] text-[#7d6b91]">{template.category}</div>
+          <div className="truncate text-[11px] text-violet-900/45">{template.category}</div>
         </div>
       </button>
       {onDelete && (
@@ -827,7 +1412,7 @@ function TemplateCard({
             event.stopPropagation()
             onDelete()
           }}
-          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-violet-900 opacity-0 backdrop-blur transition hover:text-rose-400 focus:opacity-100 group-hover:opacity-100"
+          className="absolute right-2 top-2 z-10 rounded-lg bg-black/50 p-1.5 text-slate-200 opacity-0 backdrop-blur transition hover:text-rose-300 focus:opacity-100 group-hover:opacity-100"
         >
           <Trash2 size={14} />
         </button>
@@ -847,7 +1432,7 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
     >
       <div className="genag-card relative flex h-28 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2 transition group-hover:border-accent/60 group-hover:bg-surface">
         <div
-          className="rounded-[3px] bg-gradient-to-br from-accent/30 to-accent-2/20 ring-1 ring-white/10 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] transition group-hover:from-accent/40"
+          className="rounded-[3px] bg-gradient-to-br from-accent/40 to-accent-2/25 ring-1 ring-white/15 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] transition group-hover:from-accent/50"
           style={{ width: thumb.width, height: thumb.height }}
         />
         <span className="absolute bottom-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 transition group-hover:opacity-100">
@@ -856,7 +1441,7 @@ function PresetCard({ preset, onPick }: { preset: Preset; onPick: (p: Preset) =>
       </div>
       <div>
         <div className="text-sm font-medium text-violet-950">{preset.label}</div>
-        <div className="text-xs text-[#7d6b91]">{preset.hint}</div>
+        <div className="text-xs text-violet-900/45">{preset.hint}</div>
       </div>
     </button>
   )
