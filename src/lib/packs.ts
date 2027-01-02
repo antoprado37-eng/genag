@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PREMIUM_BACKGROUND_ITEMS } from './assets/premium-backgrounds'
+import { PREMIUM_ORNAMENT_ITEMS } from './assets/premium-ornaments'
 
 export type PackItem = {
   url: string
@@ -132,6 +133,7 @@ export function loadPackItems(): Promise<PackItem[]> {
     .then((items) => [
       ...items.map((item) => ({ ...item, url: `${import.meta.env.BASE_URL}${item.url}` })),
       ...PREMIUM_BACKGROUND_ITEMS,
+      ...PREMIUM_ORNAMENT_ITEMS,
     ])
     .catch(() => [])
   return cache
