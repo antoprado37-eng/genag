@@ -1,20 +1,57 @@
 /**
- * Quita el fondo de una foto/silueta, 100% en el navegador.
+ * Quita el fondo de una foto/silueta.
  *
- * La IA (isnet) se usa solo para obtener la máscara de recorte; el color
+ * Dos caminos, sin claves en el navegador:
+ * 1) Rápido (celular): la foto se achica a 768 px antes de segmentar.
+ *    En un teléfono eso baja el tiempo de minutos a segundos y usa
+ *    mucho menos memoria. La máscara se dibuja igual sobre el original.
+ * 2) Completo: el modelo isnet se descarga una sola vez y queda en
+ *    caché del navegador; las siguientes veces no vuelve a bajar.
+ *
+ * La IA se usa solo para obtener la máscara de recorte; el color
  * siempre es el de la foto original. Usar el RGB que devuelve el modelo
  * dejaba manchas negras/basura donde la máscara fallaba adentro del
  * sujeto. Con la máscara sobre el original:
  * - los huecos interiores se rellenan con el píxel real de la foto;
  * - ningún detalle interior cambia de color.
- * El modelo se descarga una sola vez y queda en caché del navegador.
  */
+const SEGMENT_MAX_DIMENSION = 768
+
+let segmentModulePromise: Promise<typeof import('@imgly/background-removal')> | null = null
+
+function loadSegmentModule() {
+  segmentModulePromise ??= import('@imgly/background-removal')
+  return segmentModulePromise
+}
+
+/** Achica la foto para segmentar rápido (en el celu). Devuelve el blob a segmentar. */
+async function shrinkForSegment(source: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(source)
+  try {
+    const image = await loadImage(url)
+    const largest = Math.max(image.naturalWidth, image.naturalHeight)
+    if (largest <= SEGMENT_MAX_DIMENSION) return source
+    const scale = SEGMENT_MAX_DIMENSION / largest
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) return source
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    return blob ?? source
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export async function removeImageBackground(
   source: Blob,
   onProgress?: (label: string, percent: number | null) => void,
 ): Promise<File> {
-  const { segmentForeground } = await import('@imgly/background-removal')
-  const mask = await segmentForeground(source, {
+  const { segmentForeground } = await loadSegmentModule()
+  const small = await shrinkForSegment(source)
+  const mask = await segmentForeground(small, {
     model: 'isnet_fp16',
     progress: (key, current, total) => {
       onProgress?.(key, total > 0 ? Math.round((current / total) * 100) : null)

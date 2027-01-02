@@ -1373,7 +1373,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
     const patchOriginal = (value: NodePatch) => patchNodeById(pageId, nodeId, value)
     setBgBusy(true)
     setBgError(null)
-    setBgStatus('Leyendo la foto…')
+    setBgStatus('Achicando la foto para que sea rápido…')
     try {
       const response = await fetch(node.src)
       if (!response.ok) throw new Error(`No se pudo leer la imagen (${response.status})`)
@@ -1381,7 +1381,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       const cutout = await removeImageBackground(source, (key, percent) => {
         setBgStatus(
           key.includes('fetch')
-            ? `Descargando el modelo${percent !== null ? `… ${percent}%` : '…'}`
+            ? `Descargando el modelo${percent !== null ? `… ${percent}%` : '…'} (solo la primera vez)`
             : `Quitando el fondo${percent !== null ? `… ${percent}%` : '…'}`,
         )
       })
@@ -1412,7 +1412,7 @@ function ImageProperties({ node }: { node: Extract<SceneNode, { type: 'image' }>
       }
     } catch {
       setBgError(
-        'No se pudo quitar el fondo. Puede ser la conexión (el modelo se descarga la primera vez) o que la foto sea muy grande. Probá de nuevo.',
+        'No se pudo quitar el fondo. Probá de nuevo con conexión; la primera vez descarga el modelo y después ya queda guardado en el teléfono.',
       )
     } finally {
       setBgBusy(false)
