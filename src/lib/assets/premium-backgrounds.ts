@@ -54,7 +54,7 @@ function makeArtwork(theme: PremiumTheme, variation: number): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
-export const PREMIUM_BACKGROUND_ITEMS: PackItem[] = THEMES.flatMap((theme, themeIndex) =>
+export const PREMIUM_BACKGROUND_ITEMS: PackItem[] = THEMES.flatMap((theme) =>
   Array.from({ length: 5 }, (_, index) => {
     const name = `${theme.name} ${String(index + 1).padStart(2, '0')}`
     return {
