@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PREMIUM_BACKGROUND_ITEMS } from './assets/premium-backgrounds'
 
 export type PackItem = {
   url: string
@@ -128,9 +129,10 @@ export function loadPackItems(): Promise<PackItem[]> {
       if (!response.ok) throw new Error(`No se pudo cargar el índice (${response.status})`)
       return response.json() as Promise<PackItem[]>
     })
-    .then((items) =>
-      items.map((item) => ({ ...item, url: `${import.meta.env.BASE_URL}${item.url}` })),
-    )
+    .then((items) => [
+      ...items.map((item) => ({ ...item, url: `${import.meta.env.BASE_URL}${item.url}` })),
+      ...PREMIUM_BACKGROUND_ITEMS,
+    ])
     .catch(() => [])
   return cache
 }
